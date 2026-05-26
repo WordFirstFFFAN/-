@@ -1,0 +1,44 @@
+[
+  {
+    "row": {
+      "publishDate": "2024年3月27日",
+      "title": "《工业和信息化部等四部门关于印发通用航空装备创新应用实施方案（2024—2030年）的通知》",
+      "content": "提出到2030年形成万亿级通用航空产业市场规模，围绕低空经济发展需求，推动电动化、智能化、无人化通用航空装备创新应用，重点发展无人机、eVTOL、通航飞机等装备，部署应急救援、物流配送、城市空运、农林作业等典型场景应用，并强调完善产业链供应链、关键技术攻关、标准体系和适航审定能力。【 来源:工业和信息化部@地址:https://www.gov.cn/zhengce/zhengceku/202403/content_6942083.htm 】",
+      "urls": [
+        "https://www.gov.cn/zhengce/zhengceku/202403/content_6942083.htm"
+      ],
+      "tableTitle": "产业政策"
+    },
+    "reason": "one or more source links failed",
+    "linkChecks": [
+      {
+        "url": "https://www.gov.cn/zhengce/zhengceku/202403/content_6942083.htm",
+        "ok": false,
+        "status": null,
+        "finalUrl": null,
+        "reason": "HTTP Error 404: Not Found"
+      }
+    ]
+  },
+  {
+    "row": {
+      "publishDate": "2023年6月28日",
+      "title": "《无人驾驶航空器飞行管理暂行条例》",
+      "content": "对无人驾驶航空器设计、生产、登记、操控人员资质、空域使用、飞行活动管理、监督执法等作出系统规定，明确国家建立无人驾驶航空器综合监管服务平台，规范民用无人机产业发展和运行应用，为低空空域安全管理、无人机应用技术推广及相关产业链合规发展提供基础制度依据。【 来源:中国政府网@地址:https://www.gov.cn/zhengce/content/202306/content_6888796.htm 】",
+      "urls": [
+        "https://www.gov.cn/zhengce/content/202306/content_6888796.htm"
+      ],
+      "tableTitle": "产业政策"
+    },
+    "reason": "one or more source links failed",
+    "linkChecks": [
+      {
+        "url": "https://www.gov.cn/zhengce/content/202306/content_6888796.htm",
+        "ok": false,
+        "status": null,
+        "finalUrl": null,
+        "reason": "HTTP Error 404: Not Found"
+      }
+    ]
+  }
+]

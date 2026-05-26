@@ -1,0 +1,65 @@
+[
+  {
+    "row": {
+      "publishDate": "2025年4月21日",
+      "title": "《教育部关于发布〈职业教育专业教学标准（2025年修（制）订）〉的公告》",
+      "content": "文件发布职业教育专业教学标准，覆盖装备制造、电子信息、交通运输等专业领域，对无人机应用技术、智能制造装备技术等相关专业的人才培养规格、课程体系、实训条件和岗位能力提出规范要求，直接服务低空经济、无人机运维与应用、智能制造产业链技能人才供给。【 来源:教育部@地址:https://www.moe.gov.cn/srcsite/A07/moe_953/202504/t20250421_1188264.html 】",
+      "urls": [
+        "https://www.moe.gov.cn/srcsite/A07/moe_953/202504/t20250421_1188264.html"
+      ],
+      "tableTitle": "产业政策"
+    },
+    "reason": "one or more source links failed",
+    "linkChecks": [
+      {
+        "url": "https://www.moe.gov.cn/srcsite/A07/moe_953/202504/t20250421_1188264.html",
+        "ok": false,
+        "status": null,
+        "finalUrl": null,
+        "reason": "HTTP Error 404: Not Found"
+      }
+    ]
+  },
+  {
+    "row": {
+      "publishDate": "2025年3月16日",
+      "title": "《提振消费专项行动方案》",
+      "content": "方案提出培育新型消费、拓展文旅体育消费和服务消费场景，支持发展低空旅游、航空运动等新业态，有利于带动无人机航拍、低空飞行服务、通用航空运营维护等岗位需求，推动无人机应用技术和低空经济相关专业与消费场景对接。【 来源:中国政府网@地址:https://www.gov.cn/zhengce/202503/content_7013781.htm 】",
+      "urls": [
+        "https://www.gov.cn/zhengce/202503/content_7013781.htm"
+      ],
+      "tableTitle": "产业政策"
+    },
+    "reason": "one or more source links failed",
+    "linkChecks": [
+      {
+        "url": "https://www.gov.cn/zhengce/202503/content_7013781.htm",
+        "ok": false,
+        "status": null,
+        "finalUrl": null,
+        "reason": "HTTP Error 404: Not Found"
+      }
+    ]
+  },
+  {
+    "row": {
+      "publishDate": "2025年3月13日",
+      "title": "《关于2024年国民经济和社会发展计划执行情况与2025年国民经济和社会发展计划草案的报告》",
+      "content": "报告将培育壮大新兴产业和未来产业作为年度重点任务，提出积极打造低空经济等新增长引擎，推动通用航空、无人机制造与应用、空域保障和数字化基础设施协同发展，对无人机应用技术、智能制造、航空运行服务等复合型技术技能人才形成持续需求。【 来源:中国政府网@地址:https://www.gov.cn/yaowen/liebiao/202503/content_7013470.htm 】",
+      "urls": [
+        "https://www.gov.cn/yaowen/liebiao/202503/content_7013470.htm"
+      ],
+      "tableTitle": "产业政策"
+    },
+    "reason": "one or more source links failed",
+    "linkChecks": [
+      {
+        "url": "https://www.gov.cn/yaowen/liebiao/202503/content_7013470.htm",
+        "ok": false,
+        "status": null,
+        "finalUrl": null,
+        "reason": "HTTP Error 404: Not Found"
+      }
+    ]
+  }
+]

@@ -1,0 +1,46 @@
+[
+  {
+    "row": {
+      "publishDate": "2025年3月25日",
+      "title": "《赵东委员：让无人机更好地带动低空经济“起飞”》",
+      "content": "文章围绕无人机带动低空经济发展提出观察，指出材料、动力电池、自动驾驶、物联网和通信等技术突破支撑产业成长。随着无人机产业链完善，低空制造、运营、维护和场景服务等环节对应用型技术人才需求将持续扩大。【 来源:全国政协@地址:http://www.cppcc.gov.cn/zxww/2025/03/25/ARTI1742867983849268.shtml 】",
+      "urls": [
+        "http://www.cppcc.gov.cn/zxww/2025/03/25/ARTI1742867983849268.shtml"
+      ],
+      "tableTitle": "产业政策"
+    },
+    "drop_reason": "personal_opinion",
+    "url_check_details": [
+      {
+        "url": "http://www.cppcc.gov.cn/zxww/2025/03/25/ARTI1742867983849268.shtml",
+        "status": "fail",
+        "category": "personal_opinion",
+        "reason": "matched personal title pattern",
+        "error_message": "FILTERED_PERSONAL_OPINION source=全国政协"
+      }
+    ],
+    "checked_at": "2026-05-18T13:56:53"
+  },
+  {
+    "row": {
+      "publishDate": "2025年1月3日",
+      "title": "《宋志勇：高质量发展通用航空和低空经济》",
+      "content": "文章阐述通用航空和低空经济作为新质生产力的重要意义，强调安全、高效和可持续发展，拓展工业、农业、服务业、公共服务等应用场景。产业链延伸将带动无人机应用、低空运行管理和数字化治理相关人才培养需求。【 来源:中国政府网@地址:https://www.gov.cn/zhengce/202501/content_6996109.htm 】",
+      "urls": [
+        "https://www.gov.cn/zhengce/202501/content_6996109.htm"
+      ],
+      "tableTitle": "产业政策"
+    },
+    "drop_reason": "personal_opinion",
+    "url_check_details": [
+      {
+        "url": "https://www.gov.cn/zhengce/202501/content_6996109.htm",
+        "status": "fail",
+        "category": "personal_opinion",
+        "reason": "matched personal name colon pattern",
+        "error_message": "FILTERED_PERSONAL_OPINION source=中国政府网"
+      }
+    ],
+    "checked_at": "2026-05-18T13:56:53"
+  }
+]

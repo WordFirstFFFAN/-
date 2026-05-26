@@ -1,0 +1,459 @@
+{
+  "ok": true,
+  "data": {
+    "province": "吉林省",
+    "provinceShort": "吉",
+    "economicTier": "东北",
+    "characterTags": [
+      "汽车产业基地",
+      "农业大省",
+      "光电信息"
+    ],
+    "pillarIndustries": [
+      "汽车及零部件",
+      "农产品加工",
+      "光电信息",
+      "医药健康",
+      "装备制造"
+    ],
+    "uavFocusScenes": [
+      "农林植保",
+      "电力巡检",
+      "测绘地理",
+      "应急救援",
+      "文旅航拍",
+      "试飞测试",
+      "低空制造配套"
+    ],
+    "leadingCities": [
+      "长春市",
+      "吉林市"
+    ],
+    "topEnterpriseHints": [],
+    "policyContext": "未检索到可稳定引用的省级低空经济专项政策文本；本条主要依据产业基础和公开统计/区划资料做应用方向判断。",
+    "sources": [
+      "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+      "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+      "https://www.jl.gov.cn/",
+      "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+      "https://www.nbd.com.cn/articles/2025-08-03/3999226.html"
+    ],
+    "confidence": "medium",
+    "extractedAt": "2026-05-18",
+    "updatedAt": "2026-05-18 17:31:43",
+    "economicHighlights": "吉林省的产业基础以汽车及零部件、农产品加工、光电信息、医药健康为主，区域特征表现为汽车产业基地、农业大省、光电信息。从全国统一大市场和区域分工看，该地区既承接国家现代化产业体系建设，也拥有本地特色资源：一方面依托省会和重点城市集聚研发、制造、物流与服务业要素，另一方面在农业、能源、交通、文旅或海洋等场景中具备无人化、数字化改造需求。该画像以民政部县以上行政区划、国家统计公报、地方政府公开资料和低空经济城市研究资料为底座，适合作为后续岗位需求模型的区域产业背景字段。",
+    "uavEnablement": "无人机赋能重点可从产业链和场景两端展开：产业链侧，围绕汽车及零部件、农产品加工、光电信息发展研发设计、飞控与通信、整机或部件制造、试验验证、运营服务和数据处理；场景侧，结合汽车产业基地、农业大省，优先布局农林植保、电力和油气巡检、自然资源测绘、应急救援、交通巡查、低空物流和文旅航拍。对基础较强地区可关注eVTOL、通航装备和低空监管平台；对应用型地区则以行业作业、公共服务和县域低空基础设施为切入点。",
+    "enterpriseMatch": {
+      "uavCompanyCount": 3904,
+      "topCities": [
+        {
+          "city": "长春市",
+          "count": 2748
+        },
+        {
+          "city": "白城市",
+          "count": 342
+        },
+        {
+          "city": "吉林市",
+          "count": 295
+        },
+        {
+          "city": "延边朝鲜族自治州",
+          "count": 183
+        },
+        {
+          "city": "松原市",
+          "count": 141
+        }
+      ],
+      "topEnterprises": [
+        {
+          "name": "吉林省海云天智惠科技有限公司",
+          "location": "吉林省-长春市-南关区",
+          "invAmount": "未披露",
+          "year": 2025
+        },
+        {
+          "name": "中机试验装备股份有限公司",
+          "location": "吉林省-长春市",
+          "invAmount": "1000 万元",
+          "year": 2020
+        },
+        {
+          "name": "中机试验装备股份有限公司",
+          "location": "吉林省-长春市",
+          "invAmount": "500 万元",
+          "year": 2020
+        },
+        {
+          "name": "中机试验装备股份有限公司",
+          "location": "吉林省-长春市",
+          "invAmount": "4000 万元",
+          "year": 2020
+        },
+        {
+          "name": "中机试验装备股份有限公司",
+          "location": "吉林省-长春市",
+          "invAmount": "3500 万元",
+          "year": 2020
+        },
+        {
+          "name": "中机试验装备股份有限公司",
+          "location": "吉林省-长春市",
+          "invAmount": "330.58 万元",
+          "year": 2020
+        },
+        {
+          "name": "中机试验装备股份有限公司",
+          "location": "吉林省-长春市",
+          "invAmount": "353.63 万元",
+          "year": 2020
+        },
+        {
+          "name": "长光卫星技术有限公司",
+          "location": "吉林省-长春市",
+          "invAmount": "未披露",
+          "year": 2020
+        },
+        {
+          "name": "长光卫星技术有限公司",
+          "location": "吉林省-长春市",
+          "invAmount": "上亿（级） 元",
+          "year": 2020
+        },
+        {
+          "name": "长光卫星技术有限公司",
+          "location": "吉林省-长春市",
+          "invAmount": "上亿（级） 元",
+          "year": 2020
+        }
+      ]
+    },
+    "topEnterprises": [
+      {
+        "name": "吉林省海云天智惠科技有限公司",
+        "location": "吉林省-长春市-南关区",
+        "invAmount": "未披露",
+        "year": 2025
+      },
+      {
+        "name": "中机试验装备股份有限公司",
+        "location": "吉林省-长春市",
+        "invAmount": "1000 万元",
+        "year": 2020
+      },
+      {
+        "name": "中机试验装备股份有限公司",
+        "location": "吉林省-长春市",
+        "invAmount": "500 万元",
+        "year": 2020
+      },
+      {
+        "name": "中机试验装备股份有限公司",
+        "location": "吉林省-长春市",
+        "invAmount": "4000 万元",
+        "year": 2020
+      },
+      {
+        "name": "中机试验装备股份有限公司",
+        "location": "吉林省-长春市",
+        "invAmount": "3500 万元",
+        "year": 2020
+      },
+      {
+        "name": "中机试验装备股份有限公司",
+        "location": "吉林省-长春市",
+        "invAmount": "330.58 万元",
+        "year": 2020
+      },
+      {
+        "name": "中机试验装备股份有限公司",
+        "location": "吉林省-长春市",
+        "invAmount": "353.63 万元",
+        "year": 2020
+      },
+      {
+        "name": "长光卫星技术有限公司",
+        "location": "吉林省-长春市",
+        "invAmount": "未披露",
+        "year": 2020
+      },
+      {
+        "name": "长光卫星技术有限公司",
+        "location": "吉林省-长春市",
+        "invAmount": "上亿（级） 元",
+        "year": 2020
+      },
+      {
+        "name": "长光卫星技术有限公司",
+        "location": "吉林省-长春市",
+        "invAmount": "上亿（级） 元",
+        "year": 2020
+      }
+    ],
+    "cities": [
+      {
+        "province": "吉林省",
+        "city": "吉林市",
+        "cityType": "地级市",
+        "characterTags": [
+          "汽车产业基地",
+          "农业大省"
+        ],
+        "pillarIndustries": [
+          "汽车及零部件",
+          "农产品加工",
+          "光电信息"
+        ],
+        "uavEnablement": "吉林市位于吉林省，本条采用省级产业结构和城市区划信息做简化画像。结合当地汽车及零部件、农产品加工、光电信息等基础，无人机应用优先面向农林植保、电力巡检、应急救援，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.jl.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "吉林省",
+        "city": "四平市",
+        "cityType": "地级市",
+        "characterTags": [
+          "汽车产业基地",
+          "农业大省"
+        ],
+        "pillarIndustries": [
+          "汽车及零部件",
+          "农产品加工",
+          "光电信息"
+        ],
+        "uavEnablement": "四平市位于吉林省，本条采用省级产业结构和城市区划信息做简化画像。结合当地汽车及零部件、农产品加工、光电信息等基础，无人机应用优先面向农林植保、电力巡检、应急救援，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.jl.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "吉林省",
+        "city": "延边朝鲜族自治州",
+        "cityType": "自治州",
+        "characterTags": [
+          "汽车产业基地",
+          "农业大省"
+        ],
+        "pillarIndustries": [
+          "汽车及零部件",
+          "农产品加工",
+          "光电信息"
+        ],
+        "uavEnablement": "延边朝鲜族自治州位于吉林省，本条采用省级产业结构和城市区划信息做简化画像。结合当地汽车及零部件、农产品加工、光电信息等基础，无人机应用优先面向农林植保、电力巡检、应急救援，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.jl.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "吉林省",
+        "city": "松原市",
+        "cityType": "地级市",
+        "characterTags": [
+          "汽车产业基地",
+          "农业大省"
+        ],
+        "pillarIndustries": [
+          "汽车及零部件",
+          "农产品加工",
+          "光电信息"
+        ],
+        "uavEnablement": "松原市位于吉林省，本条采用省级产业结构和城市区划信息做简化画像。结合当地汽车及零部件、农产品加工、光电信息等基础，无人机应用优先面向农林植保、电力巡检、应急救援，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.jl.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "吉林省",
+        "city": "白城市",
+        "cityType": "地级市",
+        "characterTags": [
+          "汽车产业基地",
+          "农业大省"
+        ],
+        "pillarIndustries": [
+          "汽车及零部件",
+          "农产品加工",
+          "光电信息"
+        ],
+        "uavEnablement": "白城市位于吉林省，本条采用省级产业结构和城市区划信息做简化画像。结合当地汽车及零部件、农产品加工、光电信息等基础，无人机应用优先面向农林植保、电力巡检、应急救援，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.jl.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "吉林省",
+        "city": "白山市",
+        "cityType": "地级市",
+        "characterTags": [
+          "汽车产业基地",
+          "农业大省"
+        ],
+        "pillarIndustries": [
+          "汽车及零部件",
+          "农产品加工",
+          "光电信息"
+        ],
+        "uavEnablement": "白山市位于吉林省，本条采用省级产业结构和城市区划信息做简化画像。结合当地汽车及零部件、农产品加工、光电信息等基础，无人机应用优先面向农林植保、电力巡检、应急救援，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.jl.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "吉林省",
+        "city": "辽源市",
+        "cityType": "地级市",
+        "characterTags": [
+          "汽车产业基地",
+          "农业大省"
+        ],
+        "pillarIndustries": [
+          "汽车及零部件",
+          "农产品加工",
+          "光电信息"
+        ],
+        "uavEnablement": "辽源市位于吉林省，本条采用省级产业结构和城市区划信息做简化画像。结合当地汽车及零部件、农产品加工、光电信息等基础，无人机应用优先面向农林植保、电力巡检、应急救援，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.jl.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "吉林省",
+        "city": "通化市",
+        "cityType": "地级市",
+        "characterTags": [
+          "汽车产业基地",
+          "农业大省"
+        ],
+        "pillarIndustries": [
+          "汽车及零部件",
+          "农产品加工",
+          "光电信息"
+        ],
+        "uavEnablement": "通化市位于吉林省，本条采用省级产业结构和城市区划信息做简化画像。结合当地汽车及零部件、农产品加工、光电信息等基础，无人机应用优先面向农林植保、电力巡检、应急救援，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.jl.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "吉林省",
+        "city": "长春市",
+        "cityType": "副省级市",
+        "characterTags": [
+          "汽车产业基地",
+          "农业大省"
+        ],
+        "pillarIndustries": [
+          "汽车及零部件",
+          "农产品加工",
+          "光电信息"
+        ],
+        "uavEnablement": "长春市位于吉林省，本条采用省级产业结构和城市区划信息做简化画像。结合当地汽车及零部件、农产品加工、光电信息等基础，无人机应用优先面向农林植保、电力巡检、应急救援，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.jl.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      }
+    ]
+  }
+}

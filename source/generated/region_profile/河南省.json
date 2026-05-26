@@ -1,0 +1,703 @@
+{
+  "ok": true,
+  "data": {
+    "province": "河南省",
+    "provinceShort": "豫",
+    "economicTier": "中部内陆",
+    "characterTags": [
+      "人口与交通枢纽",
+      "农业大省",
+      "装备制造"
+    ],
+    "pillarIndustries": [
+      "装备制造",
+      "食品加工",
+      "电子信息",
+      "现代物流",
+      "现代农业"
+    ],
+    "uavFocusScenes": [
+      "农林植保",
+      "电力巡检",
+      "测绘地理",
+      "应急救援",
+      "文旅航拍",
+      "试飞测试",
+      "低空制造配套"
+    ],
+    "leadingCities": [
+      "郑州市",
+      "洛阳市",
+      "许昌市",
+      "安阳市"
+    ],
+    "topEnterpriseHints": [
+      "中国飞龙"
+    ],
+    "policyContext": "河南已公开促进低空经济高质量发展实施方案，提出建设通用机场、无人机起降点和低空标杆应用场景，并推进全产业链融合。",
+    "sources": [
+      "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+      "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+      "https://www.henan.gov.cn/",
+      "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+      "https://www.nbd.com.cn/articles/2025-08-03/3999226.html"
+    ],
+    "confidence": "medium",
+    "extractedAt": "2026-05-18",
+    "updatedAt": "2026-05-18 17:31:43",
+    "economicHighlights": "河南省的产业基础以装备制造、食品加工、电子信息、现代物流为主，区域特征表现为人口与交通枢纽、农业大省、装备制造。从全国统一大市场和区域分工看，该地区既承接国家现代化产业体系建设，也拥有本地特色资源：一方面依托省会和重点城市集聚研发、制造、物流与服务业要素，另一方面在农业、能源、交通、文旅或海洋等场景中具备无人化、数字化改造需求。该画像以民政部县以上行政区划、国家统计公报、地方政府公开资料和低空经济城市研究资料为底座，适合作为后续岗位需求模型的区域产业背景字段。",
+    "uavEnablement": "无人机赋能重点可从产业链和场景两端展开：产业链侧，围绕装备制造、食品加工、电子信息发展研发设计、飞控与通信、整机或部件制造、试验验证、运营服务和数据处理；场景侧，结合人口与交通枢纽、农业大省，优先布局农林植保、电力和油气巡检、自然资源测绘、应急救援、交通巡查、低空物流和文旅航拍。对基础较强地区可关注eVTOL、通航装备和低空监管平台；对应用型地区则以行业作业、公共服务和县域低空基础设施为切入点。",
+    "enterpriseMatch": {
+      "uavCompanyCount": 5853,
+      "topCities": [
+        {
+          "city": "郑州市",
+          "count": 2494
+        },
+        {
+          "city": "洛阳市",
+          "count": 442
+        },
+        {
+          "city": "南阳市",
+          "count": 391
+        },
+        {
+          "city": "新乡市",
+          "count": 334
+        },
+        {
+          "city": "安阳市",
+          "count": 299
+        }
+      ],
+      "topEnterprises": [
+        {
+          "name": "河南职教升学教育科技有限公司",
+          "location": "河南省-郑州市-惠济区",
+          "invAmount": "未披露",
+          "year": 2024
+        },
+        {
+          "name": "河南瑞极智能装备科技有限公司",
+          "location": "河南省-洛阳市",
+          "invAmount": "未披露 未披露 未披露",
+          "year": 2023
+        },
+        {
+          "name": "洛阳万安通用机场管理有限公司",
+          "location": "河南省-洛阳市",
+          "invAmount": "未披露",
+          "year": 2021
+        },
+        {
+          "name": "河南元捷飞行学校有限公司",
+          "location": "河南省-郑州市",
+          "invAmount": "未披露",
+          "year": 2017
+        },
+        {
+          "name": "河南锐利特计算机科技有限公司",
+          "location": "河南省-郑州市",
+          "invAmount": "数十万 元",
+          "year": 2016
+        },
+        {
+          "name": "河南锐利特计算机科技有限公司",
+          "location": "河南省-郑州市",
+          "invAmount": "百万（级） 元",
+          "year": 2014
+        }
+      ]
+    },
+    "topEnterprises": [
+      {
+        "name": "河南职教升学教育科技有限公司",
+        "location": "河南省-郑州市-惠济区",
+        "invAmount": "未披露",
+        "year": 2024
+      },
+      {
+        "name": "河南瑞极智能装备科技有限公司",
+        "location": "河南省-洛阳市",
+        "invAmount": "未披露 未披露 未披露",
+        "year": 2023
+      },
+      {
+        "name": "洛阳万安通用机场管理有限公司",
+        "location": "河南省-洛阳市",
+        "invAmount": "未披露",
+        "year": 2021
+      },
+      {
+        "name": "河南元捷飞行学校有限公司",
+        "location": "河南省-郑州市",
+        "invAmount": "未披露",
+        "year": 2017
+      },
+      {
+        "name": "河南锐利特计算机科技有限公司",
+        "location": "河南省-郑州市",
+        "invAmount": "数十万 元",
+        "year": 2016
+      },
+      {
+        "name": "河南锐利特计算机科技有限公司",
+        "location": "河南省-郑州市",
+        "invAmount": "百万（级） 元",
+        "year": 2014
+      }
+    ],
+    "cities": [
+      {
+        "province": "河南省",
+        "city": "三门峡市",
+        "cityType": "地级市",
+        "characterTags": [
+          "人口与交通枢纽",
+          "农业大省"
+        ],
+        "pillarIndustries": [
+          "装备制造",
+          "食品加工",
+          "电子信息"
+        ],
+        "uavEnablement": "三门峡市位于河南省，本条采用省级产业结构和城市区划信息做简化画像。结合当地装备制造、食品加工、电子信息等基础，无人机应用优先面向农林植保、电力巡检、应急救援、工业巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.henan.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "河南省",
+        "city": "信阳市",
+        "cityType": "地级市",
+        "characterTags": [
+          "人口与交通枢纽",
+          "农业大省"
+        ],
+        "pillarIndustries": [
+          "装备制造",
+          "食品加工",
+          "电子信息"
+        ],
+        "uavEnablement": "信阳市位于河南省，本条采用省级产业结构和城市区划信息做简化画像。结合当地装备制造、食品加工、电子信息等基础，无人机应用优先面向农林植保、电力巡检、应急救援、工业巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.henan.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "河南省",
+        "city": "南阳市",
+        "cityType": "地级市",
+        "characterTags": [
+          "人口与交通枢纽",
+          "农业大省"
+        ],
+        "pillarIndustries": [
+          "装备制造",
+          "食品加工",
+          "电子信息"
+        ],
+        "uavEnablement": "南阳市位于河南省，本条采用省级产业结构和城市区划信息做简化画像。结合当地装备制造、食品加工、电子信息等基础，无人机应用优先面向农林植保、电力巡检、应急救援、工业巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.henan.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "河南省",
+        "city": "周口市",
+        "cityType": "地级市",
+        "characterTags": [
+          "人口与交通枢纽",
+          "农业大省"
+        ],
+        "pillarIndustries": [
+          "装备制造",
+          "食品加工",
+          "电子信息"
+        ],
+        "uavEnablement": "周口市位于河南省，本条采用省级产业结构和城市区划信息做简化画像。结合当地装备制造、食品加工、电子信息等基础，无人机应用优先面向农林植保、电力巡检、应急救援、工业巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.henan.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "河南省",
+        "city": "商丘市",
+        "cityType": "地级市",
+        "characterTags": [
+          "人口与交通枢纽",
+          "农业大省"
+        ],
+        "pillarIndustries": [
+          "装备制造",
+          "食品加工",
+          "电子信息"
+        ],
+        "uavEnablement": "商丘市位于河南省，本条采用省级产业结构和城市区划信息做简化画像。结合当地装备制造、食品加工、电子信息等基础，无人机应用优先面向农林植保、电力巡检、应急救援、工业巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.henan.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "河南省",
+        "city": "安阳市",
+        "cityType": "地级市",
+        "characterTags": [
+          "人口与交通枢纽",
+          "农业大省"
+        ],
+        "pillarIndustries": [
+          "装备制造",
+          "食品加工",
+          "电子信息"
+        ],
+        "uavEnablement": "安阳市位于河南省，本条采用省级产业结构和城市区划信息做简化画像。结合当地装备制造、食品加工、电子信息等基础，无人机应用优先面向农林植保、电力巡检、应急救援、工业巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.henan.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "河南省",
+        "city": "平顶山市",
+        "cityType": "地级市",
+        "characterTags": [
+          "人口与交通枢纽",
+          "农业大省"
+        ],
+        "pillarIndustries": [
+          "装备制造",
+          "食品加工",
+          "电子信息"
+        ],
+        "uavEnablement": "平顶山市位于河南省，本条采用省级产业结构和城市区划信息做简化画像。结合当地装备制造、食品加工、电子信息等基础，无人机应用优先面向农林植保、电力巡检、应急救援、工业巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.henan.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "河南省",
+        "city": "开封市",
+        "cityType": "地级市",
+        "characterTags": [
+          "人口与交通枢纽",
+          "农业大省"
+        ],
+        "pillarIndustries": [
+          "装备制造",
+          "食品加工",
+          "电子信息"
+        ],
+        "uavEnablement": "开封市位于河南省，本条采用省级产业结构和城市区划信息做简化画像。结合当地装备制造、食品加工、电子信息等基础，无人机应用优先面向农林植保、电力巡检、应急救援、工业巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.henan.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "河南省",
+        "city": "新乡市",
+        "cityType": "地级市",
+        "characterTags": [
+          "人口与交通枢纽",
+          "农业大省"
+        ],
+        "pillarIndustries": [
+          "装备制造",
+          "食品加工",
+          "电子信息"
+        ],
+        "uavEnablement": "新乡市位于河南省，本条采用省级产业结构和城市区划信息做简化画像。结合当地装备制造、食品加工、电子信息等基础，无人机应用优先面向农林植保、电力巡检、应急救援、工业巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.henan.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "河南省",
+        "city": "河南省-省直辖县级行政区划",
+        "cityType": "地级市",
+        "characterTags": [
+          "人口与交通枢纽",
+          "农业大省"
+        ],
+        "pillarIndustries": [
+          "装备制造",
+          "食品加工",
+          "电子信息"
+        ],
+        "uavEnablement": "河南省-省直辖县级行政区划位于河南省，本条采用省级产业结构和城市区划信息做简化画像。结合当地装备制造、食品加工、电子信息等基础，无人机应用优先面向农林植保、电力巡检、应急救援、工业巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.henan.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "河南省",
+        "city": "洛阳市",
+        "cityType": "地级市",
+        "characterTags": [
+          "人口与交通枢纽",
+          "农业大省"
+        ],
+        "pillarIndustries": [
+          "装备制造",
+          "食品加工",
+          "电子信息"
+        ],
+        "uavEnablement": "洛阳市位于河南省，本条采用省级产业结构和城市区划信息做简化画像。结合当地装备制造、食品加工、电子信息等基础，无人机应用优先面向农林植保、电力巡检、应急救援、工业巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.henan.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "河南省",
+        "city": "漯河市",
+        "cityType": "地级市",
+        "characterTags": [
+          "人口与交通枢纽",
+          "农业大省"
+        ],
+        "pillarIndustries": [
+          "装备制造",
+          "食品加工",
+          "电子信息"
+        ],
+        "uavEnablement": "漯河市位于河南省，本条采用省级产业结构和城市区划信息做简化画像。结合当地装备制造、食品加工、电子信息等基础，无人机应用优先面向农林植保、电力巡检、应急救援、工业巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.henan.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "河南省",
+        "city": "濮阳市",
+        "cityType": "地级市",
+        "characterTags": [
+          "人口与交通枢纽",
+          "农业大省"
+        ],
+        "pillarIndustries": [
+          "装备制造",
+          "食品加工",
+          "电子信息"
+        ],
+        "uavEnablement": "濮阳市位于河南省，本条采用省级产业结构和城市区划信息做简化画像。结合当地装备制造、食品加工、电子信息等基础，无人机应用优先面向农林植保、电力巡检、应急救援、工业巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.henan.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "河南省",
+        "city": "焦作市",
+        "cityType": "地级市",
+        "characterTags": [
+          "人口与交通枢纽",
+          "农业大省"
+        ],
+        "pillarIndustries": [
+          "装备制造",
+          "食品加工",
+          "电子信息"
+        ],
+        "uavEnablement": "焦作市位于河南省，本条采用省级产业结构和城市区划信息做简化画像。结合当地装备制造、食品加工、电子信息等基础，无人机应用优先面向农林植保、电力巡检、应急救援、工业巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.henan.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "河南省",
+        "city": "许昌市",
+        "cityType": "地级市",
+        "characterTags": [
+          "人口与交通枢纽",
+          "农业大省"
+        ],
+        "pillarIndustries": [
+          "装备制造",
+          "食品加工",
+          "电子信息"
+        ],
+        "uavEnablement": "许昌市位于河南省，本条采用省级产业结构和城市区划信息做简化画像。结合当地装备制造、食品加工、电子信息等基础，无人机应用优先面向农林植保、电力巡检、应急救援、工业巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.henan.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "河南省",
+        "city": "郑州市",
+        "cityType": "地级市",
+        "characterTags": [
+          "航空港枢纽",
+          "交通物流",
+          "中部中心城市"
+        ],
+        "pillarIndustries": [
+          "电子信息",
+          "装备制造",
+          "现代物流",
+          "食品加工"
+        ],
+        "uavEnablement": "郑州依托航空港区、交通枢纽和物流体系，可发展低空物流、城市巡检、应急救援、农业植保、装备配套和低空运营服务。",
+        "uavFocusScenes": [
+          "城市治理",
+          "应急救援",
+          "电力巡检",
+          "低空物流",
+          "测绘地理",
+          "试飞测试"
+        ],
+        "specialZones": [
+          "郑州航空港区",
+          "郑州高新区"
+        ],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+          "https://www.nbd.com.cn/articles/2025-08-03/3999226.html",
+          "https://www.36kr.com/p/2944139848784776",
+          "https://www.henan.gov.cn/"
+        ],
+        "confidence": "medium",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "河南省",
+        "city": "驻马店市",
+        "cityType": "地级市",
+        "characterTags": [
+          "人口与交通枢纽",
+          "农业大省"
+        ],
+        "pillarIndustries": [
+          "装备制造",
+          "食品加工",
+          "电子信息"
+        ],
+        "uavEnablement": "驻马店市位于河南省，本条采用省级产业结构和城市区划信息做简化画像。结合当地装备制造、食品加工、电子信息等基础，无人机应用优先面向农林植保、电力巡检、应急救援、工业巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.henan.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "河南省",
+        "city": "鹤壁市",
+        "cityType": "地级市",
+        "characterTags": [
+          "人口与交通枢纽",
+          "农业大省"
+        ],
+        "pillarIndustries": [
+          "装备制造",
+          "食品加工",
+          "电子信息"
+        ],
+        "uavEnablement": "鹤壁市位于河南省，本条采用省级产业结构和城市区划信息做简化画像。结合当地装备制造、食品加工、电子信息等基础，无人机应用优先面向农林植保、电力巡检、应急救援、工业巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.henan.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      }
+    ]
+  }
+}

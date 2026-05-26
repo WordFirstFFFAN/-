@@ -1,0 +1,508 @@
+{
+  "ok": true,
+  "data": {
+    "province": "河北省",
+    "provinceShort": "冀",
+    "economicTier": "沿海",
+    "characterTags": [
+      "京津冀协同",
+      "装备制造",
+      "钢铁材料基础"
+    ],
+    "pillarIndustries": [
+      "钢铁材料",
+      "装备制造",
+      "新能源",
+      "现代农业",
+      "港口物流"
+    ],
+    "uavFocusScenes": [
+      "农林植保",
+      "电力巡检",
+      "测绘地理",
+      "应急救援",
+      "文旅航拍",
+      "海岛物流",
+      "海洋巡检",
+      "能源巡检",
+      "试飞测试",
+      "低空制造配套"
+    ],
+    "leadingCities": [
+      "石家庄市",
+      "唐山市",
+      "保定市",
+      "廊坊市"
+    ],
+    "topEnterpriseHints": [],
+    "policyContext": "未检索到可稳定引用的省级低空经济专项政策文本；本条主要依据产业基础和公开统计/区划资料做应用方向判断。",
+    "sources": [
+      "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+      "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+      "https://www.hebei.gov.cn/",
+      "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+      "https://www.nbd.com.cn/articles/2025-08-03/3999226.html"
+    ],
+    "confidence": "medium",
+    "extractedAt": "2026-05-18",
+    "updatedAt": "2026-05-18 17:31:43",
+    "economicHighlights": "河北省的产业基础以钢铁材料、装备制造、新能源、现代农业为主，区域特征表现为京津冀协同、装备制造、钢铁材料基础。从全国统一大市场和区域分工看，该地区既承接国家现代化产业体系建设，也拥有本地特色资源：一方面依托省会和重点城市集聚研发、制造、物流与服务业要素，另一方面在农业、能源、交通、文旅或海洋等场景中具备无人化、数字化改造需求。该画像以民政部县以上行政区划、国家统计公报、地方政府公开资料和低空经济城市研究资料为底座，适合作为后续岗位需求模型的区域产业背景字段。",
+    "uavEnablement": "无人机赋能重点可从产业链和场景两端展开：产业链侧，围绕钢铁材料、装备制造、新能源发展研发设计、飞控与通信、整机或部件制造、试验验证、运营服务和数据处理；场景侧，结合京津冀协同、装备制造，优先布局农林植保、电力和油气巡检、自然资源测绘、应急救援、交通巡查、低空物流和文旅航拍。对基础较强地区可关注eVTOL、通航装备和低空监管平台；对应用型地区则以行业作业、公共服务和县域低空基础设施为切入点。",
+    "enterpriseMatch": {
+      "uavCompanyCount": 6943,
+      "topCities": [
+        {
+          "city": "石家庄市",
+          "count": 2417
+        },
+        {
+          "city": "保定市",
+          "count": 872
+        },
+        {
+          "city": "邯郸市",
+          "count": 668
+        },
+        {
+          "city": "廊坊市",
+          "count": 540
+        },
+        {
+          "city": "沧州市",
+          "count": 524
+        }
+      ],
+      "topEnterprises": [
+        {
+          "name": "国唐科技（河北）有限公司",
+          "location": "河北省-石家庄市-栾城区",
+          "invAmount": "未披露",
+          "year": 2024
+        },
+        {
+          "name": "河北弗莱通用航空服务有限公司",
+          "location": "河北省-石家庄市-栾城区",
+          "invAmount": "未披露",
+          "year": 2024
+        },
+        {
+          "name": "河北北直通用航空股份有限公司",
+          "location": "河北省-衡水市-桃城区",
+          "invAmount": "未披露",
+          "year": 2023
+        },
+        {
+          "name": "河北北直通用航空股份有限公司",
+          "location": "河北省-衡水市-桃城区",
+          "invAmount": "未披露",
+          "year": 2023
+        },
+        {
+          "name": "北京恩维同创科技有限公司",
+          "location": "河北省-石家庄市",
+          "invAmount": "未披露",
+          "year": 2019
+        },
+        {
+          "name": "河北雄安远度科技有限公司",
+          "location": "河北省-保定市",
+          "invAmount": "未披露",
+          "year": 2017
+        },
+        {
+          "name": "河北雄安远度科技有限公司",
+          "location": "河北省-保定市",
+          "invAmount": "未披露",
+          "year": 2017
+        }
+      ]
+    },
+    "topEnterprises": [
+      {
+        "name": "国唐科技（河北）有限公司",
+        "location": "河北省-石家庄市-栾城区",
+        "invAmount": "未披露",
+        "year": 2024
+      },
+      {
+        "name": "河北弗莱通用航空服务有限公司",
+        "location": "河北省-石家庄市-栾城区",
+        "invAmount": "未披露",
+        "year": 2024
+      },
+      {
+        "name": "河北北直通用航空股份有限公司",
+        "location": "河北省-衡水市-桃城区",
+        "invAmount": "未披露",
+        "year": 2023
+      },
+      {
+        "name": "河北北直通用航空股份有限公司",
+        "location": "河北省-衡水市-桃城区",
+        "invAmount": "未披露",
+        "year": 2023
+      },
+      {
+        "name": "北京恩维同创科技有限公司",
+        "location": "河北省-石家庄市",
+        "invAmount": "未披露",
+        "year": 2019
+      },
+      {
+        "name": "河北雄安远度科技有限公司",
+        "location": "河北省-保定市",
+        "invAmount": "未披露",
+        "year": 2017
+      },
+      {
+        "name": "河北雄安远度科技有限公司",
+        "location": "河北省-保定市",
+        "invAmount": "未披露",
+        "year": 2017
+      }
+    ],
+    "cities": [
+      {
+        "province": "河北省",
+        "city": "保定市",
+        "cityType": "地级市",
+        "characterTags": [
+          "京津冀协同",
+          "装备制造"
+        ],
+        "pillarIndustries": [
+          "钢铁材料",
+          "装备制造",
+          "新能源"
+        ],
+        "uavEnablement": "保定市位于河北省，本条采用省级产业结构和城市区划信息做简化画像。结合当地钢铁材料、装备制造、新能源等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.hebei.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "河北省",
+        "city": "唐山市",
+        "cityType": "地级市",
+        "characterTags": [
+          "京津冀协同",
+          "装备制造"
+        ],
+        "pillarIndustries": [
+          "钢铁材料",
+          "装备制造",
+          "新能源"
+        ],
+        "uavEnablement": "唐山市位于河北省，本条采用省级产业结构和城市区划信息做简化画像。结合当地钢铁材料、装备制造、新能源等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.hebei.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "河北省",
+        "city": "廊坊市",
+        "cityType": "地级市",
+        "characterTags": [
+          "京津冀协同",
+          "装备制造"
+        ],
+        "pillarIndustries": [
+          "钢铁材料",
+          "装备制造",
+          "新能源"
+        ],
+        "uavEnablement": "廊坊市位于河北省，本条采用省级产业结构和城市区划信息做简化画像。结合当地钢铁材料、装备制造、新能源等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.hebei.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "河北省",
+        "city": "张家口市",
+        "cityType": "地级市",
+        "characterTags": [
+          "京津冀协同",
+          "装备制造"
+        ],
+        "pillarIndustries": [
+          "钢铁材料",
+          "装备制造",
+          "新能源"
+        ],
+        "uavEnablement": "张家口市位于河北省，本条采用省级产业结构和城市区划信息做简化画像。结合当地钢铁材料、装备制造、新能源等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.hebei.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "河北省",
+        "city": "承德市",
+        "cityType": "地级市",
+        "characterTags": [
+          "京津冀协同",
+          "装备制造"
+        ],
+        "pillarIndustries": [
+          "钢铁材料",
+          "装备制造",
+          "新能源"
+        ],
+        "uavEnablement": "承德市位于河北省，本条采用省级产业结构和城市区划信息做简化画像。结合当地钢铁材料、装备制造、新能源等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.hebei.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "河北省",
+        "city": "沧州市",
+        "cityType": "地级市",
+        "characterTags": [
+          "京津冀协同",
+          "装备制造"
+        ],
+        "pillarIndustries": [
+          "钢铁材料",
+          "装备制造",
+          "新能源"
+        ],
+        "uavEnablement": "沧州市位于河北省，本条采用省级产业结构和城市区划信息做简化画像。结合当地钢铁材料、装备制造、新能源等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.hebei.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "河北省",
+        "city": "石家庄市",
+        "cityType": "地级市",
+        "characterTags": [
+          "京津冀协同",
+          "装备制造"
+        ],
+        "pillarIndustries": [
+          "钢铁材料",
+          "装备制造",
+          "新能源"
+        ],
+        "uavEnablement": "石家庄市位于河北省，本条采用省级产业结构和城市区划信息做简化画像。结合当地钢铁材料、装备制造、新能源等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.hebei.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "河北省",
+        "city": "秦皇岛市",
+        "cityType": "地级市",
+        "characterTags": [
+          "京津冀协同",
+          "装备制造"
+        ],
+        "pillarIndustries": [
+          "钢铁材料",
+          "装备制造",
+          "新能源"
+        ],
+        "uavEnablement": "秦皇岛市位于河北省，本条采用省级产业结构和城市区划信息做简化画像。结合当地钢铁材料、装备制造、新能源等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.hebei.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "河北省",
+        "city": "衡水市",
+        "cityType": "地级市",
+        "characterTags": [
+          "京津冀协同",
+          "装备制造"
+        ],
+        "pillarIndustries": [
+          "钢铁材料",
+          "装备制造",
+          "新能源"
+        ],
+        "uavEnablement": "衡水市位于河北省，本条采用省级产业结构和城市区划信息做简化画像。结合当地钢铁材料、装备制造、新能源等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.hebei.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "河北省",
+        "city": "邢台市",
+        "cityType": "地级市",
+        "characterTags": [
+          "京津冀协同",
+          "装备制造"
+        ],
+        "pillarIndustries": [
+          "钢铁材料",
+          "装备制造",
+          "新能源"
+        ],
+        "uavEnablement": "邢台市位于河北省，本条采用省级产业结构和城市区划信息做简化画像。结合当地钢铁材料、装备制造、新能源等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.hebei.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "河北省",
+        "city": "邯郸市",
+        "cityType": "地级市",
+        "characterTags": [
+          "京津冀协同",
+          "装备制造"
+        ],
+        "pillarIndustries": [
+          "钢铁材料",
+          "装备制造",
+          "新能源"
+        ],
+        "uavEnablement": "邯郸市位于河北省，本条采用省级产业结构和城市区划信息做简化画像。结合当地钢铁材料、装备制造、新能源等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.hebei.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      }
+    ]
+  }
+}

@@ -1,0 +1,86 @@
+[
+  {
+    "row": {
+      "publishDate": "2024年3月27日",
+      "title": "《通用航空装备创新应用实施方案（2024—2030年）》",
+      "content": "提出到2027年我国通用航空装备供给能力和产业创新能力显著提升，现代化通用航空基础支撑体系基本建立；围绕工业级无人机、eVTOL、通用飞机等装备，部署关键核心技术突破、产品体系建设、应用场景拓展、产业生态培育等任务，重点服务低空物流、应急救援、城市空中交通、农林作业等低空经济应用。【 来源:中国政府网@地址:https://www.gov.cn/zhengce/zhengceku/202403/content_6941849.htm 】",
+      "urls": [
+        "https://www.gov.cn/zhengce/zhengceku/202403/content_6941849.htm"
+      ],
+      "tableTitle": "产业政策"
+    },
+    "reason": "one or more source links failed",
+    "linkChecks": [
+      {
+        "url": "https://www.gov.cn/zhengce/zhengceku/202403/content_6941849.htm",
+        "ok": false,
+        "status": null,
+        "finalUrl": null,
+        "reason": "HTTP Error 404: Not Found"
+      }
+    ]
+  },
+  {
+    "row": {
+      "publishDate": "2022年1月7日",
+      "title": "《“十四五”民用航空发展规划》",
+      "content": "明确“十四五”时期民航发展的总体思路、主要目标和重点任务，提出完善通用航空服务体系，拓展应急救援、短途运输、航空消费、无人机物流等应用场景，推动智慧民航建设和新技术装备应用，为通用航空、无人机运行管理、低空空域服务及相关产业人才培养提供政策支撑。【 来源:中国政府网@地址:https://www.gov.cn/zhengce/zhengceku/2022-01/07/content_5666915.htm 】",
+      "urls": [
+        "https://www.gov.cn/zhengce/zhengceku/2022-01/07/content_5666915.htm"
+      ],
+      "tableTitle": "产业政策"
+    },
+    "reason": "one or more source links failed",
+    "linkChecks": [
+      {
+        "url": "https://www.gov.cn/zhengce/zhengceku/2022-01/07/content_5666915.htm",
+        "ok": false,
+        "status": null,
+        "finalUrl": null,
+        "reason": "HTTP Error 404: Not Found"
+      }
+    ]
+  },
+  {
+    "row": {
+      "publishDate": "2023年12月18日",
+      "title": "《民用无人驾驶航空器生产管理若干规定》",
+      "content": "规定民用无人驾驶航空器生产制造环节的产品标识、唯一产品识别码、生产者信息报送、产品合规管理等要求，强化无人机生产源头管理，支撑无人机产业规范化、智能化和安全发展。【 来源:工业和信息化部@地址:https://www.gov.cn/zhengce/zhengceku/202312/content_6921925.htm 】",
+      "urls": [
+        "https://www.gov.cn/zhengce/zhengceku/202312/content_6921925.htm"
+      ],
+      "tableTitle": "产业政策"
+    },
+    "reason": "one or more source links failed",
+    "linkChecks": [
+      {
+        "url": "https://www.gov.cn/zhengce/zhengceku/202312/content_6921925.htm",
+        "ok": false,
+        "status": null,
+        "finalUrl": null,
+        "reason": "HTTP Error 404: Not Found"
+      }
+    ]
+  },
+  {
+    "row": {
+      "publishDate": "2024年1月3日",
+      "title": "《民用无人驾驶航空器运行安全管理规则》",
+      "content": "围绕民用无人驾驶航空器运行安全，对运营合格证、操控员要求、运行风险分类、运行场景、安全管理和监督检查等作出制度安排，为无人机飞行应用、运营服务和行业监管提供规则依据。【 来源:交通运输部@地址:https://www.gov.cn/zhengce/zhengceku/202401/content_6924710.htm 】",
+      "urls": [
+        "https://www.gov.cn/zhengce/zhengceku/202401/content_6924710.htm"
+      ],
+      "tableTitle": "产业政策"
+    },
+    "reason": "one or more source links failed",
+    "linkChecks": [
+      {
+        "url": "https://www.gov.cn/zhengce/zhengceku/202401/content_6924710.htm",
+        "ok": false,
+        "status": null,
+        "finalUrl": null,
+        "reason": "HTTP Error 404: Not Found"
+      }
+    ]
+  }
+]

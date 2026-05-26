@@ -1,0 +1,20 @@
+[
+  {
+    "publishDate": "2025年3月12日",
+    "title": "《政府工作报告》",
+    "content": "报告提出发展新质生产力，培育壮大低空经济、商业航天等新兴产业，推进制造业高端化、智能化、绿色化发展。相关部署直接带动无人机整机制造、飞控系统、低空运营服务、场景应用和智能制造产线升级，对无人机应用技术专业和低空经济产业链人才培养具有导向作用。【 来源:中国政府网@地址:https://www.gov.cn/yaowen/liebiao/202503/content_7013163.htm 】",
+    "urls": [
+      "https://www.gov.cn/yaowen/liebiao/202503/content_7013163.htm"
+    ],
+    "tableTitle": "产业政策",
+    "linkChecks": [
+      {
+        "url": "https://www.gov.cn/yaowen/liebiao/202503/content_7013163.htm",
+        "ok": true,
+        "status": 200,
+        "finalUrl": "https://www.gov.cn/yaowen/liebiao/202503/content_7013163.htm",
+        "reason": "SSL verification bypassed after local certificate failure"
+      }
+    ]
+  }
+]

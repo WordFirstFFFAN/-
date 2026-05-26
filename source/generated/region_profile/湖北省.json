@@ -1,0 +1,630 @@
+{
+  "ok": true,
+  "data": {
+    "province": "湖北省",
+    "provinceShort": "鄂",
+    "economicTier": "中部内陆",
+    "characterTags": [
+      "科教与光电子中心",
+      "汽车制造",
+      "长江航运"
+    ],
+    "pillarIndustries": [
+      "光电子信息",
+      "汽车",
+      "装备制造",
+      "生物医药",
+      "现代农业"
+    ],
+    "uavFocusScenes": [
+      "农林植保",
+      "电力巡检",
+      "测绘地理",
+      "应急救援",
+      "文旅航拍",
+      "试飞测试",
+      "低空制造配套"
+    ],
+    "leadingCities": [
+      "武汉市",
+      "襄阳市",
+      "宜昌市"
+    ],
+    "topEnterpriseHints": [
+      "普宙科技"
+    ],
+    "policyContext": "未检索到可稳定引用的省级低空经济专项政策文本；本条主要依据产业基础和公开统计/区划资料做应用方向判断。",
+    "sources": [
+      "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+      "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+      "https://www.hubei.gov.cn/",
+      "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+      "https://www.nbd.com.cn/articles/2025-08-03/3999226.html"
+    ],
+    "confidence": "high",
+    "extractedAt": "2026-05-18",
+    "updatedAt": "2026-05-18 17:31:43",
+    "economicHighlights": "湖北省的产业基础以光电子信息、汽车、装备制造、生物医药为主，区域特征表现为科教与光电子中心、汽车制造、长江航运。从全国统一大市场和区域分工看，该地区既承接国家现代化产业体系建设，也拥有本地特色资源：一方面依托省会和重点城市集聚研发、制造、物流与服务业要素，另一方面在农业、能源、交通、文旅或海洋等场景中具备无人化、数字化改造需求。该画像以民政部县以上行政区划、国家统计公报、地方政府公开资料和低空经济城市研究资料为底座，适合作为后续岗位需求模型的区域产业背景字段。",
+    "uavEnablement": "无人机赋能重点可从产业链和场景两端展开：产业链侧，围绕光电子信息、汽车、装备制造发展研发设计、飞控与通信、整机或部件制造、试验验证、运营服务和数据处理；场景侧，结合科教与光电子中心、汽车制造，优先布局农林植保、电力和油气巡检、自然资源测绘、应急救援、交通巡查、低空物流和文旅航拍。对基础较强地区可关注eVTOL、通航装备和低空监管平台；对应用型地区则以行业作业、公共服务和县域低空基础设施为切入点。",
+    "enterpriseMatch": {
+      "uavCompanyCount": 5007,
+      "topCities": [
+        {
+          "city": "武汉市",
+          "count": 2550
+        },
+        {
+          "city": "襄阳市",
+          "count": 403
+        },
+        {
+          "city": "宜昌市",
+          "count": 312
+        },
+        {
+          "city": "荆州市",
+          "count": 290
+        },
+        {
+          "city": "十堰市",
+          "count": 245
+        }
+      ],
+      "topEnterprises": [
+        {
+          "name": "襄阳中科航创科技有限公司",
+          "location": "湖北省-襄阳市-襄州区",
+          "invAmount": "未披露 未披露",
+          "year": 2025
+        },
+        {
+          "name": "武汉珈和科技有限公司",
+          "location": "湖北省-武汉市-江夏区",
+          "invAmount": "数千万 数千万 元 元",
+          "year": 2024
+        },
+        {
+          "name": "武汉钜威天科技有限公司",
+          "location": "湖北省-武汉市-江夏区",
+          "invAmount": "未披露 未披露",
+          "year": 2024
+        },
+        {
+          "name": "湖北优云智能航空科技有限公司",
+          "location": "湖北省-武汉市-江汉区",
+          "invAmount": "300 万元",
+          "year": 2024
+        },
+        {
+          "name": "普宙科技有限公司",
+          "location": "湖北省-武汉市-江夏区",
+          "invAmount": "4000 万元",
+          "year": 2023
+        },
+        {
+          "name": "湖北蔚蓝通用航空科技股份有限公司",
+          "location": "湖北省-武汉市-江夏区",
+          "invAmount": "4000 万元",
+          "year": 2023
+        },
+        {
+          "name": "武汉珈和科技有限公司",
+          "location": "湖北省-武汉市",
+          "invAmount": "数千万 元",
+          "year": 2022
+        },
+        {
+          "name": "湖北沃可智能科技有限公司",
+          "location": "湖北省-武汉市",
+          "invAmount": "未披露",
+          "year": 2022
+        },
+        {
+          "name": "国安新能源（荆门）有限公司",
+          "location": "湖北省-荆门市",
+          "invAmount": "未披露",
+          "year": 2021
+        },
+        {
+          "name": "国安新能源（荆门）有限公司",
+          "location": "湖北省-荆门市",
+          "invAmount": "未披露",
+          "year": 2021
+        }
+      ]
+    },
+    "topEnterprises": [
+      {
+        "name": "襄阳中科航创科技有限公司",
+        "location": "湖北省-襄阳市-襄州区",
+        "invAmount": "未披露 未披露",
+        "year": 2025
+      },
+      {
+        "name": "武汉珈和科技有限公司",
+        "location": "湖北省-武汉市-江夏区",
+        "invAmount": "数千万 数千万 元 元",
+        "year": 2024
+      },
+      {
+        "name": "武汉钜威天科技有限公司",
+        "location": "湖北省-武汉市-江夏区",
+        "invAmount": "未披露 未披露",
+        "year": 2024
+      },
+      {
+        "name": "湖北优云智能航空科技有限公司",
+        "location": "湖北省-武汉市-江汉区",
+        "invAmount": "300 万元",
+        "year": 2024
+      },
+      {
+        "name": "普宙科技有限公司",
+        "location": "湖北省-武汉市-江夏区",
+        "invAmount": "4000 万元",
+        "year": 2023
+      },
+      {
+        "name": "湖北蔚蓝通用航空科技股份有限公司",
+        "location": "湖北省-武汉市-江夏区",
+        "invAmount": "4000 万元",
+        "year": 2023
+      },
+      {
+        "name": "武汉珈和科技有限公司",
+        "location": "湖北省-武汉市",
+        "invAmount": "数千万 元",
+        "year": 2022
+      },
+      {
+        "name": "湖北沃可智能科技有限公司",
+        "location": "湖北省-武汉市",
+        "invAmount": "未披露",
+        "year": 2022
+      },
+      {
+        "name": "国安新能源（荆门）有限公司",
+        "location": "湖北省-荆门市",
+        "invAmount": "未披露",
+        "year": 2021
+      },
+      {
+        "name": "国安新能源（荆门）有限公司",
+        "location": "湖北省-荆门市",
+        "invAmount": "未披露",
+        "year": 2021
+      }
+    ],
+    "cities": [
+      {
+        "province": "湖北省",
+        "city": "十堰市",
+        "cityType": "地级市",
+        "characterTags": [
+          "科教与光电子中心",
+          "汽车制造"
+        ],
+        "pillarIndustries": [
+          "光电子信息",
+          "汽车",
+          "装备制造"
+        ],
+        "uavEnablement": "十堰市位于湖北省，本条采用省级产业结构和城市区划信息做简化画像。结合当地光电子信息、汽车、装备制造等基础，无人机应用优先面向农林植保、电力巡检、应急救援、工业巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.hubei.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "湖北省",
+        "city": "咸宁市",
+        "cityType": "地级市",
+        "characterTags": [
+          "科教与光电子中心",
+          "汽车制造"
+        ],
+        "pillarIndustries": [
+          "光电子信息",
+          "汽车",
+          "装备制造"
+        ],
+        "uavEnablement": "咸宁市位于湖北省，本条采用省级产业结构和城市区划信息做简化画像。结合当地光电子信息、汽车、装备制造等基础，无人机应用优先面向农林植保、电力巡检、应急救援、工业巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.hubei.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "湖北省",
+        "city": "孝感市",
+        "cityType": "地级市",
+        "characterTags": [
+          "科教与光电子中心",
+          "汽车制造"
+        ],
+        "pillarIndustries": [
+          "光电子信息",
+          "汽车",
+          "装备制造"
+        ],
+        "uavEnablement": "孝感市位于湖北省，本条采用省级产业结构和城市区划信息做简化画像。结合当地光电子信息、汽车、装备制造等基础，无人机应用优先面向农林植保、电力巡检、应急救援、工业巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.hubei.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "湖北省",
+        "city": "宜昌市",
+        "cityType": "地级市",
+        "characterTags": [
+          "科教与光电子中心",
+          "汽车制造"
+        ],
+        "pillarIndustries": [
+          "光电子信息",
+          "汽车",
+          "装备制造"
+        ],
+        "uavEnablement": "宜昌市位于湖北省，本条采用省级产业结构和城市区划信息做简化画像。结合当地光电子信息、汽车、装备制造等基础，无人机应用优先面向农林植保、电力巡检、应急救援、工业巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.hubei.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "湖北省",
+        "city": "恩施土家族苗族自治州",
+        "cityType": "自治州",
+        "characterTags": [
+          "科教与光电子中心",
+          "汽车制造"
+        ],
+        "pillarIndustries": [
+          "光电子信息",
+          "汽车",
+          "装备制造"
+        ],
+        "uavEnablement": "恩施土家族苗族自治州位于湖北省，本条采用省级产业结构和城市区划信息做简化画像。结合当地光电子信息、汽车、装备制造等基础，无人机应用优先面向农林植保、电力巡检、应急救援、工业巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.hubei.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "湖北省",
+        "city": "武汉市",
+        "cityType": "副省级市",
+        "characterTags": [
+          "光谷科创",
+          "汽车制造",
+          "长江枢纽"
+        ],
+        "pillarIndustries": [
+          "光电子信息",
+          "汽车",
+          "装备制造",
+          "生物医药"
+        ],
+        "uavEnablement": "武汉依托光电子信息、汽车、北斗和高校院所资源，可发展飞控通信、低空监管平台、巡检巡查、应急救援、测绘遥感和长江岸线治理等无人机应用。",
+        "uavFocusScenes": [
+          "城市治理",
+          "应急救援",
+          "电力巡检",
+          "低空物流",
+          "测绘地理"
+        ],
+        "specialZones": [
+          "东湖高新区",
+          "武汉经开区",
+          "武汉临空港"
+        ],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+          "https://www.nbd.com.cn/articles/2025-08-03/3999226.html",
+          "https://www.36kr.com/p/2944139848784776",
+          "https://www.hubei.gov.cn/"
+        ],
+        "confidence": "high",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "湖北省",
+        "city": "湖北省-自治区直辖县级行政区划",
+        "cityType": "地级市",
+        "characterTags": [
+          "科教与光电子中心",
+          "汽车制造"
+        ],
+        "pillarIndustries": [
+          "光电子信息",
+          "汽车",
+          "装备制造"
+        ],
+        "uavEnablement": "湖北省-自治区直辖县级行政区划位于湖北省，本条采用省级产业结构和城市区划信息做简化画像。结合当地光电子信息、汽车、装备制造等基础，无人机应用优先面向农林植保、电力巡检、应急救援、工业巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.hubei.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "湖北省",
+        "city": "荆州市",
+        "cityType": "地级市",
+        "characterTags": [
+          "科教与光电子中心",
+          "汽车制造"
+        ],
+        "pillarIndustries": [
+          "光电子信息",
+          "汽车",
+          "装备制造"
+        ],
+        "uavEnablement": "荆州市位于湖北省，本条采用省级产业结构和城市区划信息做简化画像。结合当地光电子信息、汽车、装备制造等基础，无人机应用优先面向农林植保、电力巡检、应急救援、工业巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.hubei.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "湖北省",
+        "city": "荆门市",
+        "cityType": "地级市",
+        "characterTags": [
+          "科教与光电子中心",
+          "汽车制造"
+        ],
+        "pillarIndustries": [
+          "光电子信息",
+          "汽车",
+          "装备制造"
+        ],
+        "uavEnablement": "荆门市位于湖北省，本条采用省级产业结构和城市区划信息做简化画像。结合当地光电子信息、汽车、装备制造等基础，无人机应用优先面向农林植保、电力巡检、应急救援、工业巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.hubei.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "湖北省",
+        "city": "襄阳市",
+        "cityType": "地级市",
+        "characterTags": [
+          "科教与光电子中心",
+          "汽车制造"
+        ],
+        "pillarIndustries": [
+          "光电子信息",
+          "汽车",
+          "装备制造"
+        ],
+        "uavEnablement": "襄阳市位于湖北省，本条采用省级产业结构和城市区划信息做简化画像。结合当地光电子信息、汽车、装备制造等基础，无人机应用优先面向农林植保、电力巡检、应急救援、工业巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.hubei.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "湖北省",
+        "city": "鄂州市",
+        "cityType": "地级市",
+        "characterTags": [
+          "科教与光电子中心",
+          "汽车制造"
+        ],
+        "pillarIndustries": [
+          "光电子信息",
+          "汽车",
+          "装备制造"
+        ],
+        "uavEnablement": "鄂州市位于湖北省，本条采用省级产业结构和城市区划信息做简化画像。结合当地光电子信息、汽车、装备制造等基础，无人机应用优先面向农林植保、电力巡检、应急救援、工业巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.hubei.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "湖北省",
+        "city": "随州市",
+        "cityType": "地级市",
+        "characterTags": [
+          "科教与光电子中心",
+          "汽车制造"
+        ],
+        "pillarIndustries": [
+          "光电子信息",
+          "汽车",
+          "装备制造"
+        ],
+        "uavEnablement": "随州市位于湖北省，本条采用省级产业结构和城市区划信息做简化画像。结合当地光电子信息、汽车、装备制造等基础，无人机应用优先面向农林植保、电力巡检、应急救援、工业巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.hubei.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "湖北省",
+        "city": "黄冈市",
+        "cityType": "地级市",
+        "characterTags": [
+          "科教与光电子中心",
+          "汽车制造"
+        ],
+        "pillarIndustries": [
+          "光电子信息",
+          "汽车",
+          "装备制造"
+        ],
+        "uavEnablement": "黄冈市位于湖北省，本条采用省级产业结构和城市区划信息做简化画像。结合当地光电子信息、汽车、装备制造等基础，无人机应用优先面向农林植保、电力巡检、应急救援、工业巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.hubei.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "湖北省",
+        "city": "黄石市",
+        "cityType": "地级市",
+        "characterTags": [
+          "科教与光电子中心",
+          "汽车制造"
+        ],
+        "pillarIndustries": [
+          "光电子信息",
+          "汽车",
+          "装备制造"
+        ],
+        "uavEnablement": "黄石市位于湖北省，本条采用省级产业结构和城市区划信息做简化画像。结合当地光电子信息、汽车、装备制造等基础，无人机应用优先面向农林植保、电力巡检、应急救援、工业巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.hubei.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      }
+    ]
+  }
+}

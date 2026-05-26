@@ -1,0 +1,692 @@
+{
+  "ok": true,
+  "data": {
+    "province": "安徽省",
+    "provinceShort": "皖",
+    "economicTier": "中部内陆",
+    "characterTags": [
+      "综合性国家科学中心",
+      "新能源汽车",
+      "量子与空天信息"
+    ],
+    "pillarIndustries": [
+      "新能源汽车",
+      "智能家电",
+      "新型显示",
+      "装备制造",
+      "现代农业"
+    ],
+    "uavFocusScenes": [
+      "农林植保",
+      "电力巡检",
+      "测绘地理",
+      "应急救援",
+      "文旅航拍",
+      "能源巡检",
+      "试飞测试",
+      "低空制造配套"
+    ],
+    "leadingCities": [
+      "合肥市",
+      "芜湖市",
+      "马鞍山市"
+    ],
+    "topEnterpriseHints": [
+      "零重力飞机工业",
+      "中电科芜湖钻石飞机"
+    ],
+    "policyContext": "未检索到可稳定引用的省级低空经济专项政策文本；本条主要依据产业基础和公开统计/区划资料做应用方向判断。",
+    "sources": [
+      "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+      "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+      "https://www.ah.gov.cn/",
+      "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+      "https://www.nbd.com.cn/articles/2025-08-03/3999226.html"
+    ],
+    "confidence": "high",
+    "extractedAt": "2026-05-18",
+    "updatedAt": "2026-05-18 17:31:43",
+    "economicHighlights": "安徽省的产业基础以新能源汽车、智能家电、新型显示、装备制造为主，区域特征表现为综合性国家科学中心、新能源汽车、量子与空天信息。从全国统一大市场和区域分工看，该地区既承接国家现代化产业体系建设，也拥有本地特色资源：一方面依托省会和重点城市集聚研发、制造、物流与服务业要素，另一方面在农业、能源、交通、文旅或海洋等场景中具备无人化、数字化改造需求。该画像以民政部县以上行政区划、国家统计公报、地方政府公开资料和低空经济城市研究资料为底座，适合作为后续岗位需求模型的区域产业背景字段。",
+    "uavEnablement": "无人机赋能重点可从产业链和场景两端展开：产业链侧，围绕新能源汽车、智能家电、新型显示发展研发设计、飞控与通信、整机或部件制造、试验验证、运营服务和数据处理；场景侧，结合综合性国家科学中心、新能源汽车，优先布局农林植保、电力和油气巡检、自然资源测绘、应急救援、交通巡查、低空物流和文旅航拍。对基础较强地区可关注eVTOL、通航装备和低空监管平台；对应用型地区则以行业作业、公共服务和县域低空基础设施为切入点。",
+    "enterpriseMatch": {
+      "uavCompanyCount": 6510,
+      "topCities": [
+        {
+          "city": "合肥市",
+          "count": 2172
+        },
+        {
+          "city": "阜阳市",
+          "count": 642
+        },
+        {
+          "city": "安庆市",
+          "count": 565
+        },
+        {
+          "city": "芜湖市",
+          "count": 511
+        },
+        {
+          "city": "宿州市",
+          "count": 378
+        }
+      ],
+      "topEnterprises": [
+        {
+          "name": "合肥佧森航空技术有限公司",
+          "location": "安徽省-合肥市-包河区",
+          "invAmount": "未披露 未披露 未披露",
+          "year": 2025
+        },
+        {
+          "name": "合肥市清岚微视科技有限公司",
+          "location": "安徽省-合肥市",
+          "invAmount": "未披露 未披露",
+          "year": 2025
+        },
+        {
+          "name": "合肥开序飞航科技有限公司",
+          "location": "安徽省-合肥市-包河区",
+          "invAmount": "未披露 未披露 未披露 未披露",
+          "year": 2025
+        },
+        {
+          "name": "安徽万宇机械设备科技有限公司",
+          "location": "安徽省-合肥市-肥西县",
+          "invAmount": "数千万 元",
+          "year": 2025
+        },
+        {
+          "name": "安徽尚飞航空科技有限公司",
+          "location": "安徽省-合肥市-瑶海区",
+          "invAmount": "未披露",
+          "year": 2025
+        },
+        {
+          "name": "安徽尚飞航空科技有限公司",
+          "location": "安徽省-合肥市-瑶海区",
+          "invAmount": "数千万 元",
+          "year": 2025
+        },
+        {
+          "name": "安徽智鸥驱动科技有限公司",
+          "location": "安徽省-马鞍山市-含山县",
+          "invAmount": "未披露",
+          "year": 2025
+        },
+        {
+          "name": "中科华控科技安徽有限公司",
+          "location": "安徽省-合肥市-肥西县",
+          "invAmount": "未披露",
+          "year": 2024
+        },
+        {
+          "name": "中科华控科技安徽有限公司",
+          "location": "安徽省-合肥市-肥西县",
+          "invAmount": "未披露",
+          "year": 2024
+        },
+        {
+          "name": "合肥睿安飞科技有限公司",
+          "location": "安徽省-合肥市-巢湖市",
+          "invAmount": "数百万 数百万 元 元",
+          "year": 2024
+        }
+      ]
+    },
+    "topEnterprises": [
+      {
+        "name": "合肥佧森航空技术有限公司",
+        "location": "安徽省-合肥市-包河区",
+        "invAmount": "未披露 未披露 未披露",
+        "year": 2025
+      },
+      {
+        "name": "合肥市清岚微视科技有限公司",
+        "location": "安徽省-合肥市",
+        "invAmount": "未披露 未披露",
+        "year": 2025
+      },
+      {
+        "name": "合肥开序飞航科技有限公司",
+        "location": "安徽省-合肥市-包河区",
+        "invAmount": "未披露 未披露 未披露 未披露",
+        "year": 2025
+      },
+      {
+        "name": "安徽万宇机械设备科技有限公司",
+        "location": "安徽省-合肥市-肥西县",
+        "invAmount": "数千万 元",
+        "year": 2025
+      },
+      {
+        "name": "安徽尚飞航空科技有限公司",
+        "location": "安徽省-合肥市-瑶海区",
+        "invAmount": "未披露",
+        "year": 2025
+      },
+      {
+        "name": "安徽尚飞航空科技有限公司",
+        "location": "安徽省-合肥市-瑶海区",
+        "invAmount": "数千万 元",
+        "year": 2025
+      },
+      {
+        "name": "安徽智鸥驱动科技有限公司",
+        "location": "安徽省-马鞍山市-含山县",
+        "invAmount": "未披露",
+        "year": 2025
+      },
+      {
+        "name": "中科华控科技安徽有限公司",
+        "location": "安徽省-合肥市-肥西县",
+        "invAmount": "未披露",
+        "year": 2024
+      },
+      {
+        "name": "中科华控科技安徽有限公司",
+        "location": "安徽省-合肥市-肥西县",
+        "invAmount": "未披露",
+        "year": 2024
+      },
+      {
+        "name": "合肥睿安飞科技有限公司",
+        "location": "安徽省-合肥市-巢湖市",
+        "invAmount": "数百万 数百万 元 元",
+        "year": 2024
+      }
+    ],
+    "cities": [
+      {
+        "province": "安徽省",
+        "city": "亳州市",
+        "cityType": "地级市",
+        "characterTags": [
+          "综合性国家科学中心",
+          "新能源汽车"
+        ],
+        "pillarIndustries": [
+          "新能源汽车",
+          "智能家电",
+          "新型显示"
+        ],
+        "uavEnablement": "亳州市位于安徽省，本条采用省级产业结构和城市区划信息做简化画像。结合当地新能源汽车、智能家电、新型显示等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.ah.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "安徽省",
+        "city": "六安市",
+        "cityType": "地级市",
+        "characterTags": [
+          "综合性国家科学中心",
+          "新能源汽车"
+        ],
+        "pillarIndustries": [
+          "新能源汽车",
+          "智能家电",
+          "新型显示"
+        ],
+        "uavEnablement": "六安市位于安徽省，本条采用省级产业结构和城市区划信息做简化画像。结合当地新能源汽车、智能家电、新型显示等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.ah.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "安徽省",
+        "city": "合肥市",
+        "cityType": "地级市",
+        "characterTags": [
+          "综合性国家科学中心",
+          "新能源汽车",
+          "空天信息"
+        ],
+        "pillarIndustries": [
+          "新能源汽车",
+          "新型显示",
+          "量子信息",
+          "智能装备"
+        ],
+        "uavEnablement": "合肥以科创平台、新能源汽车和智能制造为基础，低空经济侧重eVTOL、飞控通信、空天信息、试验验证和低空场景运营。无人机可服务园区物流、城市巡检、农业植保、应急救援和能源巡检。",
+        "uavFocusScenes": [
+          "城市治理",
+          "应急救援",
+          "电力巡检",
+          "低空物流",
+          "测绘地理"
+        ],
+        "specialZones": [
+          "合肥高新区",
+          "新桥科创示范区",
+          "合肥经开区"
+        ],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+          "https://www.nbd.com.cn/articles/2025-08-03/3999226.html",
+          "https://www.36kr.com/p/2944139848784776",
+          "https://www.ah.gov.cn/"
+        ],
+        "confidence": "high",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "安徽省",
+        "city": "安庆市",
+        "cityType": "地级市",
+        "characterTags": [
+          "综合性国家科学中心",
+          "新能源汽车"
+        ],
+        "pillarIndustries": [
+          "新能源汽车",
+          "智能家电",
+          "新型显示"
+        ],
+        "uavEnablement": "安庆市位于安徽省，本条采用省级产业结构和城市区划信息做简化画像。结合当地新能源汽车、智能家电、新型显示等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.ah.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "安徽省",
+        "city": "宣城市",
+        "cityType": "地级市",
+        "characterTags": [
+          "综合性国家科学中心",
+          "新能源汽车"
+        ],
+        "pillarIndustries": [
+          "新能源汽车",
+          "智能家电",
+          "新型显示"
+        ],
+        "uavEnablement": "宣城市位于安徽省，本条采用省级产业结构和城市区划信息做简化画像。结合当地新能源汽车、智能家电、新型显示等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.ah.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "安徽省",
+        "city": "宿州市",
+        "cityType": "地级市",
+        "characterTags": [
+          "综合性国家科学中心",
+          "新能源汽车"
+        ],
+        "pillarIndustries": [
+          "新能源汽车",
+          "智能家电",
+          "新型显示"
+        ],
+        "uavEnablement": "宿州市位于安徽省，本条采用省级产业结构和城市区划信息做简化画像。结合当地新能源汽车、智能家电、新型显示等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.ah.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "安徽省",
+        "city": "池州市",
+        "cityType": "地级市",
+        "characterTags": [
+          "综合性国家科学中心",
+          "新能源汽车"
+        ],
+        "pillarIndustries": [
+          "新能源汽车",
+          "智能家电",
+          "新型显示"
+        ],
+        "uavEnablement": "池州市位于安徽省，本条采用省级产业结构和城市区划信息做简化画像。结合当地新能源汽车、智能家电、新型显示等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.ah.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "安徽省",
+        "city": "淮北市",
+        "cityType": "地级市",
+        "characterTags": [
+          "综合性国家科学中心",
+          "新能源汽车"
+        ],
+        "pillarIndustries": [
+          "新能源汽车",
+          "智能家电",
+          "新型显示"
+        ],
+        "uavEnablement": "淮北市位于安徽省，本条采用省级产业结构和城市区划信息做简化画像。结合当地新能源汽车、智能家电、新型显示等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.ah.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "安徽省",
+        "city": "淮南市",
+        "cityType": "地级市",
+        "characterTags": [
+          "综合性国家科学中心",
+          "新能源汽车"
+        ],
+        "pillarIndustries": [
+          "新能源汽车",
+          "智能家电",
+          "新型显示"
+        ],
+        "uavEnablement": "淮南市位于安徽省，本条采用省级产业结构和城市区划信息做简化画像。结合当地新能源汽车、智能家电、新型显示等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.ah.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "安徽省",
+        "city": "滁州市",
+        "cityType": "地级市",
+        "characterTags": [
+          "综合性国家科学中心",
+          "新能源汽车"
+        ],
+        "pillarIndustries": [
+          "新能源汽车",
+          "智能家电",
+          "新型显示"
+        ],
+        "uavEnablement": "滁州市位于安徽省，本条采用省级产业结构和城市区划信息做简化画像。结合当地新能源汽车、智能家电、新型显示等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.ah.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "安徽省",
+        "city": "芜湖市",
+        "cityType": "地级市",
+        "characterTags": [
+          "综合性国家科学中心",
+          "新能源汽车"
+        ],
+        "pillarIndustries": [
+          "新能源汽车",
+          "智能家电",
+          "新型显示"
+        ],
+        "uavEnablement": "芜湖市位于安徽省，本条采用省级产业结构和城市区划信息做简化画像。结合当地新能源汽车、智能家电、新型显示等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.ah.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "安徽省",
+        "city": "蚌埠市",
+        "cityType": "地级市",
+        "characterTags": [
+          "综合性国家科学中心",
+          "新能源汽车"
+        ],
+        "pillarIndustries": [
+          "新能源汽车",
+          "智能家电",
+          "新型显示"
+        ],
+        "uavEnablement": "蚌埠市位于安徽省，本条采用省级产业结构和城市区划信息做简化画像。结合当地新能源汽车、智能家电、新型显示等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.ah.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "安徽省",
+        "city": "铜陵市",
+        "cityType": "地级市",
+        "characterTags": [
+          "综合性国家科学中心",
+          "新能源汽车"
+        ],
+        "pillarIndustries": [
+          "新能源汽车",
+          "智能家电",
+          "新型显示"
+        ],
+        "uavEnablement": "铜陵市位于安徽省，本条采用省级产业结构和城市区划信息做简化画像。结合当地新能源汽车、智能家电、新型显示等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.ah.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "安徽省",
+        "city": "阜阳市",
+        "cityType": "地级市",
+        "characterTags": [
+          "综合性国家科学中心",
+          "新能源汽车"
+        ],
+        "pillarIndustries": [
+          "新能源汽车",
+          "智能家电",
+          "新型显示"
+        ],
+        "uavEnablement": "阜阳市位于安徽省，本条采用省级产业结构和城市区划信息做简化画像。结合当地新能源汽车、智能家电、新型显示等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.ah.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "安徽省",
+        "city": "马鞍山市",
+        "cityType": "地级市",
+        "characterTags": [
+          "综合性国家科学中心",
+          "新能源汽车"
+        ],
+        "pillarIndustries": [
+          "新能源汽车",
+          "智能家电",
+          "新型显示"
+        ],
+        "uavEnablement": "马鞍山市位于安徽省，本条采用省级产业结构和城市区划信息做简化画像。结合当地新能源汽车、智能家电、新型显示等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.ah.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "安徽省",
+        "city": "黄山市",
+        "cityType": "地级市",
+        "characterTags": [
+          "综合性国家科学中心",
+          "新能源汽车"
+        ],
+        "pillarIndustries": [
+          "新能源汽车",
+          "智能家电",
+          "新型显示"
+        ],
+        "uavEnablement": "黄山市位于安徽省，本条采用省级产业结构和城市区划信息做简化画像。结合当地新能源汽车、智能家电、新型显示等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.ah.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      }
+    ]
+  }
+}

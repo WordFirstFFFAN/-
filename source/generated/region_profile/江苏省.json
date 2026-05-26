@@ -1,0 +1,637 @@
+{
+  "ok": true,
+  "data": {
+    "province": "江苏省",
+    "provinceShort": "苏",
+    "economicTier": "沿海",
+    "characterTags": [
+      "制造强省",
+      "软件与电子信息",
+      "低空经济城市集群"
+    ],
+    "pillarIndustries": [
+      "电子信息",
+      "高端装备",
+      "新能源",
+      "生物医药",
+      "新材料"
+    ],
+    "uavFocusScenes": [
+      "农林植保",
+      "电力巡检",
+      "测绘地理",
+      "应急救援",
+      "文旅航拍",
+      "能源巡检",
+      "试飞测试",
+      "低空制造配套"
+    ],
+    "leadingCities": [
+      "南京市",
+      "苏州市",
+      "无锡市",
+      "常州市"
+    ],
+    "topEnterpriseHints": [
+      "南京拓攻机器人",
+      "纵横股份江苏业务"
+    ],
+    "policyContext": "未检索到可稳定引用的省级低空经济专项政策文本；本条主要依据产业基础和公开统计/区划资料做应用方向判断。",
+    "sources": [
+      "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+      "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+      "https://www.jiangsu.gov.cn/",
+      "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+      "https://www.nbd.com.cn/articles/2025-08-03/3999226.html"
+    ],
+    "confidence": "high",
+    "extractedAt": "2026-05-18",
+    "updatedAt": "2026-05-18 17:31:43",
+    "economicHighlights": "江苏省的产业基础以电子信息、高端装备、新能源、生物医药为主，区域特征表现为制造强省、软件与电子信息、低空经济城市集群。从全国统一大市场和区域分工看，该地区既承接国家现代化产业体系建设，也拥有本地特色资源：一方面依托省会和重点城市集聚研发、制造、物流与服务业要素，另一方面在农业、能源、交通、文旅或海洋等场景中具备无人化、数字化改造需求。该画像以民政部县以上行政区划、国家统计公报、地方政府公开资料和低空经济城市研究资料为底座，适合作为后续岗位需求模型的区域产业背景字段。",
+    "uavEnablement": "无人机赋能重点可从产业链和场景两端展开：产业链侧，围绕电子信息、高端装备、新能源发展研发设计、飞控与通信、整机或部件制造、试验验证、运营服务和数据处理；场景侧，结合制造强省、软件与电子信息，优先布局农林植保、电力和油气巡检、自然资源测绘、应急救援、交通巡查、低空物流和文旅航拍。对基础较强地区可关注eVTOL、通航装备和低空监管平台；对应用型地区则以行业作业、公共服务和县域低空基础设施为切入点。",
+    "enterpriseMatch": {
+      "uavCompanyCount": 9750,
+      "topCities": [
+        {
+          "city": "南京市",
+          "count": 2529
+        },
+        {
+          "city": "苏州市",
+          "count": 2086
+        },
+        {
+          "city": "无锡市",
+          "count": 835
+        },
+        {
+          "city": "徐州市",
+          "count": 746
+        },
+        {
+          "city": "常州市",
+          "count": 604
+        }
+      ],
+      "topEnterprises": [
+        {
+          "name": "云上筋斗（南京）科技有限公司",
+          "location": "江苏省-南京市-雨花台区",
+          "invAmount": "未披露 未披露",
+          "year": 2025
+        },
+        {
+          "name": "云梦山（常州）科技有限公司",
+          "location": "江苏省-常州市-武进区",
+          "invAmount": "未披露 未披露",
+          "year": 2025
+        },
+        {
+          "name": "亿维特（南京）航空科技有限公司",
+          "location": "江苏省-南京市-雨花台区",
+          "invAmount": "未披露 未披露 未披露",
+          "year": 2025
+        },
+        {
+          "name": "华夏云翼（太仓）航空产业有限公司",
+          "location": "江苏省-苏州市-太仓市",
+          "invAmount": "未披露 未披露",
+          "year": 2025
+        },
+        {
+          "name": "南京宁轩航空科技有限公司",
+          "location": "江苏省-南京市-六合区",
+          "invAmount": "未披露",
+          "year": 2025
+        },
+        {
+          "name": "南京绿迹航空科技有限公司",
+          "location": "江苏省-南京市-江宁区",
+          "invAmount": "未披露",
+          "year": 2025
+        },
+        {
+          "name": "太湖星云（无锡）科技有限公司",
+          "location": "江苏省-无锡市-梁溪区",
+          "invAmount": "未披露",
+          "year": 2025
+        },
+        {
+          "name": "无锡乘风航空工程技术有限公司",
+          "location": "江苏省-无锡市-新吴区",
+          "invAmount": "未披露 未披露",
+          "year": 2025
+        },
+        {
+          "name": "无锡华天航空动力有限公司",
+          "location": "江苏省-无锡市-锡山区",
+          "invAmount": "未披露",
+          "year": 2025
+        },
+        {
+          "name": "江苏仰望航天设备科技有限公司",
+          "location": "江苏省-苏州市-太仓市",
+          "invAmount": "未披露 未披露",
+          "year": 2025
+        }
+      ]
+    },
+    "topEnterprises": [
+      {
+        "name": "云上筋斗（南京）科技有限公司",
+        "location": "江苏省-南京市-雨花台区",
+        "invAmount": "未披露 未披露",
+        "year": 2025
+      },
+      {
+        "name": "云梦山（常州）科技有限公司",
+        "location": "江苏省-常州市-武进区",
+        "invAmount": "未披露 未披露",
+        "year": 2025
+      },
+      {
+        "name": "亿维特（南京）航空科技有限公司",
+        "location": "江苏省-南京市-雨花台区",
+        "invAmount": "未披露 未披露 未披露",
+        "year": 2025
+      },
+      {
+        "name": "华夏云翼（太仓）航空产业有限公司",
+        "location": "江苏省-苏州市-太仓市",
+        "invAmount": "未披露 未披露",
+        "year": 2025
+      },
+      {
+        "name": "南京宁轩航空科技有限公司",
+        "location": "江苏省-南京市-六合区",
+        "invAmount": "未披露",
+        "year": 2025
+      },
+      {
+        "name": "南京绿迹航空科技有限公司",
+        "location": "江苏省-南京市-江宁区",
+        "invAmount": "未披露",
+        "year": 2025
+      },
+      {
+        "name": "太湖星云（无锡）科技有限公司",
+        "location": "江苏省-无锡市-梁溪区",
+        "invAmount": "未披露",
+        "year": 2025
+      },
+      {
+        "name": "无锡乘风航空工程技术有限公司",
+        "location": "江苏省-无锡市-新吴区",
+        "invAmount": "未披露 未披露",
+        "year": 2025
+      },
+      {
+        "name": "无锡华天航空动力有限公司",
+        "location": "江苏省-无锡市-锡山区",
+        "invAmount": "未披露",
+        "year": 2025
+      },
+      {
+        "name": "江苏仰望航天设备科技有限公司",
+        "location": "江苏省-苏州市-太仓市",
+        "invAmount": "未披露 未披露",
+        "year": 2025
+      }
+    ],
+    "cities": [
+      {
+        "province": "江苏省",
+        "city": "南京市",
+        "cityType": "副省级市",
+        "characterTags": [
+          "软件名城",
+          "科教资源",
+          "智能制造"
+        ],
+        "pillarIndustries": [
+          "软件和信息服务",
+          "智能电网",
+          "高端装备",
+          "生物医药"
+        ],
+        "uavEnablement": "南京以软件、通信、电力自动化和高校院所为基础，适合发展低空监管平台、无人机系统集成、行业作业软件和电力巡检应用。重点场景包括城市治理、长江岸线巡查、应急救援、物流试点和园区巡检。",
+        "uavFocusScenes": [
+          "城市治理",
+          "应急救援",
+          "电力巡检",
+          "低空物流",
+          "测绘地理"
+        ],
+        "specialZones": [
+          "江宁开发区",
+          "南京高新区",
+          "紫金山实验室相关片区"
+        ],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+          "https://www.nbd.com.cn/articles/2025-08-03/3999226.html",
+          "https://www.36kr.com/p/2944139848784776",
+          "https://www.jiangsu.gov.cn/"
+        ],
+        "confidence": "high",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "江苏省",
+        "city": "南通市",
+        "cityType": "地级市",
+        "characterTags": [
+          "制造强省",
+          "软件与电子信息"
+        ],
+        "pillarIndustries": [
+          "电子信息",
+          "高端装备",
+          "新能源"
+        ],
+        "uavEnablement": "南通市位于江苏省，本条采用省级产业结构和城市区划信息做简化画像。结合当地电子信息、高端装备、新能源等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.jiangsu.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "江苏省",
+        "city": "宿迁市",
+        "cityType": "地级市",
+        "characterTags": [
+          "制造强省",
+          "软件与电子信息"
+        ],
+        "pillarIndustries": [
+          "电子信息",
+          "高端装备",
+          "新能源"
+        ],
+        "uavEnablement": "宿迁市位于江苏省，本条采用省级产业结构和城市区划信息做简化画像。结合当地电子信息、高端装备、新能源等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.jiangsu.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "江苏省",
+        "city": "常州市",
+        "cityType": "地级市",
+        "characterTags": [
+          "新能源之都",
+          "装备制造",
+          "长三角制造节点"
+        ],
+        "pillarIndustries": [
+          "新能源",
+          "动力电池",
+          "高端装备",
+          "新材料"
+        ],
+        "uavEnablement": "常州可结合新能源装备、动力电池和制造业园区发展无人机能源巡检、园区巡检、物流配送、应急救援和低空制造配套。",
+        "uavFocusScenes": [
+          "城市治理",
+          "应急救援",
+          "电力巡检",
+          "低空物流",
+          "测绘地理"
+        ],
+        "specialZones": [
+          "常州高新区",
+          "武进国家高新区"
+        ],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+          "https://www.nbd.com.cn/articles/2025-08-03/3999226.html",
+          "https://www.36kr.com/p/2944139848784776",
+          "https://www.jiangsu.gov.cn/"
+        ],
+        "confidence": "medium",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "江苏省",
+        "city": "徐州市",
+        "cityType": "地级市",
+        "characterTags": [
+          "制造强省",
+          "软件与电子信息"
+        ],
+        "pillarIndustries": [
+          "电子信息",
+          "高端装备",
+          "新能源"
+        ],
+        "uavEnablement": "徐州市位于江苏省，本条采用省级产业结构和城市区划信息做简化画像。结合当地电子信息、高端装备、新能源等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.jiangsu.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "江苏省",
+        "city": "扬州市",
+        "cityType": "地级市",
+        "characterTags": [
+          "制造强省",
+          "软件与电子信息"
+        ],
+        "pillarIndustries": [
+          "电子信息",
+          "高端装备",
+          "新能源"
+        ],
+        "uavEnablement": "扬州市位于江苏省，本条采用省级产业结构和城市区划信息做简化画像。结合当地电子信息、高端装备、新能源等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.jiangsu.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "江苏省",
+        "city": "无锡市",
+        "cityType": "地级市",
+        "characterTags": [
+          "物联网",
+          "集成电路",
+          "制造强市"
+        ],
+        "pillarIndustries": [
+          "物联网",
+          "集成电路",
+          "高端装备",
+          "新能源"
+        ],
+        "uavEnablement": "无锡物联网、传感器和制造业基础可支撑无人机感知模组、工业巡检、太湖流域治理、园区物流和低空数据服务。",
+        "uavFocusScenes": [
+          "城市治理",
+          "应急救援",
+          "电力巡检",
+          "低空物流",
+          "测绘地理"
+        ],
+        "specialZones": [
+          "无锡高新区",
+          "太湖湾科创带"
+        ],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+          "https://www.nbd.com.cn/articles/2025-08-03/3999226.html",
+          "https://www.36kr.com/p/2944139848784776",
+          "https://www.jiangsu.gov.cn/"
+        ],
+        "confidence": "high",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "江苏省",
+        "city": "泰州市",
+        "cityType": "地级市",
+        "characterTags": [
+          "制造强省",
+          "软件与电子信息"
+        ],
+        "pillarIndustries": [
+          "电子信息",
+          "高端装备",
+          "新能源"
+        ],
+        "uavEnablement": "泰州市位于江苏省，本条采用省级产业结构和城市区划信息做简化画像。结合当地电子信息、高端装备、新能源等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.jiangsu.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "江苏省",
+        "city": "淮安市",
+        "cityType": "地级市",
+        "characterTags": [
+          "制造强省",
+          "软件与电子信息"
+        ],
+        "pillarIndustries": [
+          "电子信息",
+          "高端装备",
+          "新能源"
+        ],
+        "uavEnablement": "淮安市位于江苏省，本条采用省级产业结构和城市区划信息做简化画像。结合当地电子信息、高端装备、新能源等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.jiangsu.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "江苏省",
+        "city": "盐城市",
+        "cityType": "地级市",
+        "characterTags": [
+          "制造强省",
+          "软件与电子信息"
+        ],
+        "pillarIndustries": [
+          "电子信息",
+          "高端装备",
+          "新能源"
+        ],
+        "uavEnablement": "盐城市位于江苏省，本条采用省级产业结构和城市区划信息做简化画像。结合当地电子信息、高端装备、新能源等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.jiangsu.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "江苏省",
+        "city": "苏州市",
+        "cityType": "地级市",
+        "characterTags": [
+          "制造强市",
+          "工业园区",
+          "产业链完备"
+        ],
+        "pillarIndustries": [
+          "电子信息",
+          "高端装备",
+          "纳米新材料",
+          "生物医药"
+        ],
+        "uavEnablement": "苏州制造业和电子信息供应链完整，可支撑无人机零部件、传感器、智能制造装备和低空应用服务。重点场景包括工业园区巡检、河湖治理、物流配送、城市治理和低空文旅。",
+        "uavFocusScenes": [
+          "城市治理",
+          "应急救援",
+          "电力巡检",
+          "低空物流",
+          "测绘地理"
+        ],
+        "specialZones": [
+          "苏州工业园区",
+          "苏州高新区",
+          "昆山开发区"
+        ],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+          "https://www.nbd.com.cn/articles/2025-08-03/3999226.html",
+          "https://www.36kr.com/p/2944139848784776",
+          "https://www.jiangsu.gov.cn/"
+        ],
+        "confidence": "high",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "江苏省",
+        "city": "连云港市",
+        "cityType": "地级市",
+        "characterTags": [
+          "制造强省",
+          "软件与电子信息"
+        ],
+        "pillarIndustries": [
+          "电子信息",
+          "高端装备",
+          "新能源"
+        ],
+        "uavEnablement": "连云港市位于江苏省，本条采用省级产业结构和城市区划信息做简化画像。结合当地电子信息、高端装备、新能源等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.jiangsu.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "江苏省",
+        "city": "镇江市",
+        "cityType": "地级市",
+        "characterTags": [
+          "制造强省",
+          "软件与电子信息"
+        ],
+        "pillarIndustries": [
+          "电子信息",
+          "高端装备",
+          "新能源"
+        ],
+        "uavEnablement": "镇江市位于江苏省，本条采用省级产业结构和城市区划信息做简化画像。结合当地电子信息、高端装备、新能源等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.jiangsu.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      }
+    ]
+  }
+}

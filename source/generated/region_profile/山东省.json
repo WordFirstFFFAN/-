@@ -1,0 +1,731 @@
+{
+  "ok": true,
+  "data": {
+    "province": "山东省",
+    "provinceShort": "鲁",
+    "economicTier": "沿海",
+    "characterTags": [
+      "工业大省",
+      "海洋经济",
+      "农业与能源场景丰富"
+    ],
+    "pillarIndustries": [
+      "高端装备",
+      "化工新材料",
+      "海洋经济",
+      "现代农业",
+      "新能源"
+    ],
+    "uavFocusScenes": [
+      "农林植保",
+      "电力巡检",
+      "测绘地理",
+      "应急救援",
+      "文旅航拍",
+      "海岛物流",
+      "海洋巡检",
+      "能源巡检",
+      "试飞测试",
+      "低空制造配套"
+    ],
+    "leadingCities": [
+      "济南市",
+      "青岛市",
+      "烟台市",
+      "潍坊市"
+    ],
+    "topEnterpriseHints": [
+      "云世纪科技",
+      "蔚蓝空间"
+    ],
+    "policyContext": "山东交通运输部门披露济南、青岛、日照、枣庄等市已相继印发低空经济实施方案，形成双核引领、多点支撑格局。",
+    "sources": [
+      "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+      "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+      "https://www.shandong.gov.cn/",
+      "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+      "https://www.nbd.com.cn/articles/2025-08-03/3999226.html"
+    ],
+    "confidence": "high",
+    "extractedAt": "2026-05-18",
+    "updatedAt": "2026-05-18 17:31:43",
+    "economicHighlights": "山东省的产业基础以高端装备、化工新材料、海洋经济、现代农业为主，区域特征表现为工业大省、海洋经济、农业与能源场景丰富。从全国统一大市场和区域分工看，该地区既承接国家现代化产业体系建设，也拥有本地特色资源：一方面依托省会和重点城市集聚研发、制造、物流与服务业要素，另一方面在农业、能源、交通、文旅或海洋等场景中具备无人化、数字化改造需求。该画像以民政部县以上行政区划、国家统计公报、地方政府公开资料和低空经济城市研究资料为底座，适合作为后续岗位需求模型的区域产业背景字段。",
+    "uavEnablement": "无人机赋能重点可从产业链和场景两端展开：产业链侧，围绕高端装备、化工新材料、海洋经济发展研发设计、飞控与通信、整机或部件制造、试验验证、运营服务和数据处理；场景侧，结合工业大省、海洋经济，优先布局农林植保、电力和油气巡检、自然资源测绘、应急救援、交通巡查、低空物流和文旅航拍。对基础较强地区可关注eVTOL、通航装备和低空监管平台；对应用型地区则以行业作业、公共服务和县域低空基础设施为切入点。",
+    "enterpriseMatch": {
+      "uavCompanyCount": 12313,
+      "topCities": [
+        {
+          "city": "济南市",
+          "count": 2405
+        },
+        {
+          "city": "青岛市",
+          "count": 2063
+        },
+        {
+          "city": "菏泽市",
+          "count": 927
+        },
+        {
+          "city": "烟台市",
+          "count": 897
+        },
+        {
+          "city": "潍坊市",
+          "count": 879
+        }
+      ],
+      "topEnterprises": [
+        {
+          "name": "蓝霄航空科技（济南）有限公司",
+          "location": "山东省-济南市-历城区",
+          "invAmount": "数千万 元",
+          "year": 2025
+        },
+        {
+          "name": "蓝霄航空科技（济南）有限公司",
+          "location": "山东省-济南市",
+          "invAmount": "千万（级） 千万（级） 数百万 数百万 元 元 元 元",
+          "year": 2025
+        },
+        {
+          "name": "东方空间（山东）科技有限公司",
+          "location": "山东省-烟台市-海阳市",
+          "invAmount": "数千万 数千万 数千万 数千万 数千万 数千万 数千万 数千万 元 元 元 元 元 元 元 元",
+          "year": 2024
+        },
+        {
+          "name": "中科卫星科技集团有限公司",
+          "location": "山东省-济南市-天桥区",
+          "invAmount": "千万（级） 千万（级） 数百万 数百万 数百万 数百万 数百万 数百万 数百万 元 元 元 元 元 元 元 元 元",
+          "year": 2024
+        },
+        {
+          "name": "山东宇亿通航产业发展有限公司",
+          "location": "山东省-济南市-莱芜区",
+          "invAmount": "1000 万元",
+          "year": 2024
+        },
+        {
+          "name": "山东瑞城宇航碳材料有限公司",
+          "location": "山东省-济宁市-兖州区",
+          "invAmount": "未披露 未披露 未披露 未披露 未披露 未披露 未披露",
+          "year": 2024
+        },
+        {
+          "name": "山东裕航特种合金装备有限公司",
+          "location": "山东省-滨州市-邹平市",
+          "invAmount": "未披露",
+          "year": 2024
+        },
+        {
+          "name": "索为技术（山东）有限公司",
+          "location": "山东省-德州市-禹城市",
+          "invAmount": "近千万 元",
+          "year": 2024
+        },
+        {
+          "name": "蓝霄航空科技（济南）有限公司",
+          "location": "山东省-济南市-历城区",
+          "invAmount": "未披露 未披露",
+          "year": 2024
+        },
+        {
+          "name": "青岛新动航空科技发展有限公司",
+          "location": "山东省-青岛市-胶州市",
+          "invAmount": "未披露",
+          "year": 2024
+        }
+      ]
+    },
+    "topEnterprises": [
+      {
+        "name": "蓝霄航空科技（济南）有限公司",
+        "location": "山东省-济南市-历城区",
+        "invAmount": "数千万 元",
+        "year": 2025
+      },
+      {
+        "name": "蓝霄航空科技（济南）有限公司",
+        "location": "山东省-济南市",
+        "invAmount": "千万（级） 千万（级） 数百万 数百万 元 元 元 元",
+        "year": 2025
+      },
+      {
+        "name": "东方空间（山东）科技有限公司",
+        "location": "山东省-烟台市-海阳市",
+        "invAmount": "数千万 数千万 数千万 数千万 数千万 数千万 数千万 数千万 元 元 元 元 元 元 元 元",
+        "year": 2024
+      },
+      {
+        "name": "中科卫星科技集团有限公司",
+        "location": "山东省-济南市-天桥区",
+        "invAmount": "千万（级） 千万（级） 数百万 数百万 数百万 数百万 数百万 数百万 数百万 元 元 元 元 元 元 元 元 元",
+        "year": 2024
+      },
+      {
+        "name": "山东宇亿通航产业发展有限公司",
+        "location": "山东省-济南市-莱芜区",
+        "invAmount": "1000 万元",
+        "year": 2024
+      },
+      {
+        "name": "山东瑞城宇航碳材料有限公司",
+        "location": "山东省-济宁市-兖州区",
+        "invAmount": "未披露 未披露 未披露 未披露 未披露 未披露 未披露",
+        "year": 2024
+      },
+      {
+        "name": "山东裕航特种合金装备有限公司",
+        "location": "山东省-滨州市-邹平市",
+        "invAmount": "未披露",
+        "year": 2024
+      },
+      {
+        "name": "索为技术（山东）有限公司",
+        "location": "山东省-德州市-禹城市",
+        "invAmount": "近千万 元",
+        "year": 2024
+      },
+      {
+        "name": "蓝霄航空科技（济南）有限公司",
+        "location": "山东省-济南市-历城区",
+        "invAmount": "未披露 未披露",
+        "year": 2024
+      },
+      {
+        "name": "青岛新动航空科技发展有限公司",
+        "location": "山东省-青岛市-胶州市",
+        "invAmount": "未披露",
+        "year": 2024
+      }
+    ],
+    "cities": [
+      {
+        "province": "山东省",
+        "city": "东营市",
+        "cityType": "地级市",
+        "characterTags": [
+          "工业大省",
+          "海洋经济"
+        ],
+        "pillarIndustries": [
+          "高端装备",
+          "化工新材料",
+          "海洋经济"
+        ],
+        "uavEnablement": "东营市位于山东省，本条采用省级产业结构和城市区划信息做简化画像。结合当地高端装备、化工新材料、海洋经济等基础，无人机应用优先面向农林植保、电力巡检、应急救援、海岸/港口巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "海岸/港口巡检",
+          "能源巡检",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.shandong.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "山东省",
+        "city": "临沂市",
+        "cityType": "地级市",
+        "characterTags": [
+          "工业大省",
+          "海洋经济"
+        ],
+        "pillarIndustries": [
+          "高端装备",
+          "化工新材料",
+          "海洋经济"
+        ],
+        "uavEnablement": "临沂市位于山东省，本条采用省级产业结构和城市区划信息做简化画像。结合当地高端装备、化工新材料、海洋经济等基础，无人机应用优先面向农林植保、电力巡检、应急救援、海岸/港口巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "海岸/港口巡检",
+          "能源巡检",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.shandong.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "山东省",
+        "city": "威海市",
+        "cityType": "地级市",
+        "characterTags": [
+          "工业大省",
+          "海洋经济"
+        ],
+        "pillarIndustries": [
+          "高端装备",
+          "化工新材料",
+          "海洋经济"
+        ],
+        "uavEnablement": "威海市位于山东省，本条采用省级产业结构和城市区划信息做简化画像。结合当地高端装备、化工新材料、海洋经济等基础，无人机应用优先面向农林植保、电力巡检、应急救援、海岸/港口巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "海岸/港口巡检",
+          "能源巡检",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.shandong.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "山东省",
+        "city": "德州市",
+        "cityType": "地级市",
+        "characterTags": [
+          "工业大省",
+          "海洋经济"
+        ],
+        "pillarIndustries": [
+          "高端装备",
+          "化工新材料",
+          "海洋经济"
+        ],
+        "uavEnablement": "德州市位于山东省，本条采用省级产业结构和城市区划信息做简化画像。结合当地高端装备、化工新材料、海洋经济等基础，无人机应用优先面向农林植保、电力巡检、应急救援、海岸/港口巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "海岸/港口巡检",
+          "能源巡检",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.shandong.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "山东省",
+        "city": "日照市",
+        "cityType": "地级市",
+        "characterTags": [
+          "工业大省",
+          "海洋经济"
+        ],
+        "pillarIndustries": [
+          "高端装备",
+          "化工新材料",
+          "海洋经济"
+        ],
+        "uavEnablement": "日照市位于山东省，本条采用省级产业结构和城市区划信息做简化画像。结合当地高端装备、化工新材料、海洋经济等基础，无人机应用优先面向农林植保、电力巡检、应急救援、海岸/港口巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "海岸/港口巡检",
+          "能源巡检",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.shandong.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "山东省",
+        "city": "枣庄市",
+        "cityType": "地级市",
+        "characterTags": [
+          "工业大省",
+          "海洋经济"
+        ],
+        "pillarIndustries": [
+          "高端装备",
+          "化工新材料",
+          "海洋经济"
+        ],
+        "uavEnablement": "枣庄市位于山东省，本条采用省级产业结构和城市区划信息做简化画像。结合当地高端装备、化工新材料、海洋经济等基础，无人机应用优先面向农林植保、电力巡检、应急救援、海岸/港口巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "海岸/港口巡检",
+          "能源巡检",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.shandong.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "山东省",
+        "city": "泰安市",
+        "cityType": "地级市",
+        "characterTags": [
+          "工业大省",
+          "海洋经济"
+        ],
+        "pillarIndustries": [
+          "高端装备",
+          "化工新材料",
+          "海洋经济"
+        ],
+        "uavEnablement": "泰安市位于山东省，本条采用省级产业结构和城市区划信息做简化画像。结合当地高端装备、化工新材料、海洋经济等基础，无人机应用优先面向农林植保、电力巡检、应急救援、海岸/港口巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "海岸/港口巡检",
+          "能源巡检",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.shandong.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "山东省",
+        "city": "济南市",
+        "cityType": "副省级市",
+        "characterTags": [
+          "省会科创",
+          "软件信息",
+          "低空场景政策"
+        ],
+        "pillarIndustries": [
+          "软件信息",
+          "智能制造",
+          "装备制造",
+          "生物医药"
+        ],
+        "uavEnablement": "济南作为山东省会和科创中心，可围绕低空监管平台、城市巡检、黄河流域治理、应急救援、园区物流和智能制造配套形成无人机应用需求。",
+        "uavFocusScenes": [
+          "城市治理",
+          "应急救援",
+          "电力巡检",
+          "低空物流",
+          "测绘地理"
+        ],
+        "specialZones": [
+          "济南高新区",
+          "起步区"
+        ],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+          "https://www.nbd.com.cn/articles/2025-08-03/3999226.html",
+          "https://www.36kr.com/p/2944139848784776",
+          "https://www.shandong.gov.cn/"
+        ],
+        "confidence": "high",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "山东省",
+        "city": "济宁市",
+        "cityType": "地级市",
+        "characterTags": [
+          "工业大省",
+          "海洋经济"
+        ],
+        "pillarIndustries": [
+          "高端装备",
+          "化工新材料",
+          "海洋经济"
+        ],
+        "uavEnablement": "济宁市位于山东省，本条采用省级产业结构和城市区划信息做简化画像。结合当地高端装备、化工新材料、海洋经济等基础，无人机应用优先面向农林植保、电力巡检、应急救援、海岸/港口巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "海岸/港口巡检",
+          "能源巡检",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.shandong.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "山东省",
+        "city": "淄博市",
+        "cityType": "地级市",
+        "characterTags": [
+          "工业大省",
+          "海洋经济"
+        ],
+        "pillarIndustries": [
+          "高端装备",
+          "化工新材料",
+          "海洋经济"
+        ],
+        "uavEnablement": "淄博市位于山东省，本条采用省级产业结构和城市区划信息做简化画像。结合当地高端装备、化工新材料、海洋经济等基础，无人机应用优先面向农林植保、电力巡检、应急救援、海岸/港口巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "海岸/港口巡检",
+          "能源巡检",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.shandong.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "山东省",
+        "city": "滨州市",
+        "cityType": "地级市",
+        "characterTags": [
+          "工业大省",
+          "海洋经济"
+        ],
+        "pillarIndustries": [
+          "高端装备",
+          "化工新材料",
+          "海洋经济"
+        ],
+        "uavEnablement": "滨州市位于山东省，本条采用省级产业结构和城市区划信息做简化画像。结合当地高端装备、化工新材料、海洋经济等基础，无人机应用优先面向农林植保、电力巡检、应急救援、海岸/港口巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "海岸/港口巡检",
+          "能源巡检",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.shandong.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "山东省",
+        "city": "潍坊市",
+        "cityType": "地级市",
+        "characterTags": [
+          "工业大省",
+          "海洋经济"
+        ],
+        "pillarIndustries": [
+          "高端装备",
+          "化工新材料",
+          "海洋经济"
+        ],
+        "uavEnablement": "潍坊市位于山东省，本条采用省级产业结构和城市区划信息做简化画像。结合当地高端装备、化工新材料、海洋经济等基础，无人机应用优先面向农林植保、电力巡检、应急救援、海岸/港口巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "海岸/港口巡检",
+          "能源巡检",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.shandong.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "山东省",
+        "city": "烟台市",
+        "cityType": "地级市",
+        "characterTags": [
+          "工业大省",
+          "海洋经济"
+        ],
+        "pillarIndustries": [
+          "高端装备",
+          "化工新材料",
+          "海洋经济"
+        ],
+        "uavEnablement": "烟台市位于山东省，本条采用省级产业结构和城市区划信息做简化画像。结合当地高端装备、化工新材料、海洋经济等基础，无人机应用优先面向农林植保、电力巡检、应急救援、海岸/港口巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "海岸/港口巡检",
+          "能源巡检",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.shandong.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "山东省",
+        "city": "聊城市",
+        "cityType": "地级市",
+        "characterTags": [
+          "工业大省",
+          "海洋经济"
+        ],
+        "pillarIndustries": [
+          "高端装备",
+          "化工新材料",
+          "海洋经济"
+        ],
+        "uavEnablement": "聊城市位于山东省，本条采用省级产业结构和城市区划信息做简化画像。结合当地高端装备、化工新材料、海洋经济等基础，无人机应用优先面向农林植保、电力巡检、应急救援、海岸/港口巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "海岸/港口巡检",
+          "能源巡检",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.shandong.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "山东省",
+        "city": "菏泽市",
+        "cityType": "地级市",
+        "characterTags": [
+          "工业大省",
+          "海洋经济"
+        ],
+        "pillarIndustries": [
+          "高端装备",
+          "化工新材料",
+          "海洋经济"
+        ],
+        "uavEnablement": "菏泽市位于山东省，本条采用省级产业结构和城市区划信息做简化画像。结合当地高端装备、化工新材料、海洋经济等基础，无人机应用优先面向农林植保、电力巡检、应急救援、海岸/港口巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "海岸/港口巡检",
+          "能源巡检",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.shandong.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "山东省",
+        "city": "青岛市",
+        "cityType": "副省级市",
+        "characterTags": [
+          "海洋经济",
+          "智能制造",
+          "北方低空场景"
+        ],
+        "pillarIndustries": [
+          "海洋经济",
+          "家电电子",
+          "装备制造",
+          "港口物流"
+        ],
+        "uavEnablement": "青岛具备海洋、港口和制造业场景，公开资料显示其低空经济在海岛物流、城市摆渡、国省道巡检、eVTOL和无人机监管平台等方向较活跃。",
+        "uavFocusScenes": [
+          "城市治理",
+          "应急救援",
+          "电力巡检",
+          "低空物流",
+          "测绘地理",
+          "海岸/港口巡检"
+        ],
+        "specialZones": [
+          "青岛西海岸新区",
+          "青岛高新区"
+        ],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+          "https://www.nbd.com.cn/articles/2025-08-03/3999226.html",
+          "https://www.36kr.com/p/2944139848784776",
+          "https://www.shandong.gov.cn/"
+        ],
+        "confidence": "high",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      }
+    ]
+  }
+}

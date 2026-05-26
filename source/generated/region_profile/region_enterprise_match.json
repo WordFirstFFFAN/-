@@ -1,0 +1,2194 @@
+{
+  "--": {
+    "uavCompanyCount": 1477,
+    "topCities": [
+      {
+        "city": "--",
+        "count": 1477
+      }
+    ],
+    "topEnterprises": []
+  },
+  "上海市": {
+    "uavCompanyCount": 3789,
+    "topCities": [
+      {
+        "city": "浦东新区",
+        "count": 912
+      },
+      {
+        "city": "宝山区",
+        "count": 425
+      },
+      {
+        "city": "奉贤区",
+        "count": 394
+      },
+      {
+        "city": "金山区",
+        "count": 374
+      },
+      {
+        "city": "闵行区",
+        "count": 373
+      }
+    ],
+    "topEnterprises": [
+      {
+        "name": "上海翱坤信息科技有限公司",
+        "location": "上海市-松江区",
+        "invAmount": "数千万 千万（级） 元 元",
+        "year": 2025
+      },
+      {
+        "name": "云路复合材料（上海）有限公司",
+        "location": "上海市-宝山区",
+        "invAmount": "数千万 元",
+        "year": 2025
+      },
+      {
+        "name": "协氢（上海）新能源科技有限公司",
+        "location": "上海市-闵行区",
+        "invAmount": "数千万 元",
+        "year": 2025
+      },
+      {
+        "name": "天羿鲲腾（上海）复合材料有限公司",
+        "location": "上海市-浦东新区",
+        "invAmount": "未披露 未披露",
+        "year": 2025
+      },
+      {
+        "name": "天翎科航空科技（上海）有限公司",
+        "location": "上海市-闵行区",
+        "invAmount": "数千万 千万（级） 元 元",
+        "year": 2025
+      },
+      {
+        "name": "金鹏航空有限责任公司",
+        "location": "上海市-长宁区",
+        "invAmount": "130000 万元",
+        "year": 2025
+      },
+      {
+        "name": "上海圣尧智能科技有限公司",
+        "location": "上海市-闵行区",
+        "invAmount": "未披露",
+        "year": 2024
+      },
+      {
+        "name": "上海奉贤苏宁电器有限公司",
+        "location": "上海市-奉贤区",
+        "invAmount": "未披露",
+        "year": 2024
+      },
+      {
+        "name": "上海尚实航空发动机股份有限公司",
+        "location": "上海市-松江区",
+        "invAmount": "未披露",
+        "year": 2024
+      },
+      {
+        "name": "上海峰飞航空科技有限公司",
+        "location": "上海市-金山区",
+        "invAmount": "数亿 美元",
+        "year": 2024
+      }
+    ]
+  },
+  "云南省": {
+    "uavCompanyCount": 3453,
+    "topCities": [
+      {
+        "city": "昆明市",
+        "count": 1875
+      },
+      {
+        "city": "红河哈尼族彝族自治州",
+        "count": 186
+      },
+      {
+        "city": "文山壮族苗族自治州",
+        "count": 152
+      },
+      {
+        "city": "曲靖市",
+        "count": 149
+      },
+      {
+        "city": "普洱市",
+        "count": 122
+      }
+    ],
+    "topEnterprises": [
+      {
+        "name": "中航材利顿航空科技有限公司",
+        "location": "云南省-昆明市",
+        "invAmount": "未披露",
+        "year": 2022
+      },
+      {
+        "name": "中航材利顿航空科技有限公司",
+        "location": "云南省-昆明市",
+        "invAmount": "未披露",
+        "year": 2022
+      },
+      {
+        "name": "昆明安泰得软件股份有限公司",
+        "location": "云南省-昆明市",
+        "invAmount": "未披露",
+        "year": 2015
+      },
+      {
+        "name": "昆明安泰得软件股份有限公司",
+        "location": "云南省-昆明市",
+        "invAmount": "未披露",
+        "year": 2015
+      },
+      {
+        "name": "昆明安泰得软件股份有限公司",
+        "location": "云南省-昆明市",
+        "invAmount": "未披露",
+        "year": 2015
+      }
+    ]
+  },
+  "内蒙古自治区": {
+    "uavCompanyCount": 3558,
+    "topCities": [
+      {
+        "city": "呼和浩特市",
+        "count": 925
+      },
+      {
+        "city": "鄂尔多斯市",
+        "count": 462
+      },
+      {
+        "city": "通辽市",
+        "count": 431
+      },
+      {
+        "city": "赤峰市",
+        "count": 386
+      },
+      {
+        "city": "包头市",
+        "count": 325
+      }
+    ],
+    "topEnterprises": []
+  },
+  "北京市": {
+    "uavCompanyCount": 8130,
+    "topCities": [
+      {
+        "city": "海淀区",
+        "count": 1457
+      },
+      {
+        "city": "顺义区",
+        "count": 949
+      },
+      {
+        "city": "大兴区",
+        "count": 793
+      },
+      {
+        "city": "昌平区",
+        "count": 719
+      },
+      {
+        "city": "通州区",
+        "count": 716
+      }
+    ],
+    "topEnterprises": [
+      {
+        "name": "众芯汉创（北京）科技有限公司",
+        "location": "北京市-海淀区",
+        "invAmount": "未披露 未披露",
+        "year": 2025
+      },
+      {
+        "name": "北京中科杉禾航空科技有限公司",
+        "location": "北京市-海淀区",
+        "invAmount": "未披露",
+        "year": 2025
+      },
+      {
+        "name": "北京星煜空天科技有限公司",
+        "location": "北京市-昌平区",
+        "invAmount": "数千万 千万（级） 元 元",
+        "year": 2025
+      },
+      {
+        "name": "北京氢源智能科技有限公司",
+        "location": "北京市-海淀区",
+        "invAmount": "未披露 未披露",
+        "year": 2025
+      },
+      {
+        "name": "北京清航飞展科技有限公司",
+        "location": "北京市-海淀区",
+        "invAmount": "未披露 未披露",
+        "year": 2025
+      },
+      {
+        "name": "北京热数科技有限公司",
+        "location": "北京市-海淀区",
+        "invAmount": "未披露 未披露",
+        "year": 2025
+      },
+      {
+        "name": "北京科荣达航空科技股份有限公司",
+        "location": "北京市-顺义区",
+        "invAmount": "1000.00 2999.99 1000.00 1000.00 4999.92 万元 万元 万元 万元 万元",
+        "year": 2025
+      },
+      {
+        "name": "北京航宇伺服科技有限公司",
+        "location": "北京市-大兴区",
+        "invAmount": "数千万 元",
+        "year": 2025
+      },
+      {
+        "name": "北京蜜蜂通航科技有限公司",
+        "location": "北京市-大兴区",
+        "invAmount": "未披露",
+        "year": 2025
+      },
+      {
+        "name": "北京谛声科技有限责任公司",
+        "location": "北京市-怀柔区",
+        "invAmount": "数千万 数千万 数千万 数千万 数千万 数千万 元 元 元 元 元 元",
+        "year": 2025
+      }
+    ]
+  },
+  "吉林省": {
+    "uavCompanyCount": 3904,
+    "topCities": [
+      {
+        "city": "长春市",
+        "count": 2748
+      },
+      {
+        "city": "白城市",
+        "count": 342
+      },
+      {
+        "city": "吉林市",
+        "count": 295
+      },
+      {
+        "city": "延边朝鲜族自治州",
+        "count": 183
+      },
+      {
+        "city": "松原市",
+        "count": 141
+      }
+    ],
+    "topEnterprises": [
+      {
+        "name": "吉林省海云天智惠科技有限公司",
+        "location": "吉林省-长春市-南关区",
+        "invAmount": "未披露",
+        "year": 2025
+      },
+      {
+        "name": "中机试验装备股份有限公司",
+        "location": "吉林省-长春市",
+        "invAmount": "1000 万元",
+        "year": 2020
+      },
+      {
+        "name": "中机试验装备股份有限公司",
+        "location": "吉林省-长春市",
+        "invAmount": "500 万元",
+        "year": 2020
+      },
+      {
+        "name": "中机试验装备股份有限公司",
+        "location": "吉林省-长春市",
+        "invAmount": "4000 万元",
+        "year": 2020
+      },
+      {
+        "name": "中机试验装备股份有限公司",
+        "location": "吉林省-长春市",
+        "invAmount": "3500 万元",
+        "year": 2020
+      },
+      {
+        "name": "中机试验装备股份有限公司",
+        "location": "吉林省-长春市",
+        "invAmount": "330.58 万元",
+        "year": 2020
+      },
+      {
+        "name": "中机试验装备股份有限公司",
+        "location": "吉林省-长春市",
+        "invAmount": "353.63 万元",
+        "year": 2020
+      },
+      {
+        "name": "长光卫星技术有限公司",
+        "location": "吉林省-长春市",
+        "invAmount": "未披露",
+        "year": 2020
+      },
+      {
+        "name": "长光卫星技术有限公司",
+        "location": "吉林省-长春市",
+        "invAmount": "上亿（级） 元",
+        "year": 2020
+      },
+      {
+        "name": "长光卫星技术有限公司",
+        "location": "吉林省-长春市",
+        "invAmount": "上亿（级） 元",
+        "year": 2020
+      }
+    ]
+  },
+  "四川省": {
+    "uavCompanyCount": 8405,
+    "topCities": [
+      {
+        "city": "成都市",
+        "count": 5847
+      },
+      {
+        "city": "绵阳市",
+        "count": 457
+      },
+      {
+        "city": "德阳市",
+        "count": 263
+      },
+      {
+        "city": "宜宾市",
+        "count": 210
+      },
+      {
+        "city": "南充市",
+        "count": 199
+      }
+    ],
+    "topEnterprises": [
+      {
+        "name": "四川九洲投资控股集团有限公司",
+        "location": "四川省-绵阳市-涪城区",
+        "invAmount": "未披露",
+        "year": 2025
+      },
+      {
+        "name": "四川九洲空管科技有限责任公司",
+        "location": "四川省-绵阳市-涪城区",
+        "invAmount": "4625.04 万元",
+        "year": 2025
+      },
+      {
+        "name": "四川傲势科技有限公司",
+        "location": "四川省-成都市-武侯区",
+        "invAmount": "数千万 数千万 数千万 元 元 元",
+        "year": 2025
+      },
+      {
+        "name": "四川沃飞长空科技发展有限公司",
+        "location": "四川省-成都市",
+        "invAmount": "未披露 未披露 未披露 未披露 未披露 未披露 未披露 未披露 未披露 未披露 未披露 未披露",
+        "year": 2025
+      },
+      {
+        "name": "四川珩泽华芯科技有限公司",
+        "location": "四川省-成都市-武侯区",
+        "invAmount": "未披露 未披露",
+        "year": 2025
+      },
+      {
+        "name": "成都智腾承启科技有限公司",
+        "location": "四川省-成都市-锦江区",
+        "invAmount": "数千万 元",
+        "year": 2025
+      },
+      {
+        "name": "成都空御科技有限公司",
+        "location": "四川省-成都市-双流区",
+        "invAmount": "未披露",
+        "year": 2025
+      },
+      {
+        "name": "成都航新航空装备科技有限公司",
+        "location": "四川省-成都市-新都区",
+        "invAmount": "10000.00 2500.00 2000.00 1360.00 万元 万元 万元 万元",
+        "year": 2025
+      },
+      {
+        "name": "成都讯领科技有限公司",
+        "location": "四川省-成都市-郫都区",
+        "invAmount": "未披露",
+        "year": 2025
+      },
+      {
+        "name": "四川九洲投资控股集团有限公司",
+        "location": "四川省-绵阳市-涪城区",
+        "invAmount": "未披露",
+        "year": 2024
+      }
+    ]
+  },
+  "天津市": {
+    "uavCompanyCount": 2298,
+    "topCities": [
+      {
+        "city": "滨海新区",
+        "count": 814
+      },
+      {
+        "city": "东丽区",
+        "count": 273
+      },
+      {
+        "city": "武清区",
+        "count": 217
+      },
+      {
+        "city": "宝坻区",
+        "count": 166
+      },
+      {
+        "city": "津南区",
+        "count": 114
+      }
+    ],
+    "topEnterprises": [
+      {
+        "name": "天津航大雄英航空工程有限公司",
+        "location": "天津市-东丽区",
+        "invAmount": "未披露",
+        "year": 2025
+      },
+      {
+        "name": "天津航大雄英航空工程有限公司",
+        "location": "天津市-东丽区",
+        "invAmount": "未披露",
+        "year": 2025
+      },
+      {
+        "name": "天津航大雄英航空工程有限公司",
+        "location": "天津市-东丽区",
+        "invAmount": "未披露 未披露 未披露 未披露",
+        "year": 2024
+      },
+      {
+        "name": "成立航空股份有限公司",
+        "location": "天津市-东丽区",
+        "invAmount": "近亿 元",
+        "year": 2024
+      },
+      {
+        "name": "灵翼飞航（天津）科技有限公司",
+        "location": "天津市-滨海新区",
+        "invAmount": "未披露",
+        "year": 2024
+      },
+      {
+        "name": "蓝鹰（天津）无人机科技有限公司",
+        "location": "天津市-南开区",
+        "invAmount": "未披露",
+        "year": 2024
+      },
+      {
+        "name": "天津华翼蓝天科技股份有限公司",
+        "location": "天津市-西青区",
+        "invAmount": "2200 万元",
+        "year": 2023
+      },
+      {
+        "name": "成立航空股份有限公司",
+        "location": "天津市-东丽区",
+        "invAmount": "数千万 数千万 数千万 数千万 数千万 数千万 数千万 数千万 数千万 元 元 元 元 元 元 元 元 元",
+        "year": 2023
+      },
+      {
+        "name": "象限（天津）科技有限公司",
+        "location": "天津市-武清区",
+        "invAmount": "未披露",
+        "year": 2022
+      },
+      {
+        "name": "天津市天房科技发展股份有限公司",
+        "location": "天津市-南开区",
+        "invAmount": "未披露",
+        "year": 2021
+      }
+    ]
+  },
+  "宁夏回族自治区": {
+    "uavCompanyCount": 1144,
+    "topCities": [
+      {
+        "city": "银川市",
+        "count": 591
+      },
+      {
+        "city": "石嘴山市",
+        "count": 215
+      },
+      {
+        "city": "吴忠市",
+        "count": 151
+      },
+      {
+        "city": "固原市",
+        "count": 111
+      },
+      {
+        "city": "中卫市",
+        "count": 72
+      }
+    ],
+    "topEnterprises": []
+  },
+  "安徽省": {
+    "uavCompanyCount": 6510,
+    "topCities": [
+      {
+        "city": "合肥市",
+        "count": 2172
+      },
+      {
+        "city": "阜阳市",
+        "count": 642
+      },
+      {
+        "city": "安庆市",
+        "count": 565
+      },
+      {
+        "city": "芜湖市",
+        "count": 511
+      },
+      {
+        "city": "宿州市",
+        "count": 378
+      }
+    ],
+    "topEnterprises": [
+      {
+        "name": "合肥佧森航空技术有限公司",
+        "location": "安徽省-合肥市-包河区",
+        "invAmount": "未披露 未披露 未披露",
+        "year": 2025
+      },
+      {
+        "name": "合肥市清岚微视科技有限公司",
+        "location": "安徽省-合肥市",
+        "invAmount": "未披露 未披露",
+        "year": 2025
+      },
+      {
+        "name": "合肥开序飞航科技有限公司",
+        "location": "安徽省-合肥市-包河区",
+        "invAmount": "未披露 未披露 未披露 未披露",
+        "year": 2025
+      },
+      {
+        "name": "安徽万宇机械设备科技有限公司",
+        "location": "安徽省-合肥市-肥西县",
+        "invAmount": "数千万 元",
+        "year": 2025
+      },
+      {
+        "name": "安徽尚飞航空科技有限公司",
+        "location": "安徽省-合肥市-瑶海区",
+        "invAmount": "未披露",
+        "year": 2025
+      },
+      {
+        "name": "安徽尚飞航空科技有限公司",
+        "location": "安徽省-合肥市-瑶海区",
+        "invAmount": "数千万 元",
+        "year": 2025
+      },
+      {
+        "name": "安徽智鸥驱动科技有限公司",
+        "location": "安徽省-马鞍山市-含山县",
+        "invAmount": "未披露",
+        "year": 2025
+      },
+      {
+        "name": "中科华控科技安徽有限公司",
+        "location": "安徽省-合肥市-肥西县",
+        "invAmount": "未披露",
+        "year": 2024
+      },
+      {
+        "name": "中科华控科技安徽有限公司",
+        "location": "安徽省-合肥市-肥西县",
+        "invAmount": "未披露",
+        "year": 2024
+      },
+      {
+        "name": "合肥睿安飞科技有限公司",
+        "location": "安徽省-合肥市-巢湖市",
+        "invAmount": "数百万 数百万 元 元",
+        "year": 2024
+      }
+    ]
+  },
+  "山东省": {
+    "uavCompanyCount": 12313,
+    "topCities": [
+      {
+        "city": "济南市",
+        "count": 2405
+      },
+      {
+        "city": "青岛市",
+        "count": 2063
+      },
+      {
+        "city": "菏泽市",
+        "count": 927
+      },
+      {
+        "city": "烟台市",
+        "count": 897
+      },
+      {
+        "city": "潍坊市",
+        "count": 879
+      }
+    ],
+    "topEnterprises": [
+      {
+        "name": "蓝霄航空科技（济南）有限公司",
+        "location": "山东省-济南市-历城区",
+        "invAmount": "数千万 元",
+        "year": 2025
+      },
+      {
+        "name": "蓝霄航空科技（济南）有限公司",
+        "location": "山东省-济南市",
+        "invAmount": "千万（级） 千万（级） 数百万 数百万 元 元 元 元",
+        "year": 2025
+      },
+      {
+        "name": "东方空间（山东）科技有限公司",
+        "location": "山东省-烟台市-海阳市",
+        "invAmount": "数千万 数千万 数千万 数千万 数千万 数千万 数千万 数千万 元 元 元 元 元 元 元 元",
+        "year": 2024
+      },
+      {
+        "name": "中科卫星科技集团有限公司",
+        "location": "山东省-济南市-天桥区",
+        "invAmount": "千万（级） 千万（级） 数百万 数百万 数百万 数百万 数百万 数百万 数百万 元 元 元 元 元 元 元 元 元",
+        "year": 2024
+      },
+      {
+        "name": "山东宇亿通航产业发展有限公司",
+        "location": "山东省-济南市-莱芜区",
+        "invAmount": "1000 万元",
+        "year": 2024
+      },
+      {
+        "name": "山东瑞城宇航碳材料有限公司",
+        "location": "山东省-济宁市-兖州区",
+        "invAmount": "未披露 未披露 未披露 未披露 未披露 未披露 未披露",
+        "year": 2024
+      },
+      {
+        "name": "山东裕航特种合金装备有限公司",
+        "location": "山东省-滨州市-邹平市",
+        "invAmount": "未披露",
+        "year": 2024
+      },
+      {
+        "name": "索为技术（山东）有限公司",
+        "location": "山东省-德州市-禹城市",
+        "invAmount": "近千万 元",
+        "year": 2024
+      },
+      {
+        "name": "蓝霄航空科技（济南）有限公司",
+        "location": "山东省-济南市-历城区",
+        "invAmount": "未披露 未披露",
+        "year": 2024
+      },
+      {
+        "name": "青岛新动航空科技发展有限公司",
+        "location": "山东省-青岛市-胶州市",
+        "invAmount": "未披露",
+        "year": 2024
+      }
+    ]
+  },
+  "山西省": {
+    "uavCompanyCount": 3188,
+    "topCities": [
+      {
+        "city": "太原市",
+        "count": 1352
+      },
+      {
+        "city": "运城市",
+        "count": 304
+      },
+      {
+        "city": "临汾市",
+        "count": 281
+      },
+      {
+        "city": "晋中市",
+        "count": 244
+      },
+      {
+        "city": "长治市",
+        "count": 215
+      }
+    ],
+    "topEnterprises": [
+      {
+        "name": "山西成功通用航空股份有限公司",
+        "location": "山西省-长治市",
+        "invAmount": "1008 万元",
+        "year": 2022
+      },
+      {
+        "name": "山西成功通用航空股份有限公司",
+        "location": "山西省-长治市",
+        "invAmount": "1008 万元",
+        "year": 2022
+      },
+      {
+        "name": "禧佑源航空科技集团有限公司",
+        "location": "山西省-太原市",
+        "invAmount": "未披露",
+        "year": 2021
+      },
+      {
+        "name": "大同航空产业集团有限公司",
+        "location": "山西省-大同市",
+        "invAmount": "未披露",
+        "year": 2020
+      },
+      {
+        "name": "山西柯立沃特环保科技股份有限公司",
+        "location": "山西省-未披露",
+        "invAmount": "8966.69 万元",
+        "year": 2020
+      },
+      {
+        "name": "山西迪奥普科技有限公司",
+        "location": "山西省-未披露",
+        "invAmount": "未披露",
+        "year": 2016
+      },
+      {
+        "name": "山西迪奥普科技有限公司",
+        "location": "山西省-未披露",
+        "invAmount": "未披露",
+        "year": 2016
+      }
+    ]
+  },
+  "广东省": {
+    "uavCompanyCount": 21414,
+    "topCities": [
+      {
+        "city": "深圳市",
+        "count": 8847
+      },
+      {
+        "city": "广州市",
+        "count": 7589
+      },
+      {
+        "city": "东莞市",
+        "count": 1195
+      },
+      {
+        "city": "珠海市",
+        "count": 833
+      },
+      {
+        "city": "惠州市",
+        "count": 568
+      }
+    ],
+    "topEnterprises": [
+      {
+        "name": "广州航润航空技术有限公司",
+        "location": "广东省-广州市-白云区",
+        "invAmount": "未披露 未披露",
+        "year": 2025
+      },
+      {
+        "name": "御风未来飞行科技（广东）有限公司",
+        "location": "广东省-中山市",
+        "invAmount": "未披露",
+        "year": 2025
+      },
+      {
+        "name": "深圳大漠大智控技术有限公司",
+        "location": "广东省-深圳市-龙华区",
+        "invAmount": "上亿（级） 上亿（级） 数千万 数千万 数千万 数千万 数千万 元 元 元 元 元 元 元",
+        "year": 2025
+      },
+      {
+        "name": "深圳市科卫泰实业发展有限公司",
+        "location": "广东省-深圳市-宝安区",
+        "invAmount": "未披露",
+        "year": 2025
+      },
+      {
+        "name": "深圳市科卫泰实业发展有限公司",
+        "location": "广东省-深圳市-宝安区",
+        "invAmount": "未披露",
+        "year": 2025
+      },
+      {
+        "name": "深圳智航无人机有限公司",
+        "location": "广东省-深圳市-宝安区",
+        "invAmount": "未披露",
+        "year": 2025
+      },
+      {
+        "name": "深圳留形科技有限公司",
+        "location": "广东省-深圳市-龙华区",
+        "invAmount": "千万（级） 元",
+        "year": 2025
+      },
+      {
+        "name": "深圳禾芯互娱文化科技有限公司",
+        "location": "广东省-深圳市-南山区",
+        "invAmount": "未披露",
+        "year": 2025
+      },
+      {
+        "name": "珠海天晴航空航天科技有限公司",
+        "location": "广东省-珠海市-金湾区",
+        "invAmount": "未披露 未披露 未披露",
+        "year": 2025
+      },
+      {
+        "name": "中天泽智能装备有限公司",
+        "location": "广东省-深圳市-福田区",
+        "invAmount": "未披露",
+        "year": 2024
+      }
+    ]
+  },
+  "广西壮族自治区": {
+    "uavCompanyCount": 3475,
+    "topCities": [
+      {
+        "city": "南宁市",
+        "count": 1685
+      },
+      {
+        "city": "桂林市",
+        "count": 386
+      },
+      {
+        "city": "柳州市",
+        "count": 272
+      },
+      {
+        "city": "北海市",
+        "count": 152
+      },
+      {
+        "city": "玉林市",
+        "count": 133
+      }
+    ],
+    "topEnterprises": [
+      {
+        "name": "桂林智神信息技术股份有限公司",
+        "location": "广西壮族自治区-桂林市",
+        "invAmount": "未披露",
+        "year": 2020
+      },
+      {
+        "name": "桂林智神信息技术股份有限公司",
+        "location": "广西壮族自治区-桂林市",
+        "invAmount": "未披露",
+        "year": 2019
+      },
+      {
+        "name": "桂林智神信息技术股份有限公司",
+        "location": "广西壮族自治区-桂林市",
+        "invAmount": "未披露",
+        "year": 2019
+      },
+      {
+        "name": "桂林智神信息技术股份有限公司",
+        "location": "广西壮族自治区-桂林市",
+        "invAmount": "未披露",
+        "year": 2019
+      },
+      {
+        "name": "桂林智神信息技术股份有限公司",
+        "location": "广西壮族自治区-桂林市",
+        "invAmount": "未披露",
+        "year": 2019
+      },
+      {
+        "name": "桂林智神信息技术股份有限公司",
+        "location": "广西壮族自治区-桂林市",
+        "invAmount": "未披露",
+        "year": 2019
+      },
+      {
+        "name": "桂林飞宇科技股份有限公司",
+        "location": "广西壮族自治区-桂林市",
+        "invAmount": "未披露",
+        "year": 2015
+      }
+    ]
+  },
+  "新疆维吾尔自治区": {
+    "uavCompanyCount": 3553,
+    "topCities": [
+      {
+        "city": "乌鲁木齐市",
+        "count": 983
+      },
+      {
+        "city": "NULL",
+        "count": 571
+      },
+      {
+        "city": "阿克苏地区",
+        "count": 399
+      },
+      {
+        "city": "喀什地区",
+        "count": 315
+      },
+      {
+        "city": "伊犁哈萨克自治州",
+        "count": 295
+      }
+    ],
+    "topEnterprises": []
+  },
+  "江苏省": {
+    "uavCompanyCount": 9750,
+    "topCities": [
+      {
+        "city": "南京市",
+        "count": 2529
+      },
+      {
+        "city": "苏州市",
+        "count": 2086
+      },
+      {
+        "city": "无锡市",
+        "count": 835
+      },
+      {
+        "city": "徐州市",
+        "count": 746
+      },
+      {
+        "city": "常州市",
+        "count": 604
+      }
+    ],
+    "topEnterprises": [
+      {
+        "name": "云上筋斗（南京）科技有限公司",
+        "location": "江苏省-南京市-雨花台区",
+        "invAmount": "未披露 未披露",
+        "year": 2025
+      },
+      {
+        "name": "云梦山（常州）科技有限公司",
+        "location": "江苏省-常州市-武进区",
+        "invAmount": "未披露 未披露",
+        "year": 2025
+      },
+      {
+        "name": "亿维特（南京）航空科技有限公司",
+        "location": "江苏省-南京市-雨花台区",
+        "invAmount": "未披露 未披露 未披露",
+        "year": 2025
+      },
+      {
+        "name": "华夏云翼（太仓）航空产业有限公司",
+        "location": "江苏省-苏州市-太仓市",
+        "invAmount": "未披露 未披露",
+        "year": 2025
+      },
+      {
+        "name": "南京宁轩航空科技有限公司",
+        "location": "江苏省-南京市-六合区",
+        "invAmount": "未披露",
+        "year": 2025
+      },
+      {
+        "name": "南京绿迹航空科技有限公司",
+        "location": "江苏省-南京市-江宁区",
+        "invAmount": "未披露",
+        "year": 2025
+      },
+      {
+        "name": "太湖星云（无锡）科技有限公司",
+        "location": "江苏省-无锡市-梁溪区",
+        "invAmount": "未披露",
+        "year": 2025
+      },
+      {
+        "name": "无锡乘风航空工程技术有限公司",
+        "location": "江苏省-无锡市-新吴区",
+        "invAmount": "未披露 未披露",
+        "year": 2025
+      },
+      {
+        "name": "无锡华天航空动力有限公司",
+        "location": "江苏省-无锡市-锡山区",
+        "invAmount": "未披露",
+        "year": 2025
+      },
+      {
+        "name": "江苏仰望航天设备科技有限公司",
+        "location": "江苏省-苏州市-太仓市",
+        "invAmount": "未披露 未披露",
+        "year": 2025
+      }
+    ]
+  },
+  "江西省": {
+    "uavCompanyCount": 3080,
+    "topCities": [
+      {
+        "city": "南昌市",
+        "count": 1041
+      },
+      {
+        "city": "赣州市",
+        "count": 447
+      },
+      {
+        "city": "上饶市",
+        "count": 324
+      },
+      {
+        "city": "九江市",
+        "count": 271
+      },
+      {
+        "city": "吉安市",
+        "count": 219
+      }
+    ],
+    "topEnterprises": [
+      {
+        "name": "江西中图智飞科技有限公司",
+        "location": "江西省-南昌市-青山湖区",
+        "invAmount": "千万（级） 元",
+        "year": 2025
+      },
+      {
+        "name": "江西星恒长天技术有限公司",
+        "location": "江西省-九江市-共青城市",
+        "invAmount": "未披露 未披露 未披露 未披露",
+        "year": 2025
+      },
+      {
+        "name": "南昌三瑞智能科技股份有限公司",
+        "location": "江西省-南昌市-南昌县",
+        "invAmount": "未披露 未披露 未披露 未披露",
+        "year": 2023
+      },
+      {
+        "name": "新余博迅汽车有限公司",
+        "location": "江西省-新余市",
+        "invAmount": "未披露",
+        "year": 2022
+      },
+      {
+        "name": "新余博迅汽车有限公司",
+        "location": "江西省-新余市",
+        "invAmount": "未披露",
+        "year": 2022
+      },
+      {
+        "name": "新余博迅汽车有限公司",
+        "location": "江西省-新余市",
+        "invAmount": "未披露",
+        "year": 2022
+      },
+      {
+        "name": "新余博迅汽车有限公司",
+        "location": "江西省-新余市",
+        "invAmount": "未披露",
+        "year": 2022
+      },
+      {
+        "name": "普华鹰眼科技发展有限公司",
+        "location": "江西省-鹰潭市",
+        "invAmount": "未披露",
+        "year": 2022
+      },
+      {
+        "name": "普华鹰眼科技发展有限公司",
+        "location": "江西省-鹰潭市",
+        "invAmount": "未披露",
+        "year": 2022
+      },
+      {
+        "name": "南昌三瑞智能科技有限公司",
+        "location": "江西省-南昌市",
+        "invAmount": "未披露",
+        "year": 2021
+      }
+    ]
+  },
+  "河北省": {
+    "uavCompanyCount": 6943,
+    "topCities": [
+      {
+        "city": "石家庄市",
+        "count": 2417
+      },
+      {
+        "city": "保定市",
+        "count": 872
+      },
+      {
+        "city": "邯郸市",
+        "count": 668
+      },
+      {
+        "city": "廊坊市",
+        "count": 540
+      },
+      {
+        "city": "沧州市",
+        "count": 524
+      }
+    ],
+    "topEnterprises": [
+      {
+        "name": "国唐科技（河北）有限公司",
+        "location": "河北省-石家庄市-栾城区",
+        "invAmount": "未披露",
+        "year": 2024
+      },
+      {
+        "name": "河北弗莱通用航空服务有限公司",
+        "location": "河北省-石家庄市-栾城区",
+        "invAmount": "未披露",
+        "year": 2024
+      },
+      {
+        "name": "河北北直通用航空股份有限公司",
+        "location": "河北省-衡水市-桃城区",
+        "invAmount": "未披露",
+        "year": 2023
+      },
+      {
+        "name": "河北北直通用航空股份有限公司",
+        "location": "河北省-衡水市-桃城区",
+        "invAmount": "未披露",
+        "year": 2023
+      },
+      {
+        "name": "北京恩维同创科技有限公司",
+        "location": "河北省-石家庄市",
+        "invAmount": "未披露",
+        "year": 2019
+      },
+      {
+        "name": "河北雄安远度科技有限公司",
+        "location": "河北省-保定市",
+        "invAmount": "未披露",
+        "year": 2017
+      },
+      {
+        "name": "河北雄安远度科技有限公司",
+        "location": "河北省-保定市",
+        "invAmount": "未披露",
+        "year": 2017
+      }
+    ]
+  },
+  "河南省": {
+    "uavCompanyCount": 5853,
+    "topCities": [
+      {
+        "city": "郑州市",
+        "count": 2494
+      },
+      {
+        "city": "洛阳市",
+        "count": 442
+      },
+      {
+        "city": "南阳市",
+        "count": 391
+      },
+      {
+        "city": "新乡市",
+        "count": 334
+      },
+      {
+        "city": "安阳市",
+        "count": 299
+      }
+    ],
+    "topEnterprises": [
+      {
+        "name": "河南职教升学教育科技有限公司",
+        "location": "河南省-郑州市-惠济区",
+        "invAmount": "未披露",
+        "year": 2024
+      },
+      {
+        "name": "河南瑞极智能装备科技有限公司",
+        "location": "河南省-洛阳市",
+        "invAmount": "未披露 未披露 未披露",
+        "year": 2023
+      },
+      {
+        "name": "洛阳万安通用机场管理有限公司",
+        "location": "河南省-洛阳市",
+        "invAmount": "未披露",
+        "year": 2021
+      },
+      {
+        "name": "河南元捷飞行学校有限公司",
+        "location": "河南省-郑州市",
+        "invAmount": "未披露",
+        "year": 2017
+      },
+      {
+        "name": "河南锐利特计算机科技有限公司",
+        "location": "河南省-郑州市",
+        "invAmount": "数十万 元",
+        "year": 2016
+      },
+      {
+        "name": "河南锐利特计算机科技有限公司",
+        "location": "河南省-郑州市",
+        "invAmount": "百万（级） 元",
+        "year": 2014
+      }
+    ]
+  },
+  "浙江省": {
+    "uavCompanyCount": 5026,
+    "topCities": [
+      {
+        "city": "杭州市",
+        "count": 1898
+      },
+      {
+        "city": "宁波市",
+        "count": 659
+      },
+      {
+        "city": "温州市",
+        "count": 445
+      },
+      {
+        "city": "嘉兴市",
+        "count": 403
+      },
+      {
+        "city": "台州市",
+        "count": 359
+      }
+    ],
+    "topEnterprises": [
+      {
+        "name": "微分智飞（杭州）科技有限公司",
+        "location": "浙江省-杭州市-余杭区",
+        "invAmount": "千万（级） 数百万 数百万 数百万 数百万 数百万 元 元 元 元 元 元",
+        "year": 2025
+      },
+      {
+        "name": "杭州天圜智航科技有限公司",
+        "location": "浙江省-杭州市-富阳区",
+        "invAmount": "未披露 未披露",
+        "year": 2025
+      },
+      {
+        "name": "杭州超精精密机械制造有限公司",
+        "location": "浙江省-杭州市-临平区",
+        "invAmount": "未披露 未披露 未披露",
+        "year": 2025
+      },
+      {
+        "name": "浙江直列动力有限公司",
+        "location": "浙江省-杭州市-桐庐县",
+        "invAmount": "未披露 未披露",
+        "year": 2025
+      },
+      {
+        "name": "浙江维斗科技有限公司",
+        "location": "浙江省-绍兴市-诸暨市",
+        "invAmount": "未披露 未披露",
+        "year": 2025
+      },
+      {
+        "name": "浙江西子航空工业集团有限公司",
+        "location": "浙江省-杭州市-钱塘区",
+        "invAmount": "未披露 未披露 未披露 未披露",
+        "year": 2025
+      },
+      {
+        "name": "重隼智能科技（浙江）有限公司",
+        "location": "浙江省-杭州市-余杭区",
+        "invAmount": "未披露",
+        "year": 2025
+      },
+      {
+        "name": "龙兴（杭州）航空电子有限公司",
+        "location": "浙江省-杭州市-萧山区",
+        "invAmount": "数千万 数千万 数千万 数千万 元 元 元 元",
+        "year": 2025
+      },
+      {
+        "name": "杭州反重力智能科技有限公司",
+        "location": "浙江省-杭州市-余杭区",
+        "invAmount": "未披露",
+        "year": 2024
+      },
+      {
+        "name": "杭州极目智控科技有限公司",
+        "location": "浙江省-杭州市-富阳区",
+        "invAmount": "未披露 未披露",
+        "year": 2024
+      }
+    ]
+  },
+  "海南省": {
+    "uavCompanyCount": 4713,
+    "topCities": [
+      {
+        "city": "海口市",
+        "count": 2601
+      },
+      {
+        "city": "三亚市",
+        "count": 1138
+      },
+      {
+        "city": "NULL",
+        "count": 797
+      },
+      {
+        "city": "儋州市",
+        "count": 170
+      },
+      {
+        "city": "三沙市",
+        "count": 13
+      }
+    ],
+    "topEnterprises": [
+      {
+        "name": "大新华飞机维修服务有限公司",
+        "location": "海南省-海口市-美兰区",
+        "invAmount": "未披露",
+        "year": 2025
+      },
+      {
+        "name": "海航航空集团有限公司",
+        "location": "海南省-海口市-美兰区",
+        "invAmount": "未披露",
+        "year": 2024
+      },
+      {
+        "name": "海南太空工厂数字信息有限公司",
+        "location": "海南省-海口市-琼山区",
+        "invAmount": "未披露",
+        "year": 2023
+      },
+      {
+        "name": "海南飞行者科技有限公司",
+        "location": "海南省-海口市",
+        "invAmount": "未披露",
+        "year": 2022
+      },
+      {
+        "name": "海南飞行者科技有限公司",
+        "location": "海南省-海口市",
+        "invAmount": "未披露",
+        "year": 2018
+      },
+      {
+        "name": "海南飞行者科技有限公司",
+        "location": "海南省-海口市",
+        "invAmount": "300 万元",
+        "year": 2018
+      }
+    ]
+  },
+  "湖北省": {
+    "uavCompanyCount": 5007,
+    "topCities": [
+      {
+        "city": "武汉市",
+        "count": 2550
+      },
+      {
+        "city": "襄阳市",
+        "count": 403
+      },
+      {
+        "city": "宜昌市",
+        "count": 312
+      },
+      {
+        "city": "荆州市",
+        "count": 290
+      },
+      {
+        "city": "十堰市",
+        "count": 245
+      }
+    ],
+    "topEnterprises": [
+      {
+        "name": "襄阳中科航创科技有限公司",
+        "location": "湖北省-襄阳市-襄州区",
+        "invAmount": "未披露 未披露",
+        "year": 2025
+      },
+      {
+        "name": "武汉珈和科技有限公司",
+        "location": "湖北省-武汉市-江夏区",
+        "invAmount": "数千万 数千万 元 元",
+        "year": 2024
+      },
+      {
+        "name": "武汉钜威天科技有限公司",
+        "location": "湖北省-武汉市-江夏区",
+        "invAmount": "未披露 未披露",
+        "year": 2024
+      },
+      {
+        "name": "湖北优云智能航空科技有限公司",
+        "location": "湖北省-武汉市-江汉区",
+        "invAmount": "300 万元",
+        "year": 2024
+      },
+      {
+        "name": "普宙科技有限公司",
+        "location": "湖北省-武汉市-江夏区",
+        "invAmount": "4000 万元",
+        "year": 2023
+      },
+      {
+        "name": "湖北蔚蓝通用航空科技股份有限公司",
+        "location": "湖北省-武汉市-江夏区",
+        "invAmount": "4000 万元",
+        "year": 2023
+      },
+      {
+        "name": "武汉珈和科技有限公司",
+        "location": "湖北省-武汉市",
+        "invAmount": "数千万 元",
+        "year": 2022
+      },
+      {
+        "name": "湖北沃可智能科技有限公司",
+        "location": "湖北省-武汉市",
+        "invAmount": "未披露",
+        "year": 2022
+      },
+      {
+        "name": "国安新能源（荆门）有限公司",
+        "location": "湖北省-荆门市",
+        "invAmount": "未披露",
+        "year": 2021
+      },
+      {
+        "name": "国安新能源（荆门）有限公司",
+        "location": "湖北省-荆门市",
+        "invAmount": "未披露",
+        "year": 2021
+      }
+    ]
+  },
+  "湖南省": {
+    "uavCompanyCount": 5484,
+    "topCities": [
+      {
+        "city": "长沙市",
+        "count": 3308
+      },
+      {
+        "city": "株洲市",
+        "count": 442
+      },
+      {
+        "city": "岳阳市",
+        "count": 219
+      },
+      {
+        "city": "衡阳市",
+        "count": 205
+      },
+      {
+        "city": "郴州市",
+        "count": 188
+      }
+    ],
+    "topEnterprises": [
+      {
+        "name": "湖南光华防务科技集团有限公司",
+        "location": "湖南省-长沙市-岳麓区",
+        "invAmount": "未披露 未披露",
+        "year": 2025
+      },
+      {
+        "name": "长沙华羽先翔航空科技有限公司",
+        "location": "湖南省-长沙市-岳麓区",
+        "invAmount": "未披露",
+        "year": 2025
+      },
+      {
+        "name": "衡阳凯新特种材料科技有限公司",
+        "location": "湖南省-衡阳市-雁峰区",
+        "invAmount": "未披露",
+        "year": 2024
+      },
+      {
+        "name": "长沙华羽先翔航空科技有限公司",
+        "location": "湖南省-长沙市-岳麓区",
+        "invAmount": "数千万 千万（级） 千万（级） 元 元 元",
+        "year": 2024
+      },
+      {
+        "name": "长沙华羽先翔航空科技有限公司",
+        "location": "湖南省-长沙市-岳麓区",
+        "invAmount": "未披露",
+        "year": 2024
+      },
+      {
+        "name": "长沙华羽先翔航空科技有限公司",
+        "location": "湖南省-长沙市-岳麓区",
+        "invAmount": "未披露",
+        "year": 2024
+      },
+      {
+        "name": "长沙天仪空间科技研究院有限公司",
+        "location": "湖南省-长沙市-岳麓区",
+        "invAmount": "未披露",
+        "year": 2024
+      },
+      {
+        "name": "湖南湘科浩宇科技有限公司",
+        "location": "湖南省-长沙市-雨花区",
+        "invAmount": "未披露",
+        "year": 2023
+      },
+      {
+        "name": "衡阳凯新特种材料科技有限公司",
+        "location": "湖南省-衡阳市-雁峰区",
+        "invAmount": "未披露 未披露 未披露 未披露 未披露",
+        "year": 2023
+      },
+      {
+        "name": "湖南力翔智能科技有限公司",
+        "location": "湖南省-长沙市",
+        "invAmount": "未披露",
+        "year": 2022
+      }
+    ]
+  },
+  "甘肃省": {
+    "uavCompanyCount": 2546,
+    "topCities": [
+      {
+        "city": "兰州市",
+        "count": 976
+      },
+      {
+        "city": "张掖市",
+        "count": 302
+      },
+      {
+        "city": "酒泉市",
+        "count": 256
+      },
+      {
+        "city": "庆阳市",
+        "count": 180
+      },
+      {
+        "city": "武威市",
+        "count": 176
+      }
+    ],
+    "topEnterprises": []
+  },
+  "福建省": {
+    "uavCompanyCount": 2831,
+    "topCities": [
+      {
+        "city": "福州市",
+        "count": 826
+      },
+      {
+        "city": "厦门市",
+        "count": 804
+      },
+      {
+        "city": "泉州市",
+        "count": 387
+      },
+      {
+        "city": "漳州市",
+        "count": 190
+      },
+      {
+        "city": "宁德市",
+        "count": 162
+      }
+    ],
+    "topEnterprises": [
+      {
+        "name": "厦门艾航科技有限公司",
+        "location": "福建省-厦门市-思明区",
+        "invAmount": "未披露 未披露",
+        "year": 2024
+      },
+      {
+        "name": "厦门健鹏极目智控科技有限公司",
+        "location": "福建省-厦门市-湖里区",
+        "invAmount": "未披露",
+        "year": 2023
+      },
+      {
+        "name": "厦门惯驰科技有限公司",
+        "location": "福建省-厦门市",
+        "invAmount": "未披露",
+        "year": 2022
+      },
+      {
+        "name": "厦门惯驰科技有限公司",
+        "location": "福建省-厦门市",
+        "invAmount": "未披露",
+        "year": 2022
+      },
+      {
+        "name": "福建田中机械科技股份有限公司",
+        "location": "福建省-泉州市",
+        "invAmount": "2500 万元",
+        "year": 2022
+      },
+      {
+        "name": "厦门天源欧瑞科技有限公司",
+        "location": "福建省-厦门市",
+        "invAmount": "未披露",
+        "year": 2020
+      },
+      {
+        "name": "厦门天源欧瑞科技有限公司",
+        "location": "福建省-厦门市",
+        "invAmount": "未披露",
+        "year": 2020
+      },
+      {
+        "name": "福建田中机械科技股份有限公司",
+        "location": "福建省-泉州市",
+        "invAmount": "1498.31 万元",
+        "year": 2020
+      },
+      {
+        "name": "福建田中机械科技股份有限公司",
+        "location": "福建省-泉州市",
+        "invAmount": "1260 万元",
+        "year": 2020
+      },
+      {
+        "name": "厦门惯驰科技有限公司",
+        "location": "福建省-厦门市",
+        "invAmount": "未披露",
+        "year": 2019
+      }
+    ]
+  },
+  "西藏自治区": {
+    "uavCompanyCount": 473,
+    "topCities": [
+      {
+        "city": "拉萨市",
+        "count": 335
+      },
+      {
+        "city": "日喀则市",
+        "count": 43
+      },
+      {
+        "city": "林芝市",
+        "count": 33
+      },
+      {
+        "city": "昌都市",
+        "count": 27
+      },
+      {
+        "city": "山南市",
+        "count": 17
+      }
+    ],
+    "topEnterprises": []
+  },
+  "贵州省": {
+    "uavCompanyCount": 2346,
+    "topCities": [
+      {
+        "city": "贵阳市",
+        "count": 995
+      },
+      {
+        "city": "遵义市",
+        "count": 272
+      },
+      {
+        "city": "安顺市",
+        "count": 204
+      },
+      {
+        "city": "黔南布依族苗族自治州",
+        "count": 179
+      },
+      {
+        "city": "毕节市",
+        "count": 160
+      }
+    ],
+    "topEnterprises": [
+      {
+        "name": "贵州省山地智能农机产业发展有限公司",
+        "location": "贵州省-贵阳市-云岩区",
+        "invAmount": "未披露",
+        "year": 2025
+      },
+      {
+        "name": "贵州航新科技发展产业有限公司",
+        "location": "贵州省-安顺市-西秀区",
+        "invAmount": "未披露",
+        "year": 2024
+      },
+      {
+        "name": "贵州航谷动力科技有限公司",
+        "location": "贵州省-贵阳市",
+        "invAmount": "未披露 未披露",
+        "year": 2023
+      },
+      {
+        "name": "贵州航谷动力科技有限公司",
+        "location": "贵州省-贵阳市",
+        "invAmount": "未披露",
+        "year": 2022
+      },
+      {
+        "name": "贵州省交通科学研究院股份有限公司",
+        "location": "贵州省-贵阳市",
+        "invAmount": "5520 万元",
+        "year": 2015
+      }
+    ]
+  },
+  "辽宁省": {
+    "uavCompanyCount": 3733,
+    "topCities": [
+      {
+        "city": "沈阳市",
+        "count": 1987
+      },
+      {
+        "city": "大连市",
+        "count": 637
+      },
+      {
+        "city": "朝阳市",
+        "count": 142
+      },
+      {
+        "city": "盘锦市",
+        "count": 120
+      },
+      {
+        "city": "锦州市",
+        "count": 109
+      }
+    ],
+    "topEnterprises": [
+      {
+        "name": "沈阳梅特科航空科技有限公司",
+        "location": "辽宁省-沈阳市-浑南区",
+        "invAmount": "未披露",
+        "year": 2024
+      },
+      {
+        "name": "法库中军翼无人机科技有限公司",
+        "location": "辽宁省-沈阳市-法库县",
+        "invAmount": "未披露",
+        "year": 2024
+      },
+      {
+        "name": "大连忠海科技有限公司",
+        "location": "辽宁省-大连市-甘井子区",
+        "invAmount": "未披露",
+        "year": 2023
+      },
+      {
+        "name": "奥瑞思智能科技（阜新）有限公司",
+        "location": "辽宁省-阜新市-海州区",
+        "invAmount": "未披露 未披露",
+        "year": 2023
+      },
+      {
+        "name": "沈阳梅特科航空科技有限公司",
+        "location": "辽宁省-沈阳市-浑南区",
+        "invAmount": "未披露",
+        "year": 2023
+      },
+      {
+        "name": "辽宁美托科技股份有限公司",
+        "location": "辽宁省-抚顺市-望花区",
+        "invAmount": "未披露",
+        "year": 2023
+      },
+      {
+        "name": "沈阳蜂巢轨道交通配套设备股份有限公司",
+        "location": "辽宁省-沈阳市",
+        "invAmount": "未披露",
+        "year": 2022
+      },
+      {
+        "name": "沈阳卓芯数据科技有限公司",
+        "location": "辽宁省-沈阳市",
+        "invAmount": "3000 万元",
+        "year": 2021
+      },
+      {
+        "name": "沈阳卓翼航空科技有限公司",
+        "location": "辽宁省-沈阳市",
+        "invAmount": "未披露",
+        "year": 2019
+      },
+      {
+        "name": "沈阳卓翼航空科技有限公司",
+        "location": "辽宁省-沈阳市",
+        "invAmount": "未披露",
+        "year": 2019
+      }
+    ]
+  },
+  "重庆市": {
+    "uavCompanyCount": 2950,
+    "topCities": [
+      {
+        "city": "渝北区",
+        "count": 698
+      },
+      {
+        "city": "九龙坡区",
+        "count": 324
+      },
+      {
+        "city": "江北区",
+        "count": 207
+      },
+      {
+        "city": "沙坪坝区",
+        "count": 207
+      },
+      {
+        "city": "南岸区",
+        "count": 177
+      }
+    ],
+    "topEnterprises": [
+      {
+        "name": "星控数智科技（重庆）有限公司",
+        "location": "重庆市-渝北区",
+        "invAmount": "未披露",
+        "year": 2025
+      },
+      {
+        "name": "重庆亟创羿转子科技有限公司",
+        "location": "重庆市-渝北区",
+        "invAmount": "未披露",
+        "year": 2025
+      },
+      {
+        "name": "重庆无足鸟机器人有限公司",
+        "location": "重庆市",
+        "invAmount": "未披露",
+        "year": 2025
+      },
+      {
+        "name": "重庆绿航九天飞动科技有限公司",
+        "location": "重庆市-渝北区",
+        "invAmount": "未披露",
+        "year": 2025
+      },
+      {
+        "name": "重庆两航金属材料有限公司",
+        "location": "重庆市-渝北区",
+        "invAmount": "15000 万元",
+        "year": 2024
+      },
+      {
+        "name": "重庆立飞通用航空有限责任公司",
+        "location": "重庆市-渝北区",
+        "invAmount": "数十万 数十万 元 元",
+        "year": 2024
+      },
+      {
+        "name": "重庆宗申航空发动机制造股份有限公司",
+        "location": "重庆市-巴南区",
+        "invAmount": "10000.00 3800.00 2000.00 2000.00 2000.00 1000.00 500.00 500.00 2000.00 万元 万元 万元 万元 万元 万元 万元 万元 万元",
+        "year": 2023
+      },
+      {
+        "name": "重庆宗申航空发动机制造股份有限公司",
+        "location": "重庆市-巴南区",
+        "invAmount": "10000.00 4880.00 1750.00 1750.00 1000.00 500.00 120.00 万元 万元 万元 万元 万元 万元 万元",
+        "year": 2023
+      },
+      {
+        "name": "重庆无足鸟机器人有限公司",
+        "location": "重庆市-未披露",
+        "invAmount": "未披露",
+        "year": 2023
+      },
+      {
+        "name": "重庆丰鸟无人机科技有限公司",
+        "location": "重庆市-渝北区",
+        "invAmount": "未披露",
+        "year": 2021
+      }
+    ]
+  },
+  "陕西省": {
+    "uavCompanyCount": 7973,
+    "topCities": [
+      {
+        "city": "西安市",
+        "count": 6488
+      },
+      {
+        "city": "榆林市",
+        "count": 316
+      },
+      {
+        "city": "咸阳市",
+        "count": 266
+      },
+      {
+        "city": "汉中市",
+        "count": 242
+      },
+      {
+        "city": "渭南市",
+        "count": 227
+      }
+    ],
+    "topEnterprises": [
+      {
+        "name": "岩特航空旅游发展（陕西）集团有限公司",
+        "location": "陕西省-西安市-雁塔区",
+        "invAmount": "未披露",
+        "year": 2025
+      },
+      {
+        "name": "西安因诺航空科技有限公司",
+        "location": "陕西省-西安市-雁塔区",
+        "invAmount": "未披露",
+        "year": 2025
+      },
+      {
+        "name": "西安因诺航空科技有限公司",
+        "location": "陕西省-西安市-雁塔区",
+        "invAmount": "数千万 元",
+        "year": 2025
+      },
+      {
+        "name": "西安三重航空科技有限公司",
+        "location": "陕西省-西安市-阎良区",
+        "invAmount": "未披露",
+        "year": 2024
+      },
+      {
+        "name": "西安天成益邦电子科技有限公司",
+        "location": "陕西省-西安市-鄠邑区",
+        "invAmount": "未披露 未披露 未披露",
+        "year": 2024
+      },
+      {
+        "name": "西安奥华电子仪器股份有限公司",
+        "location": "陕西省-西安市-长安区",
+        "invAmount": "3047.37 万元",
+        "year": 2024
+      },
+      {
+        "name": "西安巨擎科技有限公司",
+        "location": "陕西省-西安市",
+        "invAmount": "未披露",
+        "year": 2024
+      },
+      {
+        "name": "西安巨擎科技有限公司",
+        "location": "陕西省-西安市",
+        "invAmount": "未披露 未披露",
+        "year": 2024
+      },
+      {
+        "name": "西安智同航空科技有限公司",
+        "location": "陕西省-西安市",
+        "invAmount": "未披露",
+        "year": 2024
+      },
+      {
+        "name": "西安智同航空科技有限公司",
+        "location": "陕西省-西安市",
+        "invAmount": "未披露 未披露",
+        "year": 2024
+      }
+    ]
+  },
+  "青海省": {
+    "uavCompanyCount": 721,
+    "topCities": [
+      {
+        "city": "西宁市",
+        "count": 570
+      },
+      {
+        "city": "海东市",
+        "count": 51
+      },
+      {
+        "city": "海西蒙古族藏族自治州",
+        "count": 46
+      },
+      {
+        "city": "海南藏族自治州",
+        "count": 26
+      },
+      {
+        "city": "海北藏族自治州",
+        "count": 15
+      }
+    ],
+    "topEnterprises": [
+      {
+        "name": "中国水利水电第四工程局有限公司",
+        "location": "青海省-西宁市",
+        "invAmount": "未披露",
+        "year": 2019
+      },
+      {
+        "name": "中国水利水电第四工程局有限公司",
+        "location": "青海省-西宁市",
+        "invAmount": "未披露",
+        "year": 2018
+      }
+    ]
+  },
+  "黑龙江省": {
+    "uavCompanyCount": 4163,
+    "topCities": [
+      {
+        "city": "哈尔滨市",
+        "count": 2210
+      },
+      {
+        "city": "佳木斯市",
+        "count": 403
+      },
+      {
+        "city": "齐齐哈尔市",
+        "count": 349
+      },
+      {
+        "city": "大庆市",
+        "count": 265
+      },
+      {
+        "city": "绥化市",
+        "count": 205
+      }
+    ],
+    "topEnterprises": [
+      {
+        "name": "哈尔滨莱特兄弟科技开发有限公司",
+        "location": "黑龙江省-哈尔滨市-平房区",
+        "invAmount": "未披露 未披露 未披露 未披露",
+        "year": 2024
+      },
+      {
+        "name": "黑龙江惠达科技股份有限公司",
+        "location": "黑龙江省-哈尔滨市-松北区",
+        "invAmount": "未披露",
+        "year": 2024
+      },
+      {
+        "name": "哈尔滨安宇迪航空工业有限公司",
+        "location": "黑龙江省-哈尔滨市",
+        "invAmount": "未披露",
+        "year": 2022
+      },
+      {
+        "name": "哈尔滨安宇迪航空工业有限公司",
+        "location": "黑龙江省-哈尔滨市",
+        "invAmount": "未披露",
+        "year": 2022
+      },
+      {
+        "name": "哈尔滨安宇迪航空工业有限公司",
+        "location": "黑龙江省-哈尔滨市",
+        "invAmount": "未披露",
+        "year": 2022
+      },
+      {
+        "name": "哈尔滨安宇迪航空工业有限公司",
+        "location": "黑龙江省-哈尔滨市",
+        "invAmount": "未披露",
+        "year": 2022
+      },
+      {
+        "name": "哈尔滨安宇迪航空工业有限公司",
+        "location": "黑龙江省-哈尔滨市",
+        "invAmount": "未披露",
+        "year": 2022
+      },
+      {
+        "name": "哈尔滨安宇迪航空工业有限公司",
+        "location": "黑龙江省-哈尔滨市",
+        "invAmount": "未披露",
+        "year": 2022
+      },
+      {
+        "name": "哈尔滨安宇迪航空工业有限公司",
+        "location": "黑龙江省-哈尔滨市",
+        "invAmount": "未披露",
+        "year": 2022
+      },
+      {
+        "name": "哈尔滨安宇迪航空工业有限公司",
+        "location": "黑龙江省-哈尔滨市",
+        "invAmount": "未披露",
+        "year": 2022
+      }
+    ]
+  }
+}

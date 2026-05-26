@@ -1,0 +1,241 @@
+{
+  "ok": true,
+  "data": {
+    "province": "上海市",
+    "provinceShort": "沪",
+    "economicTier": "沿海",
+    "characterTags": [
+      "国际经济中心",
+      "集成电路和民航制造",
+      "低空应用场景密集"
+    ],
+    "pillarIndustries": [
+      "集成电路",
+      "生物医药",
+      "人工智能",
+      "高端装备",
+      "国际航运"
+    ],
+    "uavFocusScenes": [
+      "农林植保",
+      "电力巡检",
+      "测绘地理",
+      "应急救援",
+      "文旅航拍",
+      "试飞测试",
+      "低空制造配套"
+    ],
+    "leadingCities": [
+      "上海市"
+    ],
+    "topEnterpriseHints": [
+      "峰飞航空",
+      "沃兰特航空",
+      "时的科技"
+    ],
+    "policyContext": "未检索到可稳定引用的省级低空经济专项政策文本；本条主要依据产业基础和公开统计/区划资料做应用方向判断。",
+    "sources": [
+      "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+      "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+      "https://www.shanghai.gov.cn/",
+      "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+      "https://www.nbd.com.cn/articles/2025-08-03/3999226.html"
+    ],
+    "confidence": "high",
+    "extractedAt": "2026-05-18",
+    "updatedAt": "2026-05-18 17:31:43",
+    "economicHighlights": "上海市的产业基础以集成电路、生物医药、人工智能、高端装备为主，区域特征表现为国际经济中心、集成电路和民航制造、低空应用场景密集。从全国统一大市场和区域分工看，该地区既承接国家现代化产业体系建设，也拥有本地特色资源：一方面依托省会和重点城市集聚研发、制造、物流与服务业要素，另一方面在农业、能源、交通、文旅或海洋等场景中具备无人化、数字化改造需求。该画像以民政部县以上行政区划、国家统计公报、地方政府公开资料和低空经济城市研究资料为底座，适合作为后续岗位需求模型的区域产业背景字段。",
+    "uavEnablement": "无人机赋能重点可从产业链和场景两端展开：产业链侧，围绕集成电路、生物医药、人工智能发展研发设计、飞控与通信、整机或部件制造、试验验证、运营服务和数据处理；场景侧，结合国际经济中心、集成电路和民航制造，优先布局农林植保、电力和油气巡检、自然资源测绘、应急救援、交通巡查、低空物流和文旅航拍。对基础较强地区可关注eVTOL、通航装备和低空监管平台；对应用型地区则以行业作业、公共服务和县域低空基础设施为切入点。",
+    "enterpriseMatch": {
+      "uavCompanyCount": 3789,
+      "topCities": [
+        {
+          "city": "浦东新区",
+          "count": 912
+        },
+        {
+          "city": "宝山区",
+          "count": 425
+        },
+        {
+          "city": "奉贤区",
+          "count": 394
+        },
+        {
+          "city": "金山区",
+          "count": 374
+        },
+        {
+          "city": "闵行区",
+          "count": 373
+        }
+      ],
+      "topEnterprises": [
+        {
+          "name": "上海翱坤信息科技有限公司",
+          "location": "上海市-松江区",
+          "invAmount": "数千万 千万（级） 元 元",
+          "year": 2025
+        },
+        {
+          "name": "云路复合材料（上海）有限公司",
+          "location": "上海市-宝山区",
+          "invAmount": "数千万 元",
+          "year": 2025
+        },
+        {
+          "name": "协氢（上海）新能源科技有限公司",
+          "location": "上海市-闵行区",
+          "invAmount": "数千万 元",
+          "year": 2025
+        },
+        {
+          "name": "天羿鲲腾（上海）复合材料有限公司",
+          "location": "上海市-浦东新区",
+          "invAmount": "未披露 未披露",
+          "year": 2025
+        },
+        {
+          "name": "天翎科航空科技（上海）有限公司",
+          "location": "上海市-闵行区",
+          "invAmount": "数千万 千万（级） 元 元",
+          "year": 2025
+        },
+        {
+          "name": "金鹏航空有限责任公司",
+          "location": "上海市-长宁区",
+          "invAmount": "130000 万元",
+          "year": 2025
+        },
+        {
+          "name": "上海圣尧智能科技有限公司",
+          "location": "上海市-闵行区",
+          "invAmount": "未披露",
+          "year": 2024
+        },
+        {
+          "name": "上海奉贤苏宁电器有限公司",
+          "location": "上海市-奉贤区",
+          "invAmount": "未披露",
+          "year": 2024
+        },
+        {
+          "name": "上海尚实航空发动机股份有限公司",
+          "location": "上海市-松江区",
+          "invAmount": "未披露",
+          "year": 2024
+        },
+        {
+          "name": "上海峰飞航空科技有限公司",
+          "location": "上海市-金山区",
+          "invAmount": "数亿 美元",
+          "year": 2024
+        }
+      ]
+    },
+    "topEnterprises": [
+      {
+        "name": "上海翱坤信息科技有限公司",
+        "location": "上海市-松江区",
+        "invAmount": "数千万 千万（级） 元 元",
+        "year": 2025
+      },
+      {
+        "name": "云路复合材料（上海）有限公司",
+        "location": "上海市-宝山区",
+        "invAmount": "数千万 元",
+        "year": 2025
+      },
+      {
+        "name": "协氢（上海）新能源科技有限公司",
+        "location": "上海市-闵行区",
+        "invAmount": "数千万 元",
+        "year": 2025
+      },
+      {
+        "name": "天羿鲲腾（上海）复合材料有限公司",
+        "location": "上海市-浦东新区",
+        "invAmount": "未披露 未披露",
+        "year": 2025
+      },
+      {
+        "name": "天翎科航空科技（上海）有限公司",
+        "location": "上海市-闵行区",
+        "invAmount": "数千万 千万（级） 元 元",
+        "year": 2025
+      },
+      {
+        "name": "金鹏航空有限责任公司",
+        "location": "上海市-长宁区",
+        "invAmount": "130000 万元",
+        "year": 2025
+      },
+      {
+        "name": "上海圣尧智能科技有限公司",
+        "location": "上海市-闵行区",
+        "invAmount": "未披露",
+        "year": 2024
+      },
+      {
+        "name": "上海奉贤苏宁电器有限公司",
+        "location": "上海市-奉贤区",
+        "invAmount": "未披露",
+        "year": 2024
+      },
+      {
+        "name": "上海尚实航空发动机股份有限公司",
+        "location": "上海市-松江区",
+        "invAmount": "未披露",
+        "year": 2024
+      },
+      {
+        "name": "上海峰飞航空科技有限公司",
+        "location": "上海市-金山区",
+        "invAmount": "数亿 美元",
+        "year": 2024
+      }
+    ],
+    "cities": [
+      {
+        "province": "上海市",
+        "city": "上海市",
+        "cityType": "直辖市",
+        "characterTags": [
+          "国际经济中心",
+          "民航制造",
+          "金融和航运"
+        ],
+        "pillarIndustries": [
+          "集成电路",
+          "人工智能",
+          "高端装备",
+          "国际航运"
+        ],
+        "uavEnablement": "上海具备民航制造、集成电路、金融服务和国际航运优势，适合发展eVTOL、低空运营管理、港区巡检、城市空中交通试点和行业无人机服务。",
+        "uavFocusScenes": [
+          "????",
+          "????",
+          "????",
+          "????",
+          "????",
+          "????"
+        ],
+        "specialZones": [
+          "临港新片区",
+          "张江科学城",
+          "金山无人机试验区"
+        ],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+          "https://www.nbd.com.cn/articles/2025-08-03/3999226.html",
+          "https://www.36kr.com/p/2944139848784776",
+          "https://www.shanghai.gov.cn/"
+        ],
+        "confidence": "high",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      }
+    ]
+  }
+}

@@ -1,0 +1,56 @@
+[
+  {
+    "publishDate": "2025年3月12日",
+    "title": "《政府工作报告》",
+    "content": "报告提出培育壮大新兴产业、未来产业，支持低空经济等新增长引擎，并强调增强职业教育适应性、深化产教融合、促进高质量充分就业。相关部署直接扩大无人机应用技术人才需求，为高职院校围绕低空经济产业链培养飞手、运维、巡检、航测和应用开发等技能人才提供政策依据。【 来源:中国政府网@地址:https://www.gov.cn/yaowen/liebiao/202503/content_7013163.htm 】",
+    "urls": [
+      "https://www.gov.cn/yaowen/liebiao/202503/content_7013163.htm"
+    ],
+    "tableTitle": "职业教育政策",
+    "linkChecks": [
+      {
+        "url": "https://www.gov.cn/yaowen/liebiao/202503/content_7013163.htm",
+        "ok": true,
+        "status": 200,
+        "finalUrl": "https://www.gov.cn/yaowen/liebiao/202503/content_7013163.htm",
+        "reason": "SSL verification bypassed after local certificate failure"
+      }
+    ]
+  },
+  {
+    "publishDate": "2025年1月19日",
+    "title": "《教育强国建设规划纲要（2024－2035年）》",
+    "content": "纲要提出建设现代职业教育体系，深化职普融通、产教融合、科教融汇，提升职业教育服务区域发展和产业升级能力，强化高素质技术技能人才培养。无人机应用技术专业可依托产教融合平台，对接低空经济、智能制造、现代农业和公共安全等领域，推进课程、师资、实训基地和校企协同育人建设。【 来源:中国政府网@地址:https://www.gov.cn/zhengce/202501/content_6999913.htm 】",
+    "urls": [
+      "https://www.gov.cn/zhengce/202501/content_6999913.htm"
+    ],
+    "tableTitle": "职业教育政策",
+    "linkChecks": [
+      {
+        "url": "https://www.gov.cn/zhengce/202501/content_6999913.htm",
+        "ok": true,
+        "status": 200,
+        "finalUrl": "https://www.gov.cn/zhengce/202501/content_6999913.htm",
+        "reason": "SSL verification bypassed after local certificate failure"
+      }
+    ]
+  },
+  {
+    "publishDate": "2025年8月26日",
+    "title": "《国务院关于深入实施“人工智能+”行动的意见》",
+    "content": "文件部署人工智能与经济社会各领域深度融合，提出发展智能终端、智能装备和行业应用场景，强化复合型人才培养。无人机应用技术专业可围绕低空智能装备、无人系统巡检、数据采集与智能分析等方向优化课程，服务低空经济对“人工智能+无人机”应用型技术技能人才的需求。【 来源:中国政府网@地址:https://www.gov.cn/zhengce/content/202508/content_7037861.htm 】",
+    "urls": [
+      "https://www.gov.cn/zhengce/content/202508/content_7037861.htm"
+    ],
+    "tableTitle": "职业教育政策",
+    "linkChecks": [
+      {
+        "url": "https://www.gov.cn/zhengce/content/202508/content_7037861.htm",
+        "ok": true,
+        "status": 200,
+        "finalUrl": "https://www.gov.cn/zhengce/content/202508/content_7037861.htm",
+        "reason": "SSL verification bypassed after local certificate failure"
+      }
+    ]
+  }
+]

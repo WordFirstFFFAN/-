@@ -1,0 +1,491 @@
+{
+  "ok": true,
+  "data": {
+    "province": "福建省",
+    "provinceShort": "闽",
+    "economicTier": "沿海",
+    "characterTags": [
+      "海峡门户",
+      "电子信息",
+      "海洋经济"
+    ],
+    "pillarIndustries": [
+      "电子信息",
+      "机械装备",
+      "石化化工",
+      "纺织鞋服",
+      "海洋经济"
+    ],
+    "uavFocusScenes": [
+      "农林植保",
+      "电力巡检",
+      "测绘地理",
+      "应急救援",
+      "文旅航拍",
+      "海岛物流",
+      "海洋巡检",
+      "能源巡检",
+      "试飞测试",
+      "低空制造配套"
+    ],
+    "leadingCities": [
+      "福州市",
+      "厦门市",
+      "泉州市"
+    ],
+    "topEnterpriseHints": [
+      "纵横股份福建应用伙伴"
+    ],
+    "policyContext": "未检索到可稳定引用的省级低空经济专项政策文本；本条主要依据产业基础和公开统计/区划资料做应用方向判断。",
+    "sources": [
+      "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+      "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+      "https://www.fujian.gov.cn/",
+      "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+      "https://www.nbd.com.cn/articles/2025-08-03/3999226.html"
+    ],
+    "confidence": "medium",
+    "extractedAt": "2026-05-18",
+    "updatedAt": "2026-05-18 17:31:43",
+    "economicHighlights": "福建省的产业基础以电子信息、机械装备、石化化工、纺织鞋服为主，区域特征表现为海峡门户、电子信息、海洋经济。从全国统一大市场和区域分工看，该地区既承接国家现代化产业体系建设，也拥有本地特色资源：一方面依托省会和重点城市集聚研发、制造、物流与服务业要素，另一方面在农业、能源、交通、文旅或海洋等场景中具备无人化、数字化改造需求。该画像以民政部县以上行政区划、国家统计公报、地方政府公开资料和低空经济城市研究资料为底座，适合作为后续岗位需求模型的区域产业背景字段。",
+    "uavEnablement": "无人机赋能重点可从产业链和场景两端展开：产业链侧，围绕电子信息、机械装备、石化化工发展研发设计、飞控与通信、整机或部件制造、试验验证、运营服务和数据处理；场景侧，结合海峡门户、电子信息，优先布局农林植保、电力和油气巡检、自然资源测绘、应急救援、交通巡查、低空物流和文旅航拍。对基础较强地区可关注eVTOL、通航装备和低空监管平台；对应用型地区则以行业作业、公共服务和县域低空基础设施为切入点。",
+    "enterpriseMatch": {
+      "uavCompanyCount": 2831,
+      "topCities": [
+        {
+          "city": "福州市",
+          "count": 826
+        },
+        {
+          "city": "厦门市",
+          "count": 804
+        },
+        {
+          "city": "泉州市",
+          "count": 387
+        },
+        {
+          "city": "漳州市",
+          "count": 190
+        },
+        {
+          "city": "宁德市",
+          "count": 162
+        }
+      ],
+      "topEnterprises": [
+        {
+          "name": "厦门艾航科技有限公司",
+          "location": "福建省-厦门市-思明区",
+          "invAmount": "未披露 未披露",
+          "year": 2024
+        },
+        {
+          "name": "厦门健鹏极目智控科技有限公司",
+          "location": "福建省-厦门市-湖里区",
+          "invAmount": "未披露",
+          "year": 2023
+        },
+        {
+          "name": "厦门惯驰科技有限公司",
+          "location": "福建省-厦门市",
+          "invAmount": "未披露",
+          "year": 2022
+        },
+        {
+          "name": "厦门惯驰科技有限公司",
+          "location": "福建省-厦门市",
+          "invAmount": "未披露",
+          "year": 2022
+        },
+        {
+          "name": "福建田中机械科技股份有限公司",
+          "location": "福建省-泉州市",
+          "invAmount": "2500 万元",
+          "year": 2022
+        },
+        {
+          "name": "厦门天源欧瑞科技有限公司",
+          "location": "福建省-厦门市",
+          "invAmount": "未披露",
+          "year": 2020
+        },
+        {
+          "name": "厦门天源欧瑞科技有限公司",
+          "location": "福建省-厦门市",
+          "invAmount": "未披露",
+          "year": 2020
+        },
+        {
+          "name": "福建田中机械科技股份有限公司",
+          "location": "福建省-泉州市",
+          "invAmount": "1498.31 万元",
+          "year": 2020
+        },
+        {
+          "name": "福建田中机械科技股份有限公司",
+          "location": "福建省-泉州市",
+          "invAmount": "1260 万元",
+          "year": 2020
+        },
+        {
+          "name": "厦门惯驰科技有限公司",
+          "location": "福建省-厦门市",
+          "invAmount": "未披露",
+          "year": 2019
+        }
+      ]
+    },
+    "topEnterprises": [
+      {
+        "name": "厦门艾航科技有限公司",
+        "location": "福建省-厦门市-思明区",
+        "invAmount": "未披露 未披露",
+        "year": 2024
+      },
+      {
+        "name": "厦门健鹏极目智控科技有限公司",
+        "location": "福建省-厦门市-湖里区",
+        "invAmount": "未披露",
+        "year": 2023
+      },
+      {
+        "name": "厦门惯驰科技有限公司",
+        "location": "福建省-厦门市",
+        "invAmount": "未披露",
+        "year": 2022
+      },
+      {
+        "name": "厦门惯驰科技有限公司",
+        "location": "福建省-厦门市",
+        "invAmount": "未披露",
+        "year": 2022
+      },
+      {
+        "name": "福建田中机械科技股份有限公司",
+        "location": "福建省-泉州市",
+        "invAmount": "2500 万元",
+        "year": 2022
+      },
+      {
+        "name": "厦门天源欧瑞科技有限公司",
+        "location": "福建省-厦门市",
+        "invAmount": "未披露",
+        "year": 2020
+      },
+      {
+        "name": "厦门天源欧瑞科技有限公司",
+        "location": "福建省-厦门市",
+        "invAmount": "未披露",
+        "year": 2020
+      },
+      {
+        "name": "福建田中机械科技股份有限公司",
+        "location": "福建省-泉州市",
+        "invAmount": "1498.31 万元",
+        "year": 2020
+      },
+      {
+        "name": "福建田中机械科技股份有限公司",
+        "location": "福建省-泉州市",
+        "invAmount": "1260 万元",
+        "year": 2020
+      },
+      {
+        "name": "厦门惯驰科技有限公司",
+        "location": "福建省-厦门市",
+        "invAmount": "未披露",
+        "year": 2019
+      }
+    ],
+    "cities": [
+      {
+        "province": "福建省",
+        "city": "三明市",
+        "cityType": "地级市",
+        "characterTags": [
+          "海峡门户",
+          "电子信息"
+        ],
+        "pillarIndustries": [
+          "电子信息",
+          "机械装备",
+          "石化化工"
+        ],
+        "uavEnablement": "三明市位于福建省，本条采用省级产业结构和城市区划信息做简化画像。结合当地电子信息、机械装备、石化化工等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.fujian.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "福建省",
+        "city": "南平市",
+        "cityType": "地级市",
+        "characterTags": [
+          "海峡门户",
+          "电子信息"
+        ],
+        "pillarIndustries": [
+          "电子信息",
+          "机械装备",
+          "石化化工"
+        ],
+        "uavEnablement": "南平市位于福建省，本条采用省级产业结构和城市区划信息做简化画像。结合当地电子信息、机械装备、石化化工等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.fujian.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "福建省",
+        "city": "厦门市",
+        "cityType": "副省级市",
+        "characterTags": [
+          "海峡门户",
+          "电子信息"
+        ],
+        "pillarIndustries": [
+          "电子信息",
+          "机械装备",
+          "石化化工"
+        ],
+        "uavEnablement": "厦门市位于福建省，本条采用省级产业结构和城市区划信息做简化画像。结合当地电子信息、机械装备、石化化工等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.fujian.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "福建省",
+        "city": "宁德市",
+        "cityType": "地级市",
+        "characterTags": [
+          "海峡门户",
+          "电子信息"
+        ],
+        "pillarIndustries": [
+          "电子信息",
+          "机械装备",
+          "石化化工"
+        ],
+        "uavEnablement": "宁德市位于福建省，本条采用省级产业结构和城市区划信息做简化画像。结合当地电子信息、机械装备、石化化工等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.fujian.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "福建省",
+        "city": "泉州市",
+        "cityType": "地级市",
+        "characterTags": [
+          "海峡门户",
+          "电子信息"
+        ],
+        "pillarIndustries": [
+          "电子信息",
+          "机械装备",
+          "石化化工"
+        ],
+        "uavEnablement": "泉州市位于福建省，本条采用省级产业结构和城市区划信息做简化画像。结合当地电子信息、机械装备、石化化工等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.fujian.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "福建省",
+        "city": "漳州市",
+        "cityType": "地级市",
+        "characterTags": [
+          "海峡门户",
+          "电子信息"
+        ],
+        "pillarIndustries": [
+          "电子信息",
+          "机械装备",
+          "石化化工"
+        ],
+        "uavEnablement": "漳州市位于福建省，本条采用省级产业结构和城市区划信息做简化画像。结合当地电子信息、机械装备、石化化工等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.fujian.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "福建省",
+        "city": "福州市",
+        "cityType": "地级市",
+        "characterTags": [
+          "省会城市",
+          "海洋经济",
+          "数字应用"
+        ],
+        "pillarIndustries": [
+          "电子信息",
+          "软件服务",
+          "海洋经济",
+          "机械制造"
+        ],
+        "uavEnablement": "福州面向海峡和海洋经济场景，适合发展海岸线巡检、港口安防、城市治理、应急救援、文旅航拍和数字平台化低空服务。",
+        "uavFocusScenes": [
+          "城市治理",
+          "应急救援",
+          "电力巡检",
+          "低空物流",
+          "测绘地理",
+          "海岸/港口巡检"
+        ],
+        "specialZones": [
+          "福州新区",
+          "福州高新区"
+        ],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+          "https://www.nbd.com.cn/articles/2025-08-03/3999226.html",
+          "https://www.36kr.com/p/2944139848784776",
+          "https://www.fujian.gov.cn/"
+        ],
+        "confidence": "medium",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "福建省",
+        "city": "莆田市",
+        "cityType": "地级市",
+        "characterTags": [
+          "海峡门户",
+          "电子信息"
+        ],
+        "pillarIndustries": [
+          "电子信息",
+          "机械装备",
+          "石化化工"
+        ],
+        "uavEnablement": "莆田市位于福建省，本条采用省级产业结构和城市区划信息做简化画像。结合当地电子信息、机械装备、石化化工等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.fujian.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "福建省",
+        "city": "龙岩市",
+        "cityType": "地级市",
+        "characterTags": [
+          "海峡门户",
+          "电子信息"
+        ],
+        "pillarIndustries": [
+          "电子信息",
+          "机械装备",
+          "石化化工"
+        ],
+        "uavEnablement": "龙岩市位于福建省，本条采用省级产业结构和城市区划信息做简化画像。结合当地电子信息、机械装备、石化化工等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.fujian.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      }
+    ]
+  }
+}

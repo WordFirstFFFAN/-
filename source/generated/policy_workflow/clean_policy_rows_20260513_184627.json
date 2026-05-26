@@ -1,0 +1,74 @@
+[
+  {
+    "publishDate": "2016年5月17日",
+    "title": "《国务院办公厅关于促进通用航空业发展的指导意见》",
+    "content": "意见提出培育通用航空市场、加快通用机场建设、扩大低空空域开放、提升通用航空制造水平、完善运营服务体系和安全监管体系，支持通用航空在工农林生产、应急救援、医疗救护、短途运输、航空消费等领域应用，推动形成通用航空产业体系，对低空经济、通航装备制造、运营服务和相关人才培养具有直接支撑作用。【 来源:中国政府网@地址:https://www.gov.cn/zhengce/content/2016-05/17/content_5074120.htm 】",
+    "urls": [
+      "https://www.gov.cn/zhengce/content/2016-05/17/content_5074120.htm"
+    ],
+    "tableTitle": "产业政策",
+    "linkChecks": [
+      {
+        "url": "https://www.gov.cn/zhengce/content/2016-05/17/content_5074120.htm",
+        "ok": true,
+        "status": 200,
+        "finalUrl": "https://www.gov.cn/zhengce/content/2016-05/17/content_5074120.htm",
+        "reason": "SSL verification bypassed after local certificate failure"
+      }
+    ]
+  },
+  {
+    "publishDate": "2017年12月19日",
+    "title": "《国务院办公厅关于深化产教融合的若干意见》",
+    "content": "文件提出把产教融合作为促进经济社会协调发展的重要举措，要求同步规划产教融合与经济社会发展，推动学科专业建设与产业转型升级相适应，健全需求导向的人才培养结构调整机制，支持职业学校和企业共建生产性实习实训基地、技术研发中心和协同创新平台。相关要求可用于无人机应用技术专业对接航空装备、智能制造、低空经济等产业需求，开展校企协同育人、实训基地建设、双师队伍建设和应用型技能人才培养。【 来源:中国政府网@地址:https://www.gov.cn/zhengce/content/2017-12/19/content_5248564.htm 】",
+    "urls": [
+      "https://www.gov.cn/zhengce/content/2017-12/19/content_5248564.htm"
+    ],
+    "tableTitle": "职业教育政策",
+    "linkChecks": [
+      {
+        "url": "https://www.gov.cn/zhengce/content/2017-12/19/content_5248564.htm",
+        "ok": true,
+        "status": 200,
+        "finalUrl": "https://www.gov.cn/zhengce/content/2017-12/19/content_5248564.htm",
+        "reason": "SSL verification bypassed after local certificate failure"
+      }
+    ]
+  },
+  {
+    "publishDate": "2021年10月12日",
+    "title": "《中共中央办公厅 国务院办公厅印发〈关于推动现代职业教育高质量发展的意见〉》",
+    "content": "文件围绕建设现代职业教育体系，提出增强职业教育适应性，优化职业教育类型定位，推动专业升级和数字化改造，优先发展先进制造、新能源、新材料、现代信息技术、人工智能等产业需要的新兴专业，深化校企合作和产教融合，建设高水平专业群和实训基地，培养更多高素质技术技能人才、能工巧匠、大国工匠。相关部署可支撑无人机应用技术专业在专业群建设、课程体系更新、实训条件提升、岗课赛证融通和技能人才培养方面落地实施。【 来源:中国政府网@地址:https://www.gov.cn/zhengce/2021-10/12/content_5642120.htm 】",
+    "urls": [
+      "https://www.gov.cn/zhengce/2021-10/12/content_5642120.htm"
+    ],
+    "tableTitle": "职业教育政策",
+    "linkChecks": [
+      {
+        "url": "https://www.gov.cn/zhengce/2021-10/12/content_5642120.htm",
+        "ok": true,
+        "status": 200,
+        "finalUrl": "https://www.gov.cn/zhengce/2021-10/12/content_5642120.htm",
+        "reason": "SSL verification bypassed after local certificate failure"
+      }
+    ]
+  },
+  {
+    "publishDate": "2021年3月19日",
+    "title": "《教育部关于印发〈职业教育专业目录（2021年）〉的通知》",
+    "content": "文件发布新版职业教育专业目录，统筹中等职业教育、高等职业专科和高等职业本科专业设置，明确专业大类、专业类和专业名称，为职业院校专业建设、人才培养方案制订、专业动态调整和服务产业需求提供国家依据。其中高等职业专科层次航空装备类设置无人机应用技术专业，可直接作为承接无人机应用技术专业培养和课程体系建设的依据。【 来源:教育部@地址:https://www.moe.gov.cn/srcsite/A07/moe_953/202103/t20210319_521135.html 】",
+    "urls": [
+      "https://www.moe.gov.cn/srcsite/A07/moe_953/202103/t20210319_521135.html"
+    ],
+    "tableTitle": "职业教育政策",
+    "linkChecks": [
+      {
+        "url": "https://www.moe.gov.cn/srcsite/A07/moe_953/202103/t20210319_521135.html",
+        "ok": true,
+        "status": 200,
+        "finalUrl": "http://www.moe.gov.cn/srcsite/A07/moe_953/202103/t20210319_521135.html",
+        "reason": "SSL verification bypassed after local certificate failure"
+      }
+    ]
+  }
+]

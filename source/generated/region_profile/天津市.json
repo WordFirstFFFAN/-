@@ -1,0 +1,242 @@
+{
+  "ok": true,
+  "data": {
+    "province": "天津市",
+    "provinceShort": "津",
+    "economicTier": "沿海",
+    "characterTags": [
+      "北方制造业基地",
+      "港口枢纽",
+      "航空航天配套"
+    ],
+    "pillarIndustries": [
+      "航空航天",
+      "装备制造",
+      "石化新材料",
+      "汽车",
+      "港口物流"
+    ],
+    "uavFocusScenes": [
+      "农林植保",
+      "电力巡检",
+      "测绘地理",
+      "应急救援",
+      "文旅航拍",
+      "海岛物流",
+      "海洋巡检",
+      "试飞测试",
+      "低空制造配套"
+    ],
+    "leadingCities": [
+      "天津市"
+    ],
+    "topEnterpriseHints": [
+      "一飞智控",
+      "航天神舟飞行器"
+    ],
+    "policyContext": "未检索到可稳定引用的省级低空经济专项政策文本；本条主要依据产业基础和公开统计/区划资料做应用方向判断。",
+    "sources": [
+      "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+      "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+      "https://www.tj.gov.cn/",
+      "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+      "https://www.nbd.com.cn/articles/2025-08-03/3999226.html"
+    ],
+    "confidence": "high",
+    "extractedAt": "2026-05-18",
+    "updatedAt": "2026-05-18 17:31:43",
+    "economicHighlights": "天津市的产业基础以航空航天、装备制造、石化新材料、汽车为主，区域特征表现为北方制造业基地、港口枢纽、航空航天配套。从全国统一大市场和区域分工看，该地区既承接国家现代化产业体系建设，也拥有本地特色资源：一方面依托省会和重点城市集聚研发、制造、物流与服务业要素，另一方面在农业、能源、交通、文旅或海洋等场景中具备无人化、数字化改造需求。该画像以民政部县以上行政区划、国家统计公报、地方政府公开资料和低空经济城市研究资料为底座，适合作为后续岗位需求模型的区域产业背景字段。",
+    "uavEnablement": "无人机赋能重点可从产业链和场景两端展开：产业链侧，围绕航空航天、装备制造、石化新材料发展研发设计、飞控与通信、整机或部件制造、试验验证、运营服务和数据处理；场景侧，结合北方制造业基地、港口枢纽，优先布局农林植保、电力和油气巡检、自然资源测绘、应急救援、交通巡查、低空物流和文旅航拍。对基础较强地区可关注eVTOL、通航装备和低空监管平台；对应用型地区则以行业作业、公共服务和县域低空基础设施为切入点。",
+    "enterpriseMatch": {
+      "uavCompanyCount": 2298,
+      "topCities": [
+        {
+          "city": "滨海新区",
+          "count": 814
+        },
+        {
+          "city": "东丽区",
+          "count": 273
+        },
+        {
+          "city": "武清区",
+          "count": 217
+        },
+        {
+          "city": "宝坻区",
+          "count": 166
+        },
+        {
+          "city": "津南区",
+          "count": 114
+        }
+      ],
+      "topEnterprises": [
+        {
+          "name": "天津航大雄英航空工程有限公司",
+          "location": "天津市-东丽区",
+          "invAmount": "未披露",
+          "year": 2025
+        },
+        {
+          "name": "天津航大雄英航空工程有限公司",
+          "location": "天津市-东丽区",
+          "invAmount": "未披露",
+          "year": 2025
+        },
+        {
+          "name": "天津航大雄英航空工程有限公司",
+          "location": "天津市-东丽区",
+          "invAmount": "未披露 未披露 未披露 未披露",
+          "year": 2024
+        },
+        {
+          "name": "成立航空股份有限公司",
+          "location": "天津市-东丽区",
+          "invAmount": "近亿 元",
+          "year": 2024
+        },
+        {
+          "name": "灵翼飞航（天津）科技有限公司",
+          "location": "天津市-滨海新区",
+          "invAmount": "未披露",
+          "year": 2024
+        },
+        {
+          "name": "蓝鹰（天津）无人机科技有限公司",
+          "location": "天津市-南开区",
+          "invAmount": "未披露",
+          "year": 2024
+        },
+        {
+          "name": "天津华翼蓝天科技股份有限公司",
+          "location": "天津市-西青区",
+          "invAmount": "2200 万元",
+          "year": 2023
+        },
+        {
+          "name": "成立航空股份有限公司",
+          "location": "天津市-东丽区",
+          "invAmount": "数千万 数千万 数千万 数千万 数千万 数千万 数千万 数千万 数千万 元 元 元 元 元 元 元 元 元",
+          "year": 2023
+        },
+        {
+          "name": "象限（天津）科技有限公司",
+          "location": "天津市-武清区",
+          "invAmount": "未披露",
+          "year": 2022
+        },
+        {
+          "name": "天津市天房科技发展股份有限公司",
+          "location": "天津市-南开区",
+          "invAmount": "未披露",
+          "year": 2021
+        }
+      ]
+    },
+    "topEnterprises": [
+      {
+        "name": "天津航大雄英航空工程有限公司",
+        "location": "天津市-东丽区",
+        "invAmount": "未披露",
+        "year": 2025
+      },
+      {
+        "name": "天津航大雄英航空工程有限公司",
+        "location": "天津市-东丽区",
+        "invAmount": "未披露",
+        "year": 2025
+      },
+      {
+        "name": "天津航大雄英航空工程有限公司",
+        "location": "天津市-东丽区",
+        "invAmount": "未披露 未披露 未披露 未披露",
+        "year": 2024
+      },
+      {
+        "name": "成立航空股份有限公司",
+        "location": "天津市-东丽区",
+        "invAmount": "近亿 元",
+        "year": 2024
+      },
+      {
+        "name": "灵翼飞航（天津）科技有限公司",
+        "location": "天津市-滨海新区",
+        "invAmount": "未披露",
+        "year": 2024
+      },
+      {
+        "name": "蓝鹰（天津）无人机科技有限公司",
+        "location": "天津市-南开区",
+        "invAmount": "未披露",
+        "year": 2024
+      },
+      {
+        "name": "天津华翼蓝天科技股份有限公司",
+        "location": "天津市-西青区",
+        "invAmount": "2200 万元",
+        "year": 2023
+      },
+      {
+        "name": "成立航空股份有限公司",
+        "location": "天津市-东丽区",
+        "invAmount": "数千万 数千万 数千万 数千万 数千万 数千万 数千万 数千万 数千万 元 元 元 元 元 元 元 元 元",
+        "year": 2023
+      },
+      {
+        "name": "象限（天津）科技有限公司",
+        "location": "天津市-武清区",
+        "invAmount": "未披露",
+        "year": 2022
+      },
+      {
+        "name": "天津市天房科技发展股份有限公司",
+        "location": "天津市-南开区",
+        "invAmount": "未披露",
+        "year": 2021
+      }
+    ],
+    "cities": [
+      {
+        "province": "天津市",
+        "city": "天津市",
+        "cityType": "直辖市",
+        "characterTags": [
+          "港口城市",
+          "航空航天配套",
+          "先进制造"
+        ],
+        "pillarIndustries": [
+          "航空航天",
+          "装备制造",
+          "石化新材料",
+          "港口物流"
+        ],
+        "uavEnablement": "天津依托滨海新区、港口物流和航空航天配套制造，可发展无人机巡检、港区安防、海河流域治理、应急救援、低空物流和通航装备配套。",
+        "uavFocusScenes": [
+          "????",
+          "????",
+          "????",
+          "????",
+          "????",
+          "????"
+        ],
+        "specialZones": [
+          "滨海新区",
+          "空港经济区",
+          "天津港保税区"
+        ],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+          "https://www.nbd.com.cn/articles/2025-08-03/3999226.html",
+          "https://www.36kr.com/p/2944139848784776",
+          "https://www.tj.gov.cn/"
+        ],
+        "confidence": "high",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      }
+    ]
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "name": "talent-demand-report-package",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "npm --prefix source run dev:all",
+    "start": "npm --prefix source run dev:all",
+    "dev:frontend": "npm --prefix source run dev:frontend",
+    "dev:backend": "npm --prefix source run dev:backend",
+    "build": "npm --prefix source run build",
+    "preview": "npm --prefix source run preview"
+  }
+}

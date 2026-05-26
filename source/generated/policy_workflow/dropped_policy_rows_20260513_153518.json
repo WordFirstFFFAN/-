@@ -1,0 +1,139 @@
+[
+  {
+    "row": {
+      "publishDate": "2025年7月23日",
+      "title": "**《人力资源社会保障部发布17个新职业》**",
+      "content": "17个新职业中首次发布“无人机群飞行规划员”等新职业，标志着无人机系统集群作业、航线规划、空域管理细分岗位在技术标准上获得了官方认可。新职业明确了民用无人驾驶航空器系统、无线电遥控系统、任务载荷系统等复合型技术人员的职业分类，有利于规范岗位技能要求，支撑无人机应用技术专业学生的职业技能评价和培养体系建设，为专业教学标准与真实职业岗位对标提供了国家职业分类的依据参考。【 来源：北京市政府官网@地址:https://www.beijing.gov.cn/ywdt/zybwdt/202507/t20250723_4155561.html 】",
+      "urls": [
+        "https://www.beijing.gov.cn/ywdt/zybwdt/202507/t20250723_4155561.html"
+      ],
+      "tableTitle": "政策表"
+    },
+    "reason": "one or more source links failed",
+    "linkChecks": [
+      {
+        "url": "https://www.beijing.gov.cn/ywdt/zybwdt/202507/t20250723_4155561.html",
+        "ok": false,
+        "status": 200,
+        "finalUrl": "https://www.beijing.gov.cn/ywdt/zybwdt/202507/t20250723_4155561.html",
+        "reason": "dead-page text detected"
+      }
+    ]
+  },
+  {
+    "row": {
+      "publishDate": "2022年11月",
+      "title": "**《教育部办公厅等五部门关于实施职业教育现场工程师专项培养计划的通知》（教职成厅〔2022〕2号）**",
+      "content": "面向先进制造业、战略性新兴产业等重点领域的数字化、智能化职业场景，以中国特色学徒制为主要培养形式，校企联合实施学徒培养。到2025年，累计不少于500所职业院校、1000家企业参加项目实施，累计培养不少于20万名现场工程师，培养一大批具备工匠精神，精操作、懂工艺、会管理、善协作、能创新的现场工程师。无人机应用技术专业人才培养可参照该计划，实施校企联合的现场工程师特色培养，扩大面向无人机装调、调试、维修等领域的高素质技能人才供给。【 来源：云南省财政厅官网@地址:http://www.yn.gov.cn/fb/2022n/2022nxgfxwj/202211/P020221107521812704714.pdf 】",
+      "urls": [
+        "http://www.yn.gov.cn/fb/2022n/2022nxgfxwj/202211/P020221107521812704714.pdf"
+      ],
+      "tableTitle": "政策表"
+    },
+    "reason": "one or more source links failed",
+    "linkChecks": [
+      {
+        "url": "http://www.yn.gov.cn/fb/2022n/2022nxgfxwj/202211/P020221107521812704714.pdf",
+        "ok": false,
+        "status": null,
+        "finalUrl": null,
+        "reason": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl.c:1010)>"
+      }
+    ]
+  },
+  {
+    "row": {
+      "publishDate": "2025年7月",
+      "title": "**《教育部关于实施“双千”计划的通知》**",
+      "content": "围绕人工智能、低空经济等12个急需紧缺领域的60个重点方向，建设“微专业”和职业能力培训课程，全国高校共设置有2025届毕业生修读的“微专业”2654个，修读毕业生7.4万人。计划组织全国高校开设1000个左右微专业或辅修专业、1000门左右职业能力培训课程，2026年1月，教育部又发布100个急需紧缺微专业建设方向，重点覆盖低空经济等领域，进一步适配紧缺人才需求。该计划为无人机应用技术专业学生提供了灵活的“微专业”和短学期制职业能力提升通道，增强了就业与岗位转换的适应能力。【 来源：教育部官网@地址:https://hudong.moe.gov.cn/jyb_xwfb/gzdt_gzdt/moe_1485/202605/t20260509_1436020.html 】",
+      "urls": [
+        "https://hudong.moe.gov.cn/jyb_xwfb/gzdt_gzdt/moe_1485/202605/t20260509_1436020.html"
+      ],
+      "tableTitle": "政策表"
+    },
+    "reason": "one or more source links failed",
+    "linkChecks": [
+      {
+        "url": "https://hudong.moe.gov.cn/jyb_xwfb/gzdt_gzdt/moe_1485/202605/t20260509_1436020.html",
+        "ok": false,
+        "status": null,
+        "finalUrl": null,
+        "reason": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl.c:1010)>"
+      }
+    ]
+  },
+  {
+    "row": {
+      "publishDate": "2025年9月",
+      "title": "**《教育部2025年职业教育专业目录增补清单》**",
+      "content": "一次性新增57个职教专业，低空经济领域新增6个专属专业：高职专科新增低空飞行器装备技术、低空安全与技术、低空智联网技术、低空物流技术与运营；职业本科新增低空飞行器工程技术、低空智联网工程，构建了高职专科与职业本科衔接的低空经济人才培养体系。其中，高职专科4个增补专业与无人机应用技术专业同属装备制造大类或电子与信息大类，为无人机应用技术专业升级改造和专业群建设及课程互通提供了更加明确的对接指引。【 来源：北京市妇联官网@地址:https://study.bjwomen.gov.cn/thought/knowledge/2025/12/17/17586.shtml 】",
+      "urls": [
+        "https://study.bjwomen.gov.cn/thought/knowledge/2025/12/17/17586.shtml"
+      ],
+      "tableTitle": "政策表"
+    },
+    "reason": "one or more source links failed",
+    "linkChecks": [
+      {
+        "url": "https://study.bjwomen.gov.cn/thought/knowledge/2025/12/17/17586.shtml",
+        "ok": false,
+        "status": null,
+        "finalUrl": null,
+        "reason": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)>"
+      }
+    ]
+  },
+  {
+    "row": {
+      "publishDate": "2025年9月",
+      "title": "**《关于做好专业与标准化教育融合试点申报工作的通知》（国市监标创发〔2025〕80号）**",
+      "content": "市场监管总局、教育部联合印发，推进职普融通、产教融合、科教融汇，试点覆盖人工智能、智能制造、低空经济等多个国家重点产业与民生领域，设置公共教育培养模式、专业教育培养模式、多类型学位培养模式三种试点路径。试点期间，本科院校和高职（专科）学校可根据低空经济等国家战略产业方向开设标准化公共选修和专业课，培养兼具专业知识和标准化知识技能的高素质人才，为无人机应用技术专业开设标准化相关课程、培养标准化复合型人才提供了制度设计和前期试点的基础。【 来源：市场监管总局官网@地址:https://www.samr.gov.cn:8007/zw/zfxxgk/fdzdgknr/bzcxs/art/2025/art_637355e8c7634b9a8c6069c71f89dcae.html 】",
+      "urls": [
+        "https://www.samr.gov.cn:8007/zw/zfxxgk/fdzdgknr/bzcxs/art/2025/art_637355e8c7634b9a8c6069c71f89dcae.html"
+      ],
+      "tableTitle": "政策表"
+    },
+    "reason": "one or more source links failed",
+    "linkChecks": [
+      {
+        "url": "https://www.samr.gov.cn:8007/zw/zfxxgk/fdzdgknr/bzcxs/art/2025/art_637355e8c7634b9a8c6069c71f89dcae.html",
+        "ok": false,
+        "status": null,
+        "finalUrl": null,
+        "reason": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl.c:1010)>"
+      }
+    ]
+  },
+  {
+    "row": {
+      "publishDate": "2025年10月23日",
+      "title": "**《教育部推进实施高技能人才集群培养计划》**",
+      "content": "按照“以产定教、以产引教、以产改教、以产促教”理念，面向先进轨道交通装备、新能源汽车、航空航天装备等6个先进制造业重点领域启动实施。面向低空经济战略领域，支持有关高校打破3年一轮学位授权审核的限制，超常规增设低空技术与工程等急需专业，深度深化政、行、企、校合作机制，采用“头部企业+高水平职业学校+行业组织”三组长制推动低空领域专业方向提前调整和课程群优化，有效缩短无人机应用技术等战新专业人才培养的响应周期。【 来源：贵阳市教育局@地址:https://jyj.guiyang.gov.cn/newsite/xwzx/bmdt/202510/t20251023_8765432.html 】",
+      "urls": [
+        "https://jyj.guiyang.gov.cn/newsite/xwzx/bmdt/202510/t20251023_8765432.html"
+      ],
+      "tableTitle": "政策表"
+    },
+    "reason": "one or more source links failed",
+    "linkChecks": [
+      {
+        "url": "https://jyj.guiyang.gov.cn/newsite/xwzx/bmdt/202510/t20251023_8765432.html",
+        "ok": false,
+        "status": null,
+        "finalUrl": null,
+        "reason": "HTTP Error 404: Not Found"
+      }
+    ]
+  },
+  {
+    "row": {
+      "publishDate": "2025年12月",
+      "title": "**《教育部2026年职业教育拟招生专业设置管理工作的通知》（教职成厅函〔2025〕27号）**",
+      "content": "各职业学校依据《职业教育专业目录》和2025年专业目录增补清单开展拟招生专业设置管理工作，重点围绕区域传统产业优化提升、新兴产业和未来产业培育等需要，超常布局增设急需紧缺专业。低空经济相关专业的对照机制进一步完善，低空飞行器装备技术、低空安全与技术等专业在2026年正式进入招生计划，为无人机应用技术专业对照低空经济技术岗位迭代，及时调整课程设置、制定招生计划，提供了紧密对接急缺人才培养的重要依据。",
+      "urls": [],
+      "tableTitle": "政策表"
+    },
+    "reason": "missing source url",
+    "linkChecks": []
+  }
+]

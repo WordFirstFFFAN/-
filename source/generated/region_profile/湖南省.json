@@ -1,0 +1,617 @@
+{
+  "ok": true,
+  "data": {
+    "province": "湖南省",
+    "provinceShort": "湘",
+    "economicTier": "中部内陆",
+    "characterTags": [
+      "工程机械强省",
+      "北斗应用",
+      "丘陵农业场景"
+    ],
+    "pillarIndustries": [
+      "工程机械",
+      "轨道交通",
+      "电子信息",
+      "航空动力",
+      "现代农业"
+    ],
+    "uavFocusScenes": [
+      "农林植保",
+      "电力巡检",
+      "测绘地理",
+      "应急救援",
+      "文旅航拍",
+      "试飞测试",
+      "低空制造配套"
+    ],
+    "leadingCities": [
+      "长沙市",
+      "株洲市",
+      "岳阳市"
+    ],
+    "topEnterpriseHints": [
+      "山河智能"
+    ],
+    "policyContext": "未检索到可稳定引用的省级低空经济专项政策文本；本条主要依据产业基础和公开统计/区划资料做应用方向判断。",
+    "sources": [
+      "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+      "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+      "https://www.hunan.gov.cn/",
+      "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+      "https://www.nbd.com.cn/articles/2025-08-03/3999226.html"
+    ],
+    "confidence": "high",
+    "extractedAt": "2026-05-18",
+    "updatedAt": "2026-05-18 17:31:43",
+    "economicHighlights": "湖南省的产业基础以工程机械、轨道交通、电子信息、航空动力为主，区域特征表现为工程机械强省、北斗应用、丘陵农业场景。从全国统一大市场和区域分工看，该地区既承接国家现代化产业体系建设，也拥有本地特色资源：一方面依托省会和重点城市集聚研发、制造、物流与服务业要素，另一方面在农业、能源、交通、文旅或海洋等场景中具备无人化、数字化改造需求。该画像以民政部县以上行政区划、国家统计公报、地方政府公开资料和低空经济城市研究资料为底座，适合作为后续岗位需求模型的区域产业背景字段。",
+    "uavEnablement": "无人机赋能重点可从产业链和场景两端展开：产业链侧，围绕工程机械、轨道交通、电子信息发展研发设计、飞控与通信、整机或部件制造、试验验证、运营服务和数据处理；场景侧，结合工程机械强省、北斗应用，优先布局农林植保、电力和油气巡检、自然资源测绘、应急救援、交通巡查、低空物流和文旅航拍。对基础较强地区可关注eVTOL、通航装备和低空监管平台；对应用型地区则以行业作业、公共服务和县域低空基础设施为切入点。",
+    "enterpriseMatch": {
+      "uavCompanyCount": 5484,
+      "topCities": [
+        {
+          "city": "长沙市",
+          "count": 3308
+        },
+        {
+          "city": "株洲市",
+          "count": 442
+        },
+        {
+          "city": "岳阳市",
+          "count": 219
+        },
+        {
+          "city": "衡阳市",
+          "count": 205
+        },
+        {
+          "city": "郴州市",
+          "count": 188
+        }
+      ],
+      "topEnterprises": [
+        {
+          "name": "湖南光华防务科技集团有限公司",
+          "location": "湖南省-长沙市-岳麓区",
+          "invAmount": "未披露 未披露",
+          "year": 2025
+        },
+        {
+          "name": "长沙华羽先翔航空科技有限公司",
+          "location": "湖南省-长沙市-岳麓区",
+          "invAmount": "未披露",
+          "year": 2025
+        },
+        {
+          "name": "衡阳凯新特种材料科技有限公司",
+          "location": "湖南省-衡阳市-雁峰区",
+          "invAmount": "未披露",
+          "year": 2024
+        },
+        {
+          "name": "长沙华羽先翔航空科技有限公司",
+          "location": "湖南省-长沙市-岳麓区",
+          "invAmount": "数千万 千万（级） 千万（级） 元 元 元",
+          "year": 2024
+        },
+        {
+          "name": "长沙华羽先翔航空科技有限公司",
+          "location": "湖南省-长沙市-岳麓区",
+          "invAmount": "未披露",
+          "year": 2024
+        },
+        {
+          "name": "长沙华羽先翔航空科技有限公司",
+          "location": "湖南省-长沙市-岳麓区",
+          "invAmount": "未披露",
+          "year": 2024
+        },
+        {
+          "name": "长沙天仪空间科技研究院有限公司",
+          "location": "湖南省-长沙市-岳麓区",
+          "invAmount": "未披露",
+          "year": 2024
+        },
+        {
+          "name": "湖南湘科浩宇科技有限公司",
+          "location": "湖南省-长沙市-雨花区",
+          "invAmount": "未披露",
+          "year": 2023
+        },
+        {
+          "name": "衡阳凯新特种材料科技有限公司",
+          "location": "湖南省-衡阳市-雁峰区",
+          "invAmount": "未披露 未披露 未披露 未披露 未披露",
+          "year": 2023
+        },
+        {
+          "name": "湖南力翔智能科技有限公司",
+          "location": "湖南省-长沙市",
+          "invAmount": "未披露",
+          "year": 2022
+        }
+      ]
+    },
+    "topEnterprises": [
+      {
+        "name": "湖南光华防务科技集团有限公司",
+        "location": "湖南省-长沙市-岳麓区",
+        "invAmount": "未披露 未披露",
+        "year": 2025
+      },
+      {
+        "name": "长沙华羽先翔航空科技有限公司",
+        "location": "湖南省-长沙市-岳麓区",
+        "invAmount": "未披露",
+        "year": 2025
+      },
+      {
+        "name": "衡阳凯新特种材料科技有限公司",
+        "location": "湖南省-衡阳市-雁峰区",
+        "invAmount": "未披露",
+        "year": 2024
+      },
+      {
+        "name": "长沙华羽先翔航空科技有限公司",
+        "location": "湖南省-长沙市-岳麓区",
+        "invAmount": "数千万 千万（级） 千万（级） 元 元 元",
+        "year": 2024
+      },
+      {
+        "name": "长沙华羽先翔航空科技有限公司",
+        "location": "湖南省-长沙市-岳麓区",
+        "invAmount": "未披露",
+        "year": 2024
+      },
+      {
+        "name": "长沙华羽先翔航空科技有限公司",
+        "location": "湖南省-长沙市-岳麓区",
+        "invAmount": "未披露",
+        "year": 2024
+      },
+      {
+        "name": "长沙天仪空间科技研究院有限公司",
+        "location": "湖南省-长沙市-岳麓区",
+        "invAmount": "未披露",
+        "year": 2024
+      },
+      {
+        "name": "湖南湘科浩宇科技有限公司",
+        "location": "湖南省-长沙市-雨花区",
+        "invAmount": "未披露",
+        "year": 2023
+      },
+      {
+        "name": "衡阳凯新特种材料科技有限公司",
+        "location": "湖南省-衡阳市-雁峰区",
+        "invAmount": "未披露 未披露 未披露 未披露 未披露",
+        "year": 2023
+      },
+      {
+        "name": "湖南力翔智能科技有限公司",
+        "location": "湖南省-长沙市",
+        "invAmount": "未披露",
+        "year": 2022
+      }
+    ],
+    "cities": [
+      {
+        "province": "湖南省",
+        "city": "娄底市",
+        "cityType": "地级市",
+        "characterTags": [
+          "工程机械强省",
+          "北斗应用"
+        ],
+        "pillarIndustries": [
+          "工程机械",
+          "轨道交通",
+          "电子信息"
+        ],
+        "uavEnablement": "娄底市位于湖南省，本条采用省级产业结构和城市区划信息做简化画像。结合当地工程机械、轨道交通、电子信息等基础，无人机应用优先面向农林植保、电力巡检、应急救援，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.hunan.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "湖南省",
+        "city": "岳阳市",
+        "cityType": "地级市",
+        "characterTags": [
+          "工程机械强省",
+          "北斗应用"
+        ],
+        "pillarIndustries": [
+          "工程机械",
+          "轨道交通",
+          "电子信息"
+        ],
+        "uavEnablement": "岳阳市位于湖南省，本条采用省级产业结构和城市区划信息做简化画像。结合当地工程机械、轨道交通、电子信息等基础，无人机应用优先面向农林植保、电力巡检、应急救援，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.hunan.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "湖南省",
+        "city": "常德市",
+        "cityType": "地级市",
+        "characterTags": [
+          "工程机械强省",
+          "北斗应用"
+        ],
+        "pillarIndustries": [
+          "工程机械",
+          "轨道交通",
+          "电子信息"
+        ],
+        "uavEnablement": "常德市位于湖南省，本条采用省级产业结构和城市区划信息做简化画像。结合当地工程机械、轨道交通、电子信息等基础，无人机应用优先面向农林植保、电力巡检、应急救援，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.hunan.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "湖南省",
+        "city": "张家界市",
+        "cityType": "地级市",
+        "characterTags": [
+          "工程机械强省",
+          "北斗应用"
+        ],
+        "pillarIndustries": [
+          "工程机械",
+          "轨道交通",
+          "电子信息"
+        ],
+        "uavEnablement": "张家界市位于湖南省，本条采用省级产业结构和城市区划信息做简化画像。结合当地工程机械、轨道交通、电子信息等基础，无人机应用优先面向农林植保、电力巡检、应急救援，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.hunan.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "湖南省",
+        "city": "怀化市",
+        "cityType": "地级市",
+        "characterTags": [
+          "工程机械强省",
+          "北斗应用"
+        ],
+        "pillarIndustries": [
+          "工程机械",
+          "轨道交通",
+          "电子信息"
+        ],
+        "uavEnablement": "怀化市位于湖南省，本条采用省级产业结构和城市区划信息做简化画像。结合当地工程机械、轨道交通、电子信息等基础，无人机应用优先面向农林植保、电力巡检、应急救援，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.hunan.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "湖南省",
+        "city": "株洲市",
+        "cityType": "地级市",
+        "characterTags": [
+          "工程机械强省",
+          "北斗应用"
+        ],
+        "pillarIndustries": [
+          "工程机械",
+          "轨道交通",
+          "电子信息"
+        ],
+        "uavEnablement": "株洲市位于湖南省，本条采用省级产业结构和城市区划信息做简化画像。结合当地工程机械、轨道交通、电子信息等基础，无人机应用优先面向农林植保、电力巡检、应急救援，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.hunan.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "湖南省",
+        "city": "永州市",
+        "cityType": "地级市",
+        "characterTags": [
+          "工程机械强省",
+          "北斗应用"
+        ],
+        "pillarIndustries": [
+          "工程机械",
+          "轨道交通",
+          "电子信息"
+        ],
+        "uavEnablement": "永州市位于湖南省，本条采用省级产业结构和城市区划信息做简化画像。结合当地工程机械、轨道交通、电子信息等基础，无人机应用优先面向农林植保、电力巡检、应急救援，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.hunan.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "湖南省",
+        "city": "湘潭市",
+        "cityType": "地级市",
+        "characterTags": [
+          "工程机械强省",
+          "北斗应用"
+        ],
+        "pillarIndustries": [
+          "工程机械",
+          "轨道交通",
+          "电子信息"
+        ],
+        "uavEnablement": "湘潭市位于湖南省，本条采用省级产业结构和城市区划信息做简化画像。结合当地工程机械、轨道交通、电子信息等基础，无人机应用优先面向农林植保、电力巡检、应急救援，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.hunan.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "湖南省",
+        "city": "湘西土家族苗族自治州",
+        "cityType": "自治州",
+        "characterTags": [
+          "工程机械强省",
+          "北斗应用"
+        ],
+        "pillarIndustries": [
+          "工程机械",
+          "轨道交通",
+          "电子信息"
+        ],
+        "uavEnablement": "湘西土家族苗族自治州位于湖南省，本条采用省级产业结构和城市区划信息做简化画像。结合当地工程机械、轨道交通、电子信息等基础，无人机应用优先面向农林植保、电力巡检、应急救援，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.hunan.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "湖南省",
+        "city": "益阳市",
+        "cityType": "地级市",
+        "characterTags": [
+          "工程机械强省",
+          "北斗应用"
+        ],
+        "pillarIndustries": [
+          "工程机械",
+          "轨道交通",
+          "电子信息"
+        ],
+        "uavEnablement": "益阳市位于湖南省，本条采用省级产业结构和城市区划信息做简化画像。结合当地工程机械、轨道交通、电子信息等基础，无人机应用优先面向农林植保、电力巡检、应急救援，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.hunan.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "湖南省",
+        "city": "衡阳市",
+        "cityType": "地级市",
+        "characterTags": [
+          "工程机械强省",
+          "北斗应用"
+        ],
+        "pillarIndustries": [
+          "工程机械",
+          "轨道交通",
+          "电子信息"
+        ],
+        "uavEnablement": "衡阳市位于湖南省，本条采用省级产业结构和城市区划信息做简化画像。结合当地工程机械、轨道交通、电子信息等基础，无人机应用优先面向农林植保、电力巡检、应急救援，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.hunan.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "湖南省",
+        "city": "邵阳市",
+        "cityType": "地级市",
+        "characterTags": [
+          "工程机械强省",
+          "北斗应用"
+        ],
+        "pillarIndustries": [
+          "工程机械",
+          "轨道交通",
+          "电子信息"
+        ],
+        "uavEnablement": "邵阳市位于湖南省，本条采用省级产业结构和城市区划信息做简化画像。结合当地工程机械、轨道交通、电子信息等基础，无人机应用优先面向农林植保、电力巡检、应急救援，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.hunan.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "湖南省",
+        "city": "郴州市",
+        "cityType": "地级市",
+        "characterTags": [
+          "工程机械强省",
+          "北斗应用"
+        ],
+        "pillarIndustries": [
+          "工程机械",
+          "轨道交通",
+          "电子信息"
+        ],
+        "uavEnablement": "郴州市位于湖南省，本条采用省级产业结构和城市区划信息做简化画像。结合当地工程机械、轨道交通、电子信息等基础，无人机应用优先面向农林植保、电力巡检、应急救援，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.hunan.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "湖南省",
+        "city": "长沙市",
+        "cityType": "地级市",
+        "characterTags": [
+          "工程机械",
+          "北斗应用",
+          "中部低空节点"
+        ],
+        "pillarIndustries": [
+          "工程机械",
+          "电子信息",
+          "新材料",
+          "航空动力"
+        ],
+        "uavEnablement": "长沙工程机械、北斗导航和智能制造基础较强，可支撑无人机载荷、导航定位、巡检作业、应急救援、低空物流和文旅航拍。",
+        "uavFocusScenes": [
+          "城市治理",
+          "应急救援",
+          "电力巡检",
+          "低空物流",
+          "测绘地理",
+          "试飞测试"
+        ],
+        "specialZones": [
+          "长沙高新区",
+          "湘江新区"
+        ],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+          "https://www.nbd.com.cn/articles/2025-08-03/3999226.html",
+          "https://www.36kr.com/p/2944139848784776",
+          "https://www.hunan.gov.cn/"
+        ],
+        "confidence": "high",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      }
+    ]
+  }
+}

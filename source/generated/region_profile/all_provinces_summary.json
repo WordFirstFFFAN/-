@@ -1,0 +1,1871 @@
+{
+  "ok": true,
+  "data": [
+    {
+      "province": "上海市",
+      "provinceShort": "沪",
+      "economicTier": "沿海",
+      "characterTags": [
+        "国际经济中心",
+        "集成电路和民航制造",
+        "低空应用场景密集"
+      ],
+      "pillarIndustries": [
+        "集成电路",
+        "生物医药",
+        "人工智能",
+        "高端装备",
+        "国际航运"
+      ],
+      "uavFocusScenes": [
+        "农林植保",
+        "电力巡检",
+        "测绘地理",
+        "应急救援",
+        "文旅航拍",
+        "试飞测试",
+        "低空制造配套"
+      ],
+      "leadingCities": [
+        "上海市"
+      ],
+      "topEnterpriseHints": [
+        "峰飞航空",
+        "沃兰特航空",
+        "时的科技"
+      ],
+      "policyContext": "未检索到可稳定引用的省级低空经济专项政策文本；本条主要依据产业基础和公开统计/区划资料做应用方向判断。",
+      "sources": [
+        "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+        "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+        "https://www.shanghai.gov.cn/",
+        "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+        "https://www.nbd.com.cn/articles/2025-08-03/3999226.html"
+      ],
+      "confidence": "high",
+      "extractedAt": "2026-05-18",
+      "updatedAt": "2026-05-18 17:31:43",
+      "uavCompanyCount": 3789,
+      "topCities": [
+        {
+          "city": "浦东新区",
+          "count": 912
+        },
+        {
+          "city": "宝山区",
+          "count": 425
+        },
+        {
+          "city": "奉贤区",
+          "count": 394
+        }
+      ]
+    },
+    {
+      "province": "云南省",
+      "provinceShort": "云",
+      "economicTier": "西南",
+      "characterTags": [
+        "面向南亚东南亚辐射中心",
+        "高原特色农业",
+        "生态旅游"
+      ],
+      "pillarIndustries": [
+        "绿色能源",
+        "烟草食品",
+        "有色金属",
+        "生物医药",
+        "高原特色农业"
+      ],
+      "uavFocusScenes": [
+        "农林植保",
+        "电力巡检",
+        "测绘地理",
+        "应急救援",
+        "文旅航拍",
+        "能源巡检"
+      ],
+      "leadingCities": [
+        "昆明市",
+        "曲靖市",
+        "玉溪市"
+      ],
+      "topEnterpriseHints": [],
+      "policyContext": "未检索到可稳定引用的省级低空经济专项政策文本；本条主要依据产业基础和公开统计/区划资料做应用方向判断。",
+      "sources": [
+        "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+        "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+        "https://www.yn.gov.cn/",
+        "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+        "https://www.nbd.com.cn/articles/2025-08-03/3999226.html"
+      ],
+      "confidence": "medium",
+      "extractedAt": "2026-05-18",
+      "updatedAt": "2026-05-18 17:31:43",
+      "uavCompanyCount": 3453,
+      "topCities": [
+        {
+          "city": "昆明市",
+          "count": 1875
+        },
+        {
+          "city": "红河哈尼族彝族自治州",
+          "count": 186
+        },
+        {
+          "city": "文山壮族苗族自治州",
+          "count": 152
+        }
+      ]
+    },
+    {
+      "province": "内蒙古自治区",
+      "provinceShort": "蒙",
+      "economicTier": "西部",
+      "characterTags": [
+        "草原牧区",
+        "能源基地",
+        "边境口岸"
+      ],
+      "pillarIndustries": [
+        "能源化工",
+        "农畜产品加工",
+        "稀土新材料",
+        "装备制造",
+        "文旅"
+      ],
+      "uavFocusScenes": [
+        "农林植保",
+        "电力巡检",
+        "测绘地理",
+        "应急救援",
+        "文旅航拍",
+        "能源巡检",
+        "试飞测试",
+        "低空制造配套"
+      ],
+      "leadingCities": [
+        "呼和浩特市",
+        "包头市",
+        "鄂尔多斯市",
+        "赤峰市"
+      ],
+      "topEnterpriseHints": [],
+      "policyContext": "未检索到可稳定引用的省级低空经济专项政策文本；本条主要依据产业基础和公开统计/区划资料做应用方向判断。",
+      "sources": [
+        "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+        "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+        "https://www.nmg.gov.cn/",
+        "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+        "https://www.nbd.com.cn/articles/2025-08-03/3999226.html"
+      ],
+      "confidence": "medium",
+      "extractedAt": "2026-05-18",
+      "updatedAt": "2026-05-18 17:31:43",
+      "uavCompanyCount": 3558,
+      "topCities": [
+        {
+          "city": "呼和浩特市",
+          "count": 925
+        },
+        {
+          "city": "鄂尔多斯市",
+          "count": 462
+        },
+        {
+          "city": "通辽市",
+          "count": 431
+        }
+      ]
+    },
+    {
+      "province": "北京市",
+      "provinceShort": "京",
+      "economicTier": "沿海",
+      "characterTags": [
+        "全国科技创新中心",
+        "总部经济",
+        "航空航天与智能制造"
+      ],
+      "pillarIndustries": [
+        "新一代信息技术",
+        "航空航天",
+        "医药健康",
+        "智能装备",
+        "现代服务业"
+      ],
+      "uavFocusScenes": [
+        "农林植保",
+        "电力巡检",
+        "测绘地理",
+        "应急救援",
+        "文旅航拍",
+        "试飞测试",
+        "低空制造配套"
+      ],
+      "leadingCities": [
+        "北京市"
+      ],
+      "topEnterpriseHints": [
+        "美团无人机",
+        "航天时代飞鸿",
+        "零重力飞机工业"
+      ],
+      "policyContext": "未检索到可稳定引用的省级低空经济专项政策文本；本条主要依据产业基础和公开统计/区划资料做应用方向判断。",
+      "sources": [
+        "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+        "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+        "https://www.beijing.gov.cn/",
+        "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+        "https://www.nbd.com.cn/articles/2025-08-03/3999226.html"
+      ],
+      "confidence": "high",
+      "extractedAt": "2026-05-18",
+      "updatedAt": "2026-05-18 17:31:43",
+      "uavCompanyCount": 8130,
+      "topCities": [
+        {
+          "city": "海淀区",
+          "count": 1457
+        },
+        {
+          "city": "顺义区",
+          "count": 949
+        },
+        {
+          "city": "大兴区",
+          "count": 793
+        }
+      ]
+    },
+    {
+      "province": "吉林省",
+      "provinceShort": "吉",
+      "economicTier": "东北",
+      "characterTags": [
+        "汽车产业基地",
+        "农业大省",
+        "光电信息"
+      ],
+      "pillarIndustries": [
+        "汽车及零部件",
+        "农产品加工",
+        "光电信息",
+        "医药健康",
+        "装备制造"
+      ],
+      "uavFocusScenes": [
+        "农林植保",
+        "电力巡检",
+        "测绘地理",
+        "应急救援",
+        "文旅航拍",
+        "试飞测试",
+        "低空制造配套"
+      ],
+      "leadingCities": [
+        "长春市",
+        "吉林市"
+      ],
+      "topEnterpriseHints": [],
+      "policyContext": "未检索到可稳定引用的省级低空经济专项政策文本；本条主要依据产业基础和公开统计/区划资料做应用方向判断。",
+      "sources": [
+        "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+        "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+        "https://www.jl.gov.cn/",
+        "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+        "https://www.nbd.com.cn/articles/2025-08-03/3999226.html"
+      ],
+      "confidence": "medium",
+      "extractedAt": "2026-05-18",
+      "updatedAt": "2026-05-18 17:31:43",
+      "uavCompanyCount": 3904,
+      "topCities": [
+        {
+          "city": "长春市",
+          "count": 2748
+        },
+        {
+          "city": "白城市",
+          "count": 342
+        },
+        {
+          "city": "吉林市",
+          "count": 295
+        }
+      ]
+    },
+    {
+      "province": "四川省",
+      "provinceShort": "川",
+      "economicTier": "西南",
+      "characterTags": [
+        "航空航天与电子信息重镇",
+        "西部科创中心",
+        "复杂地形场景"
+      ],
+      "pillarIndustries": [
+        "电子信息",
+        "航空航天",
+        "装备制造",
+        "能源化工",
+        "特色农业"
+      ],
+      "uavFocusScenes": [
+        "农林植保",
+        "电力巡检",
+        "测绘地理",
+        "应急救援",
+        "文旅航拍",
+        "能源巡检",
+        "试飞测试",
+        "低空制造配套"
+      ],
+      "leadingCities": [
+        "成都市",
+        "绵阳市",
+        "自贡市"
+      ],
+      "topEnterpriseHints": [
+        "纵横股份",
+        "沃飞长空",
+        "腾盾科创"
+      ],
+      "policyContext": "四川省政府公开信息显示，省级层面围绕低空经济发展提出培育低空应用市场、提升空域使用效率、建设基础设施和推动通航制造等任务。",
+      "sources": [
+        "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+        "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+        "https://www.sc.gov.cn/",
+        "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+        "https://www.nbd.com.cn/articles/2025-08-03/3999226.html"
+      ],
+      "confidence": "high",
+      "extractedAt": "2026-05-18",
+      "updatedAt": "2026-05-18 17:31:43",
+      "uavCompanyCount": 8405,
+      "topCities": [
+        {
+          "city": "成都市",
+          "count": 5847
+        },
+        {
+          "city": "绵阳市",
+          "count": 457
+        },
+        {
+          "city": "德阳市",
+          "count": 263
+        }
+      ]
+    },
+    {
+      "province": "天津市",
+      "provinceShort": "津",
+      "economicTier": "沿海",
+      "characterTags": [
+        "北方制造业基地",
+        "港口枢纽",
+        "航空航天配套"
+      ],
+      "pillarIndustries": [
+        "航空航天",
+        "装备制造",
+        "石化新材料",
+        "汽车",
+        "港口物流"
+      ],
+      "uavFocusScenes": [
+        "农林植保",
+        "电力巡检",
+        "测绘地理",
+        "应急救援",
+        "文旅航拍",
+        "海岛物流",
+        "海洋巡检",
+        "试飞测试",
+        "低空制造配套"
+      ],
+      "leadingCities": [
+        "天津市"
+      ],
+      "topEnterpriseHints": [
+        "一飞智控",
+        "航天神舟飞行器"
+      ],
+      "policyContext": "未检索到可稳定引用的省级低空经济专项政策文本；本条主要依据产业基础和公开统计/区划资料做应用方向判断。",
+      "sources": [
+        "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+        "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+        "https://www.tj.gov.cn/",
+        "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+        "https://www.nbd.com.cn/articles/2025-08-03/3999226.html"
+      ],
+      "confidence": "high",
+      "extractedAt": "2026-05-18",
+      "updatedAt": "2026-05-18 17:31:43",
+      "uavCompanyCount": 2298,
+      "topCities": [
+        {
+          "city": "滨海新区",
+          "count": 814
+        },
+        {
+          "city": "东丽区",
+          "count": 273
+        },
+        {
+          "city": "武清区",
+          "count": 217
+        }
+      ]
+    },
+    {
+      "province": "宁夏回族自治区",
+      "provinceShort": "宁",
+      "economicTier": "西部",
+      "characterTags": [
+        "黄河流域生态治理",
+        "能源化工",
+        "葡萄酒产业"
+      ],
+      "pillarIndustries": [
+        "能源化工",
+        "新材料",
+        "现代农业",
+        "葡萄酒",
+        "装备制造"
+      ],
+      "uavFocusScenes": [
+        "农林植保",
+        "电力巡检",
+        "测绘地理",
+        "应急救援",
+        "文旅航拍",
+        "能源巡检",
+        "试飞测试",
+        "低空制造配套"
+      ],
+      "leadingCities": [
+        "银川市",
+        "吴忠市",
+        "石嘴山市"
+      ],
+      "topEnterpriseHints": [],
+      "policyContext": "未检索到可稳定引用的省级低空经济专项政策文本；本条主要依据产业基础和公开统计/区划资料做应用方向判断。",
+      "sources": [
+        "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+        "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+        "https://www.nx.gov.cn/",
+        "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+        "https://www.nbd.com.cn/articles/2025-08-03/3999226.html"
+      ],
+      "confidence": "medium",
+      "extractedAt": "2026-05-18",
+      "updatedAt": "2026-05-18 17:31:43",
+      "uavCompanyCount": 1144,
+      "topCities": [
+        {
+          "city": "银川市",
+          "count": 591
+        },
+        {
+          "city": "石嘴山市",
+          "count": 215
+        },
+        {
+          "city": "吴忠市",
+          "count": 151
+        }
+      ]
+    },
+    {
+      "province": "安徽省",
+      "provinceShort": "皖",
+      "economicTier": "中部内陆",
+      "characterTags": [
+        "综合性国家科学中心",
+        "新能源汽车",
+        "量子与空天信息"
+      ],
+      "pillarIndustries": [
+        "新能源汽车",
+        "智能家电",
+        "新型显示",
+        "装备制造",
+        "现代农业"
+      ],
+      "uavFocusScenes": [
+        "农林植保",
+        "电力巡检",
+        "测绘地理",
+        "应急救援",
+        "文旅航拍",
+        "能源巡检",
+        "试飞测试",
+        "低空制造配套"
+      ],
+      "leadingCities": [
+        "合肥市",
+        "芜湖市",
+        "马鞍山市"
+      ],
+      "topEnterpriseHints": [
+        "零重力飞机工业",
+        "中电科芜湖钻石飞机"
+      ],
+      "policyContext": "未检索到可稳定引用的省级低空经济专项政策文本；本条主要依据产业基础和公开统计/区划资料做应用方向判断。",
+      "sources": [
+        "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+        "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+        "https://www.ah.gov.cn/",
+        "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+        "https://www.nbd.com.cn/articles/2025-08-03/3999226.html"
+      ],
+      "confidence": "high",
+      "extractedAt": "2026-05-18",
+      "updatedAt": "2026-05-18 17:31:43",
+      "uavCompanyCount": 6510,
+      "topCities": [
+        {
+          "city": "合肥市",
+          "count": 2172
+        },
+        {
+          "city": "阜阳市",
+          "count": 642
+        },
+        {
+          "city": "安庆市",
+          "count": 565
+        }
+      ]
+    },
+    {
+      "province": "山东省",
+      "provinceShort": "鲁",
+      "economicTier": "沿海",
+      "characterTags": [
+        "工业大省",
+        "海洋经济",
+        "农业与能源场景丰富"
+      ],
+      "pillarIndustries": [
+        "高端装备",
+        "化工新材料",
+        "海洋经济",
+        "现代农业",
+        "新能源"
+      ],
+      "uavFocusScenes": [
+        "农林植保",
+        "电力巡检",
+        "测绘地理",
+        "应急救援",
+        "文旅航拍",
+        "海岛物流",
+        "海洋巡检",
+        "能源巡检",
+        "试飞测试",
+        "低空制造配套"
+      ],
+      "leadingCities": [
+        "济南市",
+        "青岛市",
+        "烟台市",
+        "潍坊市"
+      ],
+      "topEnterpriseHints": [
+        "云世纪科技",
+        "蔚蓝空间"
+      ],
+      "policyContext": "山东交通运输部门披露济南、青岛、日照、枣庄等市已相继印发低空经济实施方案，形成双核引领、多点支撑格局。",
+      "sources": [
+        "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+        "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+        "https://www.shandong.gov.cn/",
+        "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+        "https://www.nbd.com.cn/articles/2025-08-03/3999226.html"
+      ],
+      "confidence": "high",
+      "extractedAt": "2026-05-18",
+      "updatedAt": "2026-05-18 17:31:43",
+      "uavCompanyCount": 12313,
+      "topCities": [
+        {
+          "city": "济南市",
+          "count": 2405
+        },
+        {
+          "city": "青岛市",
+          "count": 2063
+        },
+        {
+          "city": "菏泽市",
+          "count": 927
+        }
+      ]
+    },
+    {
+      "province": "山西省",
+      "provinceShort": "晋",
+      "economicTier": "中部内陆",
+      "characterTags": [
+        "能源基地",
+        "煤机装备",
+        "通航示范基础"
+      ],
+      "pillarIndustries": [
+        "能源化工",
+        "煤机装备",
+        "新材料",
+        "现代农业",
+        "文旅"
+      ],
+      "uavFocusScenes": [
+        "农林植保",
+        "电力巡检",
+        "测绘地理",
+        "应急救援",
+        "文旅航拍",
+        "能源巡检",
+        "试飞测试",
+        "低空制造配套"
+      ],
+      "leadingCities": [
+        "太原市",
+        "大同市",
+        "长治市"
+      ],
+      "topEnterpriseHints": [],
+      "policyContext": "未检索到可稳定引用的省级低空经济专项政策文本；本条主要依据产业基础和公开统计/区划资料做应用方向判断。",
+      "sources": [
+        "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+        "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+        "https://www.shanxi.gov.cn/",
+        "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+        "https://www.nbd.com.cn/articles/2025-08-03/3999226.html"
+      ],
+      "confidence": "medium",
+      "extractedAt": "2026-05-18",
+      "updatedAt": "2026-05-18 17:31:43",
+      "uavCompanyCount": 3188,
+      "topCities": [
+        {
+          "city": "太原市",
+          "count": 1352
+        },
+        {
+          "city": "运城市",
+          "count": 304
+        },
+        {
+          "city": "临汾市",
+          "count": 281
+        }
+      ]
+    },
+    {
+      "province": "广东省",
+      "provinceShort": "粤",
+      "economicTier": "华南",
+      "characterTags": [
+        "制造业第一大省",
+        "无人机龙头聚集",
+        "低空经济先行区"
+      ],
+      "pillarIndustries": [
+        "电子信息",
+        "智能制造",
+        "新能源汽车",
+        "低空经济",
+        "现代服务业"
+      ],
+      "uavFocusScenes": [
+        "农林植保",
+        "电力巡检",
+        "测绘地理",
+        "应急救援",
+        "文旅航拍",
+        "能源巡检",
+        "试飞测试",
+        "低空制造配套"
+      ],
+      "leadingCities": [
+        "深圳市",
+        "广州市",
+        "珠海市",
+        "佛山市"
+      ],
+      "topEnterpriseHints": [
+        "大疆创新",
+        "亿航智能",
+        "小鹏汇天",
+        "极飞科技"
+      ],
+      "policyContext": "广东已出台推动低空经济高质量发展行动方案，围绕低空制造、飞行服务、应用场景和基础设施协同推进，深圳、广州、珠海等城市先行探索。",
+      "sources": [
+        "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+        "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+        "https://www.gd.gov.cn/",
+        "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+        "https://www.nbd.com.cn/articles/2025-08-03/3999226.html"
+      ],
+      "confidence": "high",
+      "extractedAt": "2026-05-18",
+      "updatedAt": "2026-05-18 17:31:43",
+      "uavCompanyCount": 21414,
+      "topCities": [
+        {
+          "city": "深圳市",
+          "count": 8847
+        },
+        {
+          "city": "广州市",
+          "count": 7589
+        },
+        {
+          "city": "东莞市",
+          "count": 1195
+        }
+      ]
+    },
+    {
+      "province": "广西壮族自治区",
+      "provinceShort": "桂",
+      "economicTier": "西南",
+      "characterTags": [
+        "西部陆海新通道",
+        "边境口岸",
+        "糖业与林业"
+      ],
+      "pillarIndustries": [
+        "有色金属",
+        "汽车机械",
+        "食品加工",
+        "现代农业",
+        "文旅"
+      ],
+      "uavFocusScenes": [
+        "农林植保",
+        "电力巡检",
+        "测绘地理",
+        "应急救援",
+        "文旅航拍"
+      ],
+      "leadingCities": [
+        "南宁市",
+        "柳州市",
+        "桂林市",
+        "北海市"
+      ],
+      "topEnterpriseHints": [],
+      "policyContext": "未检索到可稳定引用的省级低空经济专项政策文本；本条主要依据产业基础和公开统计/区划资料做应用方向判断。",
+      "sources": [
+        "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+        "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+        "http://www.gxzf.gov.cn/",
+        "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+        "https://www.nbd.com.cn/articles/2025-08-03/3999226.html"
+      ],
+      "confidence": "medium",
+      "extractedAt": "2026-05-18",
+      "updatedAt": "2026-05-18 17:31:43",
+      "uavCompanyCount": 3475,
+      "topCities": [
+        {
+          "city": "南宁市",
+          "count": 1685
+        },
+        {
+          "city": "桂林市",
+          "count": 386
+        },
+        {
+          "city": "柳州市",
+          "count": 272
+        }
+      ]
+    },
+    {
+      "province": "新疆维吾尔自治区",
+      "provinceShort": "新",
+      "economicTier": "西部",
+      "characterTags": [
+        "能源资源基地",
+        "棉花与特色农业",
+        "边境口岸"
+      ],
+      "pillarIndustries": [
+        "能源化工",
+        "棉纺农产品",
+        "新能源",
+        "装备制造",
+        "文旅"
+      ],
+      "uavFocusScenes": [
+        "农林植保",
+        "电力巡检",
+        "测绘地理",
+        "应急救援",
+        "文旅航拍",
+        "能源巡检",
+        "试飞测试",
+        "低空制造配套"
+      ],
+      "leadingCities": [
+        "乌鲁木齐市",
+        "克拉玛依市",
+        "昌吉回族自治州"
+      ],
+      "topEnterpriseHints": [],
+      "policyContext": "未检索到可稳定引用的省级低空经济专项政策文本；本条主要依据产业基础和公开统计/区划资料做应用方向判断。",
+      "sources": [
+        "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+        "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+        "https://www.xinjiang.gov.cn/",
+        "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+        "https://www.nbd.com.cn/articles/2025-08-03/3999226.html"
+      ],
+      "confidence": "medium",
+      "extractedAt": "2026-05-18",
+      "updatedAt": "2026-05-18 17:31:43",
+      "uavCompanyCount": 3553,
+      "topCities": [
+        {
+          "city": "乌鲁木齐市",
+          "count": 983
+        },
+        {
+          "city": "NULL",
+          "count": 571
+        },
+        {
+          "city": "阿克苏地区",
+          "count": 399
+        }
+      ]
+    },
+    {
+      "province": "江苏省",
+      "provinceShort": "苏",
+      "economicTier": "沿海",
+      "characterTags": [
+        "制造强省",
+        "软件与电子信息",
+        "低空经济城市集群"
+      ],
+      "pillarIndustries": [
+        "电子信息",
+        "高端装备",
+        "新能源",
+        "生物医药",
+        "新材料"
+      ],
+      "uavFocusScenes": [
+        "农林植保",
+        "电力巡检",
+        "测绘地理",
+        "应急救援",
+        "文旅航拍",
+        "能源巡检",
+        "试飞测试",
+        "低空制造配套"
+      ],
+      "leadingCities": [
+        "南京市",
+        "苏州市",
+        "无锡市",
+        "常州市"
+      ],
+      "topEnterpriseHints": [
+        "南京拓攻机器人",
+        "纵横股份江苏业务"
+      ],
+      "policyContext": "未检索到可稳定引用的省级低空经济专项政策文本；本条主要依据产业基础和公开统计/区划资料做应用方向判断。",
+      "sources": [
+        "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+        "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+        "https://www.jiangsu.gov.cn/",
+        "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+        "https://www.nbd.com.cn/articles/2025-08-03/3999226.html"
+      ],
+      "confidence": "high",
+      "extractedAt": "2026-05-18",
+      "updatedAt": "2026-05-18 17:31:43",
+      "uavCompanyCount": 9750,
+      "topCities": [
+        {
+          "city": "南京市",
+          "count": 2529
+        },
+        {
+          "city": "苏州市",
+          "count": 2086
+        },
+        {
+          "city": "无锡市",
+          "count": 835
+        }
+      ]
+    },
+    {
+      "province": "江西省",
+      "provinceShort": "赣",
+      "economicTier": "中部内陆",
+      "characterTags": [
+        "航空产业基础",
+        "有色金属",
+        "生态农业"
+      ],
+      "pillarIndustries": [
+        "航空制造",
+        "电子信息",
+        "有色金属",
+        "新能源",
+        "现代农业"
+      ],
+      "uavFocusScenes": [
+        "农林植保",
+        "电力巡检",
+        "测绘地理",
+        "应急救援",
+        "文旅航拍",
+        "能源巡检",
+        "试飞测试",
+        "低空制造配套"
+      ],
+      "leadingCities": [
+        "南昌市",
+        "景德镇市",
+        "赣州市"
+      ],
+      "topEnterpriseHints": [
+        "江西洪都航空工业集团"
+      ],
+      "policyContext": "未检索到可稳定引用的省级低空经济专项政策文本；本条主要依据产业基础和公开统计/区划资料做应用方向判断。",
+      "sources": [
+        "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+        "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+        "https://www.jiangxi.gov.cn/",
+        "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+        "https://www.nbd.com.cn/articles/2025-08-03/3999226.html"
+      ],
+      "confidence": "high",
+      "extractedAt": "2026-05-18",
+      "updatedAt": "2026-05-18 17:31:43",
+      "uavCompanyCount": 3080,
+      "topCities": [
+        {
+          "city": "南昌市",
+          "count": 1041
+        },
+        {
+          "city": "赣州市",
+          "count": 447
+        },
+        {
+          "city": "上饶市",
+          "count": 324
+        }
+      ]
+    },
+    {
+      "province": "河北省",
+      "provinceShort": "冀",
+      "economicTier": "沿海",
+      "characterTags": [
+        "京津冀协同",
+        "装备制造",
+        "钢铁材料基础"
+      ],
+      "pillarIndustries": [
+        "钢铁材料",
+        "装备制造",
+        "新能源",
+        "现代农业",
+        "港口物流"
+      ],
+      "uavFocusScenes": [
+        "农林植保",
+        "电力巡检",
+        "测绘地理",
+        "应急救援",
+        "文旅航拍",
+        "海岛物流",
+        "海洋巡检",
+        "能源巡检",
+        "试飞测试",
+        "低空制造配套"
+      ],
+      "leadingCities": [
+        "石家庄市",
+        "唐山市",
+        "保定市",
+        "廊坊市"
+      ],
+      "topEnterpriseHints": [],
+      "policyContext": "未检索到可稳定引用的省级低空经济专项政策文本；本条主要依据产业基础和公开统计/区划资料做应用方向判断。",
+      "sources": [
+        "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+        "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+        "https://www.hebei.gov.cn/",
+        "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+        "https://www.nbd.com.cn/articles/2025-08-03/3999226.html"
+      ],
+      "confidence": "medium",
+      "extractedAt": "2026-05-18",
+      "updatedAt": "2026-05-18 17:31:43",
+      "uavCompanyCount": 6943,
+      "topCities": [
+        {
+          "city": "石家庄市",
+          "count": 2417
+        },
+        {
+          "city": "保定市",
+          "count": 872
+        },
+        {
+          "city": "邯郸市",
+          "count": 668
+        }
+      ]
+    },
+    {
+      "province": "河南省",
+      "provinceShort": "豫",
+      "economicTier": "中部内陆",
+      "characterTags": [
+        "人口与交通枢纽",
+        "农业大省",
+        "装备制造"
+      ],
+      "pillarIndustries": [
+        "装备制造",
+        "食品加工",
+        "电子信息",
+        "现代物流",
+        "现代农业"
+      ],
+      "uavFocusScenes": [
+        "农林植保",
+        "电力巡检",
+        "测绘地理",
+        "应急救援",
+        "文旅航拍",
+        "试飞测试",
+        "低空制造配套"
+      ],
+      "leadingCities": [
+        "郑州市",
+        "洛阳市",
+        "许昌市",
+        "安阳市"
+      ],
+      "topEnterpriseHints": [
+        "中国飞龙"
+      ],
+      "policyContext": "河南已公开促进低空经济高质量发展实施方案，提出建设通用机场、无人机起降点和低空标杆应用场景，并推进全产业链融合。",
+      "sources": [
+        "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+        "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+        "https://www.henan.gov.cn/",
+        "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+        "https://www.nbd.com.cn/articles/2025-08-03/3999226.html"
+      ],
+      "confidence": "medium",
+      "extractedAt": "2026-05-18",
+      "updatedAt": "2026-05-18 17:31:43",
+      "uavCompanyCount": 5853,
+      "topCities": [
+        {
+          "city": "郑州市",
+          "count": 2494
+        },
+        {
+          "city": "洛阳市",
+          "count": 442
+        },
+        {
+          "city": "南阳市",
+          "count": 391
+        }
+      ]
+    },
+    {
+      "province": "浙江省",
+      "provinceShort": "浙",
+      "economicTier": "沿海",
+      "characterTags": [
+        "数字经济高地",
+        "民营经济活跃",
+        "港口与山地场景并存"
+      ],
+      "pillarIndustries": [
+        "数字经济",
+        "高端装备",
+        "纺织服装",
+        "绿色石化",
+        "现代服务业"
+      ],
+      "uavFocusScenes": [
+        "农林植保",
+        "电力巡检",
+        "测绘地理",
+        "应急救援",
+        "文旅航拍",
+        "海岛物流",
+        "海洋巡检",
+        "试飞测试",
+        "低空制造配套"
+      ],
+      "leadingCities": [
+        "杭州市",
+        "宁波市",
+        "湖州市",
+        "温州市"
+      ],
+      "topEnterpriseHints": [
+        "迅蚁科技",
+        "强脑科技"
+      ],
+      "policyContext": "未检索到可稳定引用的省级低空经济专项政策文本；本条主要依据产业基础和公开统计/区划资料做应用方向判断。",
+      "sources": [
+        "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+        "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+        "https://www.zj.gov.cn/",
+        "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+        "https://www.nbd.com.cn/articles/2025-08-03/3999226.html"
+      ],
+      "confidence": "high",
+      "extractedAt": "2026-05-18",
+      "updatedAt": "2026-05-18 17:31:43",
+      "uavCompanyCount": 5026,
+      "topCities": [
+        {
+          "city": "杭州市",
+          "count": 1898
+        },
+        {
+          "city": "宁波市",
+          "count": 659
+        },
+        {
+          "city": "温州市",
+          "count": 445
+        }
+      ]
+    },
+    {
+      "province": "海南省",
+      "provinceShort": "琼",
+      "economicTier": "华南",
+      "characterTags": [
+        "自由贸易港",
+        "海岛旅游",
+        "海洋与热带农业"
+      ],
+      "pillarIndustries": [
+        "旅游业",
+        "现代服务业",
+        "热带农业",
+        "海洋经济",
+        "航空物流"
+      ],
+      "uavFocusScenes": [
+        "农林植保",
+        "电力巡检",
+        "测绘地理",
+        "应急救援",
+        "文旅航拍",
+        "海岛物流",
+        "海洋巡检",
+        "试飞测试",
+        "低空制造配套"
+      ],
+      "leadingCities": [
+        "海口市",
+        "三亚市"
+      ],
+      "topEnterpriseHints": [],
+      "policyContext": "未检索到可稳定引用的省级低空经济专项政策文本；本条主要依据产业基础和公开统计/区划资料做应用方向判断。",
+      "sources": [
+        "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+        "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+        "https://www.hainan.gov.cn/",
+        "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+        "https://www.nbd.com.cn/articles/2025-08-03/3999226.html"
+      ],
+      "confidence": "medium",
+      "extractedAt": "2026-05-18",
+      "updatedAt": "2026-05-18 17:31:43",
+      "uavCompanyCount": 4713,
+      "topCities": [
+        {
+          "city": "海口市",
+          "count": 2601
+        },
+        {
+          "city": "三亚市",
+          "count": 1138
+        },
+        {
+          "city": "NULL",
+          "count": 797
+        }
+      ]
+    },
+    {
+      "province": "湖北省",
+      "provinceShort": "鄂",
+      "economicTier": "中部内陆",
+      "characterTags": [
+        "科教与光电子中心",
+        "汽车制造",
+        "长江航运"
+      ],
+      "pillarIndustries": [
+        "光电子信息",
+        "汽车",
+        "装备制造",
+        "生物医药",
+        "现代农业"
+      ],
+      "uavFocusScenes": [
+        "农林植保",
+        "电力巡检",
+        "测绘地理",
+        "应急救援",
+        "文旅航拍",
+        "试飞测试",
+        "低空制造配套"
+      ],
+      "leadingCities": [
+        "武汉市",
+        "襄阳市",
+        "宜昌市"
+      ],
+      "topEnterpriseHints": [
+        "普宙科技"
+      ],
+      "policyContext": "未检索到可稳定引用的省级低空经济专项政策文本；本条主要依据产业基础和公开统计/区划资料做应用方向判断。",
+      "sources": [
+        "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+        "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+        "https://www.hubei.gov.cn/",
+        "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+        "https://www.nbd.com.cn/articles/2025-08-03/3999226.html"
+      ],
+      "confidence": "high",
+      "extractedAt": "2026-05-18",
+      "updatedAt": "2026-05-18 17:31:43",
+      "uavCompanyCount": 5007,
+      "topCities": [
+        {
+          "city": "武汉市",
+          "count": 2550
+        },
+        {
+          "city": "襄阳市",
+          "count": 403
+        },
+        {
+          "city": "宜昌市",
+          "count": 312
+        }
+      ]
+    },
+    {
+      "province": "湖南省",
+      "provinceShort": "湘",
+      "economicTier": "中部内陆",
+      "characterTags": [
+        "工程机械强省",
+        "北斗应用",
+        "丘陵农业场景"
+      ],
+      "pillarIndustries": [
+        "工程机械",
+        "轨道交通",
+        "电子信息",
+        "航空动力",
+        "现代农业"
+      ],
+      "uavFocusScenes": [
+        "农林植保",
+        "电力巡检",
+        "测绘地理",
+        "应急救援",
+        "文旅航拍",
+        "试飞测试",
+        "低空制造配套"
+      ],
+      "leadingCities": [
+        "长沙市",
+        "株洲市",
+        "岳阳市"
+      ],
+      "topEnterpriseHints": [
+        "山河智能"
+      ],
+      "policyContext": "未检索到可稳定引用的省级低空经济专项政策文本；本条主要依据产业基础和公开统计/区划资料做应用方向判断。",
+      "sources": [
+        "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+        "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+        "https://www.hunan.gov.cn/",
+        "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+        "https://www.nbd.com.cn/articles/2025-08-03/3999226.html"
+      ],
+      "confidence": "high",
+      "extractedAt": "2026-05-18",
+      "updatedAt": "2026-05-18 17:31:43",
+      "uavCompanyCount": 5484,
+      "topCities": [
+        {
+          "city": "长沙市",
+          "count": 3308
+        },
+        {
+          "city": "株洲市",
+          "count": 442
+        },
+        {
+          "city": "岳阳市",
+          "count": 219
+        }
+      ]
+    },
+    {
+      "province": "甘肃省",
+      "provinceShort": "甘",
+      "economicTier": "西部",
+      "characterTags": [
+        "丝路通道",
+        "能源化工",
+        "荒漠戈壁测试场景"
+      ],
+      "pillarIndustries": [
+        "石油化工",
+        "有色冶金",
+        "新能源",
+        "现代农业",
+        "文旅"
+      ],
+      "uavFocusScenes": [
+        "农林植保",
+        "电力巡检",
+        "测绘地理",
+        "应急救援",
+        "文旅航拍",
+        "能源巡检"
+      ],
+      "leadingCities": [
+        "兰州市",
+        "酒泉市",
+        "天水市"
+      ],
+      "topEnterpriseHints": [],
+      "policyContext": "未检索到可稳定引用的省级低空经济专项政策文本；本条主要依据产业基础和公开统计/区划资料做应用方向判断。",
+      "sources": [
+        "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+        "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+        "https://www.gansu.gov.cn/",
+        "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+        "https://www.nbd.com.cn/articles/2025-08-03/3999226.html"
+      ],
+      "confidence": "medium",
+      "extractedAt": "2026-05-18",
+      "updatedAt": "2026-05-18 17:31:43",
+      "uavCompanyCount": 2546,
+      "topCities": [
+        {
+          "city": "兰州市",
+          "count": 976
+        },
+        {
+          "city": "张掖市",
+          "count": 302
+        },
+        {
+          "city": "酒泉市",
+          "count": 256
+        }
+      ]
+    },
+    {
+      "province": "福建省",
+      "provinceShort": "闽",
+      "economicTier": "沿海",
+      "characterTags": [
+        "海峡门户",
+        "电子信息",
+        "海洋经济"
+      ],
+      "pillarIndustries": [
+        "电子信息",
+        "机械装备",
+        "石化化工",
+        "纺织鞋服",
+        "海洋经济"
+      ],
+      "uavFocusScenes": [
+        "农林植保",
+        "电力巡检",
+        "测绘地理",
+        "应急救援",
+        "文旅航拍",
+        "海岛物流",
+        "海洋巡检",
+        "能源巡检",
+        "试飞测试",
+        "低空制造配套"
+      ],
+      "leadingCities": [
+        "福州市",
+        "厦门市",
+        "泉州市"
+      ],
+      "topEnterpriseHints": [
+        "纵横股份福建应用伙伴"
+      ],
+      "policyContext": "未检索到可稳定引用的省级低空经济专项政策文本；本条主要依据产业基础和公开统计/区划资料做应用方向判断。",
+      "sources": [
+        "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+        "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+        "https://www.fujian.gov.cn/",
+        "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+        "https://www.nbd.com.cn/articles/2025-08-03/3999226.html"
+      ],
+      "confidence": "medium",
+      "extractedAt": "2026-05-18",
+      "updatedAt": "2026-05-18 17:31:43",
+      "uavCompanyCount": 2831,
+      "topCities": [
+        {
+          "city": "福州市",
+          "count": 826
+        },
+        {
+          "city": "厦门市",
+          "count": 804
+        },
+        {
+          "city": "泉州市",
+          "count": 387
+        }
+      ]
+    },
+    {
+      "province": "西藏自治区",
+      "provinceShort": "藏",
+      "economicTier": "西部",
+      "characterTags": [
+        "高原边疆",
+        "生态保护",
+        "文旅与应急需求突出"
+      ],
+      "pillarIndustries": [
+        "清洁能源",
+        "高原农牧业",
+        "文旅",
+        "特色食品加工"
+      ],
+      "uavFocusScenes": [
+        "农林植保",
+        "电力巡检",
+        "测绘地理",
+        "应急救援",
+        "文旅航拍",
+        "能源巡检"
+      ],
+      "leadingCities": [
+        "拉萨市",
+        "日喀则市"
+      ],
+      "topEnterpriseHints": [],
+      "policyContext": "未检索到可稳定引用的省级低空经济专项政策文本；本条主要依据产业基础和公开统计/区划资料做应用方向判断。",
+      "sources": [
+        "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+        "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+        "https://www.xizang.gov.cn/",
+        "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+        "https://www.nbd.com.cn/articles/2025-08-03/3999226.html"
+      ],
+      "confidence": "low",
+      "extractedAt": "2026-05-18",
+      "updatedAt": "2026-05-18 17:31:43",
+      "uavCompanyCount": 473,
+      "topCities": [
+        {
+          "city": "拉萨市",
+          "count": 335
+        },
+        {
+          "city": "日喀则市",
+          "count": 43
+        },
+        {
+          "city": "林芝市",
+          "count": 33
+        }
+      ]
+    },
+    {
+      "province": "贵州省",
+      "provinceShort": "贵",
+      "economicTier": "西南",
+      "characterTags": [
+        "大数据综合试验区",
+        "山地交通",
+        "生态文旅"
+      ],
+      "pillarIndustries": [
+        "大数据电子信息",
+        "磷化工",
+        "酱酒食品",
+        "新能源材料",
+        "文旅"
+      ],
+      "uavFocusScenes": [
+        "农林植保",
+        "电力巡检",
+        "测绘地理",
+        "应急救援",
+        "文旅航拍",
+        "能源巡检"
+      ],
+      "leadingCities": [
+        "贵阳市",
+        "遵义市",
+        "安顺市"
+      ],
+      "topEnterpriseHints": [],
+      "policyContext": "未检索到可稳定引用的省级低空经济专项政策文本；本条主要依据产业基础和公开统计/区划资料做应用方向判断。",
+      "sources": [
+        "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+        "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+        "https://www.guizhou.gov.cn/",
+        "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+        "https://www.nbd.com.cn/articles/2025-08-03/3999226.html"
+      ],
+      "confidence": "medium",
+      "extractedAt": "2026-05-18",
+      "updatedAt": "2026-05-18 17:31:43",
+      "uavCompanyCount": 2346,
+      "topCities": [
+        {
+          "city": "贵阳市",
+          "count": 995
+        },
+        {
+          "city": "遵义市",
+          "count": 272
+        },
+        {
+          "city": "安顺市",
+          "count": 204
+        }
+      ]
+    },
+    {
+      "province": "辽宁省",
+      "provinceShort": "辽",
+      "economicTier": "东北",
+      "characterTags": [
+        "老工业基地",
+        "航空装备",
+        "海洋经济"
+      ],
+      "pillarIndustries": [
+        "装备制造",
+        "航空制造",
+        "石化冶金",
+        "汽车",
+        "港口物流"
+      ],
+      "uavFocusScenes": [
+        "农林植保",
+        "电力巡检",
+        "测绘地理",
+        "应急救援",
+        "文旅航拍",
+        "海岛物流",
+        "海洋巡检",
+        "试飞测试",
+        "低空制造配套"
+      ],
+      "leadingCities": [
+        "沈阳市",
+        "大连市",
+        "沈阳市"
+      ],
+      "topEnterpriseHints": [
+        "沈阳无距科技"
+      ],
+      "policyContext": "未检索到可稳定引用的省级低空经济专项政策文本；本条主要依据产业基础和公开统计/区划资料做应用方向判断。",
+      "sources": [
+        "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+        "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+        "https://www.ln.gov.cn/",
+        "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+        "https://www.nbd.com.cn/articles/2025-08-03/3999226.html"
+      ],
+      "confidence": "high",
+      "extractedAt": "2026-05-18",
+      "updatedAt": "2026-05-18 17:31:43",
+      "uavCompanyCount": 3733,
+      "topCities": [
+        {
+          "city": "沈阳市",
+          "count": 1987
+        },
+        {
+          "city": "大连市",
+          "count": 637
+        },
+        {
+          "city": "朝阳市",
+          "count": 142
+        }
+      ]
+    },
+    {
+      "province": "重庆市",
+      "provinceShort": "渝",
+      "economicTier": "西南",
+      "characterTags": [
+        "西部制造中心",
+        "山地城市",
+        "汽车电子产业链"
+      ],
+      "pillarIndustries": [
+        "汽车",
+        "电子信息",
+        "装备制造",
+        "材料化工",
+        "现代物流"
+      ],
+      "uavFocusScenes": [
+        "农林植保",
+        "电力巡检",
+        "测绘地理",
+        "应急救援",
+        "文旅航拍",
+        "能源巡检",
+        "试飞测试",
+        "低空制造配套"
+      ],
+      "leadingCities": [
+        "重庆市"
+      ],
+      "topEnterpriseHints": [
+        "宗申航发",
+        "华夏航空相关低空业务"
+      ],
+      "policyContext": "未检索到可稳定引用的省级低空经济专项政策文本；本条主要依据产业基础和公开统计/区划资料做应用方向判断。",
+      "sources": [
+        "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+        "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+        "https://www.cq.gov.cn/",
+        "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+        "https://www.nbd.com.cn/articles/2025-08-03/3999226.html"
+      ],
+      "confidence": "high",
+      "extractedAt": "2026-05-18",
+      "updatedAt": "2026-05-18 17:31:43",
+      "uavCompanyCount": 2950,
+      "topCities": [
+        {
+          "city": "渝北区",
+          "count": 698
+        },
+        {
+          "city": "九龙坡区",
+          "count": 324
+        },
+        {
+          "city": "江北区",
+          "count": 207
+        }
+      ]
+    },
+    {
+      "province": "陕西省",
+      "provinceShort": "陕",
+      "economicTier": "西部",
+      "characterTags": [
+        "航空航天重镇",
+        "国防科工聚集",
+        "高校资源密集"
+      ],
+      "pillarIndustries": [
+        "航空制造",
+        "电子信息",
+        "能源化工",
+        "现代农业",
+        "文旅"
+      ],
+      "uavFocusScenes": [
+        "农林植保",
+        "电力巡检",
+        "测绘地理",
+        "应急救援",
+        "文旅航拍",
+        "能源巡检",
+        "试飞测试",
+        "低空制造配套"
+      ],
+      "leadingCities": [
+        "西安市",
+        "咸阳市",
+        "宝鸡市"
+      ],
+      "topEnterpriseHints": [
+        "西安因诺航空",
+        "西安羚控电子",
+        "西安天和防务"
+      ],
+      "policyContext": "未检索到可稳定引用的省级低空经济专项政策文本；本条主要依据产业基础和公开统计/区划资料做应用方向判断。",
+      "sources": [
+        "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+        "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+        "https://www.shaanxi.gov.cn/",
+        "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+        "https://www.nbd.com.cn/articles/2025-08-03/3999226.html"
+      ],
+      "confidence": "high",
+      "extractedAt": "2026-05-18",
+      "updatedAt": "2026-05-18 17:31:43",
+      "uavCompanyCount": 7973,
+      "topCities": [
+        {
+          "city": "西安市",
+          "count": 6488
+        },
+        {
+          "city": "榆林市",
+          "count": 316
+        },
+        {
+          "city": "咸阳市",
+          "count": 266
+        }
+      ]
+    },
+    {
+      "province": "青海省",
+      "provinceShort": "青",
+      "economicTier": "西部",
+      "characterTags": [
+        "清洁能源基地",
+        "高原生态",
+        "盐湖资源"
+      ],
+      "pillarIndustries": [
+        "清洁能源",
+        "盐湖化工",
+        "有色金属",
+        "生态农牧业",
+        "文旅"
+      ],
+      "uavFocusScenes": [
+        "农林植保",
+        "电力巡检",
+        "测绘地理",
+        "应急救援",
+        "文旅航拍",
+        "能源巡检"
+      ],
+      "leadingCities": [
+        "西宁市",
+        "海西蒙古族藏族自治州"
+      ],
+      "topEnterpriseHints": [],
+      "policyContext": "未检索到可稳定引用的省级低空经济专项政策文本；本条主要依据产业基础和公开统计/区划资料做应用方向判断。",
+      "sources": [
+        "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+        "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+        "https://www.qinghai.gov.cn/",
+        "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+        "https://www.nbd.com.cn/articles/2025-08-03/3999226.html"
+      ],
+      "confidence": "low",
+      "extractedAt": "2026-05-18",
+      "updatedAt": "2026-05-18 17:31:43",
+      "uavCompanyCount": 721,
+      "topCities": [
+        {
+          "city": "西宁市",
+          "count": 570
+        },
+        {
+          "city": "海东市",
+          "count": 51
+        },
+        {
+          "city": "海西蒙古族藏族自治州",
+          "count": 46
+        }
+      ]
+    },
+    {
+      "province": "黑龙江省",
+      "provinceShort": "黑",
+      "economicTier": "东北",
+      "characterTags": [
+        "大农业基地",
+        "边境口岸",
+        "航空工业基础"
+      ],
+      "pillarIndustries": [
+        "现代农业",
+        "装备制造",
+        "能源化工",
+        "食品加工",
+        "冰雪文旅"
+      ],
+      "uavFocusScenes": [
+        "农林植保",
+        "电力巡检",
+        "测绘地理",
+        "应急救援",
+        "文旅航拍",
+        "能源巡检",
+        "试飞测试",
+        "低空制造配套"
+      ],
+      "leadingCities": [
+        "哈尔滨市",
+        "大庆市",
+        "齐齐哈尔市"
+      ],
+      "topEnterpriseHints": [],
+      "policyContext": "未检索到可稳定引用的省级低空经济专项政策文本；本条主要依据产业基础和公开统计/区划资料做应用方向判断。",
+      "sources": [
+        "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+        "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+        "https://www.hlj.gov.cn/",
+        "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+        "https://www.nbd.com.cn/articles/2025-08-03/3999226.html"
+      ],
+      "confidence": "medium",
+      "extractedAt": "2026-05-18",
+      "updatedAt": "2026-05-18 17:31:43",
+      "uavCompanyCount": 4163,
+      "topCities": [
+        {
+          "city": "哈尔滨市",
+          "count": 2210
+        },
+        {
+          "city": "佳木斯市",
+          "count": 403
+        },
+        {
+          "city": "齐齐哈尔市",
+          "count": 349
+        }
+      ]
+    }
+  ]
+}

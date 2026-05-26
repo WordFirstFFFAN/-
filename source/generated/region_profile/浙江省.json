@@ -1,0 +1,553 @@
+{
+  "ok": true,
+  "data": {
+    "province": "浙江省",
+    "provinceShort": "浙",
+    "economicTier": "沿海",
+    "characterTags": [
+      "数字经济高地",
+      "民营经济活跃",
+      "港口与山地场景并存"
+    ],
+    "pillarIndustries": [
+      "数字经济",
+      "高端装备",
+      "纺织服装",
+      "绿色石化",
+      "现代服务业"
+    ],
+    "uavFocusScenes": [
+      "农林植保",
+      "电力巡检",
+      "测绘地理",
+      "应急救援",
+      "文旅航拍",
+      "海岛物流",
+      "海洋巡检",
+      "试飞测试",
+      "低空制造配套"
+    ],
+    "leadingCities": [
+      "杭州市",
+      "宁波市",
+      "湖州市",
+      "温州市"
+    ],
+    "topEnterpriseHints": [
+      "迅蚁科技",
+      "强脑科技"
+    ],
+    "policyContext": "未检索到可稳定引用的省级低空经济专项政策文本；本条主要依据产业基础和公开统计/区划资料做应用方向判断。",
+    "sources": [
+      "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+      "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+      "https://www.zj.gov.cn/",
+      "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+      "https://www.nbd.com.cn/articles/2025-08-03/3999226.html"
+    ],
+    "confidence": "high",
+    "extractedAt": "2026-05-18",
+    "updatedAt": "2026-05-18 17:31:43",
+    "economicHighlights": "浙江省的产业基础以数字经济、高端装备、纺织服装、绿色石化为主，区域特征表现为数字经济高地、民营经济活跃、港口与山地场景并存。从全国统一大市场和区域分工看，该地区既承接国家现代化产业体系建设，也拥有本地特色资源：一方面依托省会和重点城市集聚研发、制造、物流与服务业要素，另一方面在农业、能源、交通、文旅或海洋等场景中具备无人化、数字化改造需求。该画像以民政部县以上行政区划、国家统计公报、地方政府公开资料和低空经济城市研究资料为底座，适合作为后续岗位需求模型的区域产业背景字段。",
+    "uavEnablement": "无人机赋能重点可从产业链和场景两端展开：产业链侧，围绕数字经济、高端装备、纺织服装发展研发设计、飞控与通信、整机或部件制造、试验验证、运营服务和数据处理；场景侧，结合数字经济高地、民营经济活跃，优先布局农林植保、电力和油气巡检、自然资源测绘、应急救援、交通巡查、低空物流和文旅航拍。对基础较强地区可关注eVTOL、通航装备和低空监管平台；对应用型地区则以行业作业、公共服务和县域低空基础设施为切入点。",
+    "enterpriseMatch": {
+      "uavCompanyCount": 5026,
+      "topCities": [
+        {
+          "city": "杭州市",
+          "count": 1898
+        },
+        {
+          "city": "宁波市",
+          "count": 659
+        },
+        {
+          "city": "温州市",
+          "count": 445
+        },
+        {
+          "city": "嘉兴市",
+          "count": 403
+        },
+        {
+          "city": "台州市",
+          "count": 359
+        }
+      ],
+      "topEnterprises": [
+        {
+          "name": "微分智飞（杭州）科技有限公司",
+          "location": "浙江省-杭州市-余杭区",
+          "invAmount": "千万（级） 数百万 数百万 数百万 数百万 数百万 元 元 元 元 元 元",
+          "year": 2025
+        },
+        {
+          "name": "杭州天圜智航科技有限公司",
+          "location": "浙江省-杭州市-富阳区",
+          "invAmount": "未披露 未披露",
+          "year": 2025
+        },
+        {
+          "name": "杭州超精精密机械制造有限公司",
+          "location": "浙江省-杭州市-临平区",
+          "invAmount": "未披露 未披露 未披露",
+          "year": 2025
+        },
+        {
+          "name": "浙江直列动力有限公司",
+          "location": "浙江省-杭州市-桐庐县",
+          "invAmount": "未披露 未披露",
+          "year": 2025
+        },
+        {
+          "name": "浙江维斗科技有限公司",
+          "location": "浙江省-绍兴市-诸暨市",
+          "invAmount": "未披露 未披露",
+          "year": 2025
+        },
+        {
+          "name": "浙江西子航空工业集团有限公司",
+          "location": "浙江省-杭州市-钱塘区",
+          "invAmount": "未披露 未披露 未披露 未披露",
+          "year": 2025
+        },
+        {
+          "name": "重隼智能科技（浙江）有限公司",
+          "location": "浙江省-杭州市-余杭区",
+          "invAmount": "未披露",
+          "year": 2025
+        },
+        {
+          "name": "龙兴（杭州）航空电子有限公司",
+          "location": "浙江省-杭州市-萧山区",
+          "invAmount": "数千万 数千万 数千万 数千万 元 元 元 元",
+          "year": 2025
+        },
+        {
+          "name": "杭州反重力智能科技有限公司",
+          "location": "浙江省-杭州市-余杭区",
+          "invAmount": "未披露",
+          "year": 2024
+        },
+        {
+          "name": "杭州极目智控科技有限公司",
+          "location": "浙江省-杭州市-富阳区",
+          "invAmount": "未披露 未披露",
+          "year": 2024
+        }
+      ]
+    },
+    "topEnterprises": [
+      {
+        "name": "微分智飞（杭州）科技有限公司",
+        "location": "浙江省-杭州市-余杭区",
+        "invAmount": "千万（级） 数百万 数百万 数百万 数百万 数百万 元 元 元 元 元 元",
+        "year": 2025
+      },
+      {
+        "name": "杭州天圜智航科技有限公司",
+        "location": "浙江省-杭州市-富阳区",
+        "invAmount": "未披露 未披露",
+        "year": 2025
+      },
+      {
+        "name": "杭州超精精密机械制造有限公司",
+        "location": "浙江省-杭州市-临平区",
+        "invAmount": "未披露 未披露 未披露",
+        "year": 2025
+      },
+      {
+        "name": "浙江直列动力有限公司",
+        "location": "浙江省-杭州市-桐庐县",
+        "invAmount": "未披露 未披露",
+        "year": 2025
+      },
+      {
+        "name": "浙江维斗科技有限公司",
+        "location": "浙江省-绍兴市-诸暨市",
+        "invAmount": "未披露 未披露",
+        "year": 2025
+      },
+      {
+        "name": "浙江西子航空工业集团有限公司",
+        "location": "浙江省-杭州市-钱塘区",
+        "invAmount": "未披露 未披露 未披露 未披露",
+        "year": 2025
+      },
+      {
+        "name": "重隼智能科技（浙江）有限公司",
+        "location": "浙江省-杭州市-余杭区",
+        "invAmount": "未披露",
+        "year": 2025
+      },
+      {
+        "name": "龙兴（杭州）航空电子有限公司",
+        "location": "浙江省-杭州市-萧山区",
+        "invAmount": "数千万 数千万 数千万 数千万 元 元 元 元",
+        "year": 2025
+      },
+      {
+        "name": "杭州反重力智能科技有限公司",
+        "location": "浙江省-杭州市-余杭区",
+        "invAmount": "未披露",
+        "year": 2024
+      },
+      {
+        "name": "杭州极目智控科技有限公司",
+        "location": "浙江省-杭州市-富阳区",
+        "invAmount": "未披露 未披露",
+        "year": 2024
+      }
+    ],
+    "cities": [
+      {
+        "province": "浙江省",
+        "city": "丽水市",
+        "cityType": "地级市",
+        "characterTags": [
+          "数字经济高地",
+          "民营经济活跃"
+        ],
+        "pillarIndustries": [
+          "数字经济",
+          "高端装备",
+          "纺织服装"
+        ],
+        "uavEnablement": "丽水市位于浙江省，本条采用省级产业结构和城市区划信息做简化画像。结合当地数字经济、高端装备、纺织服装等基础，无人机应用优先面向农林植保、电力巡检、应急救援、工业巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.zj.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "浙江省",
+        "city": "台州市",
+        "cityType": "地级市",
+        "characterTags": [
+          "数字经济高地",
+          "民营经济活跃"
+        ],
+        "pillarIndustries": [
+          "数字经济",
+          "高端装备",
+          "纺织服装"
+        ],
+        "uavEnablement": "台州市位于浙江省，本条采用省级产业结构和城市区划信息做简化画像。结合当地数字经济、高端装备、纺织服装等基础，无人机应用优先面向农林植保、电力巡检、应急救援、工业巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.zj.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "浙江省",
+        "city": "嘉兴市",
+        "cityType": "地级市",
+        "characterTags": [
+          "数字经济高地",
+          "民营经济活跃"
+        ],
+        "pillarIndustries": [
+          "数字经济",
+          "高端装备",
+          "纺织服装"
+        ],
+        "uavEnablement": "嘉兴市位于浙江省，本条采用省级产业结构和城市区划信息做简化画像。结合当地数字经济、高端装备、纺织服装等基础，无人机应用优先面向农林植保、电力巡检、应急救援、工业巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.zj.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "浙江省",
+        "city": "宁波市",
+        "cityType": "副省级市",
+        "characterTags": [
+          "港口经济",
+          "制造业",
+          "长三角节点"
+        ],
+        "pillarIndustries": [
+          "港口物流",
+          "绿色石化",
+          "汽车零部件",
+          "高端装备"
+        ],
+        "uavEnablement": "宁波可围绕世界级港口、制造业和海岸线管理发展无人机港区巡检、海事执法、能源化工巡检、物流配送和工业园区巡查。",
+        "uavFocusScenes": [
+          "城市治理",
+          "应急救援",
+          "电力巡检",
+          "低空物流",
+          "测绘地理",
+          "海岸/港口巡检"
+        ],
+        "specialZones": [
+          "宁波前湾新区",
+          "宁波高新区"
+        ],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+          "https://www.nbd.com.cn/articles/2025-08-03/3999226.html",
+          "https://www.36kr.com/p/2944139848784776",
+          "https://www.zj.gov.cn/"
+        ],
+        "confidence": "high",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "浙江省",
+        "city": "杭州市",
+        "cityType": "副省级市",
+        "characterTags": [
+          "数字经济",
+          "平台经济",
+          "低空物流试点"
+        ],
+        "pillarIndustries": [
+          "数字经济",
+          "电子商务",
+          "高端装备",
+          "文旅"
+        ],
+        "uavEnablement": "杭州数字经济和平台服务能力突出，适合低空调度平台、无人机物流、城市治理、文旅航拍和数据处理服务。无人机应用可与电商、即时配送、景区管理、应急响应和河湖巡查结合。",
+        "uavFocusScenes": [
+          "城市治理",
+          "应急救援",
+          "电力巡检",
+          "低空物流",
+          "测绘地理"
+        ],
+        "specialZones": [
+          "杭州高新区",
+          "城西科创大走廊",
+          "余杭未来科技城"
+        ],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+          "https://www.nbd.com.cn/articles/2025-08-03/3999226.html",
+          "https://www.36kr.com/p/2944139848784776",
+          "https://www.zj.gov.cn/"
+        ],
+        "confidence": "high",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "浙江省",
+        "city": "温州市",
+        "cityType": "地级市",
+        "characterTags": [
+          "数字经济高地",
+          "民营经济活跃"
+        ],
+        "pillarIndustries": [
+          "数字经济",
+          "高端装备",
+          "纺织服装"
+        ],
+        "uavEnablement": "温州市位于浙江省，本条采用省级产业结构和城市区划信息做简化画像。结合当地数字经济、高端装备、纺织服装等基础，无人机应用优先面向农林植保、电力巡检、应急救援、工业巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.zj.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "浙江省",
+        "city": "湖州市",
+        "cityType": "地级市",
+        "characterTags": [
+          "数字经济高地",
+          "民营经济活跃"
+        ],
+        "pillarIndustries": [
+          "数字经济",
+          "高端装备",
+          "纺织服装"
+        ],
+        "uavEnablement": "湖州市位于浙江省，本条采用省级产业结构和城市区划信息做简化画像。结合当地数字经济、高端装备、纺织服装等基础，无人机应用优先面向农林植保、电力巡检、应急救援、工业巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.zj.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "浙江省",
+        "city": "绍兴市",
+        "cityType": "地级市",
+        "characterTags": [
+          "数字经济高地",
+          "民营经济活跃"
+        ],
+        "pillarIndustries": [
+          "数字经济",
+          "高端装备",
+          "纺织服装"
+        ],
+        "uavEnablement": "绍兴市位于浙江省，本条采用省级产业结构和城市区划信息做简化画像。结合当地数字经济、高端装备、纺织服装等基础，无人机应用优先面向农林植保、电力巡检、应急救援、工业巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.zj.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "浙江省",
+        "city": "舟山市",
+        "cityType": "地级市",
+        "characterTags": [
+          "数字经济高地",
+          "民营经济活跃"
+        ],
+        "pillarIndustries": [
+          "数字经济",
+          "高端装备",
+          "纺织服装"
+        ],
+        "uavEnablement": "舟山市位于浙江省，本条采用省级产业结构和城市区划信息做简化画像。结合当地数字经济、高端装备、纺织服装等基础，无人机应用优先面向农林植保、电力巡检、应急救援、工业巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.zj.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "浙江省",
+        "city": "衢州市",
+        "cityType": "地级市",
+        "characterTags": [
+          "数字经济高地",
+          "民营经济活跃"
+        ],
+        "pillarIndustries": [
+          "数字经济",
+          "高端装备",
+          "纺织服装"
+        ],
+        "uavEnablement": "衢州市位于浙江省，本条采用省级产业结构和城市区划信息做简化画像。结合当地数字经济、高端装备、纺织服装等基础，无人机应用优先面向农林植保、电力巡检、应急救援、工业巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.zj.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "浙江省",
+        "city": "金华市",
+        "cityType": "地级市",
+        "characterTags": [
+          "数字经济高地",
+          "民营经济活跃"
+        ],
+        "pillarIndustries": [
+          "数字经济",
+          "高端装备",
+          "纺织服装"
+        ],
+        "uavEnablement": "金华市位于浙江省，本条采用省级产业结构和城市区划信息做简化画像。结合当地数字经济、高端装备、纺织服装等基础，无人机应用优先面向农林植保、电力巡检、应急救援、工业巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.zj.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      }
+    ]
+  }
+}

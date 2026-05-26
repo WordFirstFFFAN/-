@@ -1,0 +1,883 @@
+{
+  "ok": true,
+  "data": {
+    "province": "广东省",
+    "provinceShort": "粤",
+    "economicTier": "华南",
+    "characterTags": [
+      "制造业第一大省",
+      "无人机龙头聚集",
+      "低空经济先行区"
+    ],
+    "pillarIndustries": [
+      "电子信息",
+      "智能制造",
+      "新能源汽车",
+      "低空经济",
+      "现代服务业"
+    ],
+    "uavFocusScenes": [
+      "农林植保",
+      "电力巡检",
+      "测绘地理",
+      "应急救援",
+      "文旅航拍",
+      "能源巡检",
+      "试飞测试",
+      "低空制造配套"
+    ],
+    "leadingCities": [
+      "深圳市",
+      "广州市",
+      "珠海市",
+      "佛山市"
+    ],
+    "topEnterpriseHints": [
+      "大疆创新",
+      "亿航智能",
+      "小鹏汇天",
+      "极飞科技"
+    ],
+    "policyContext": "广东已出台推动低空经济高质量发展行动方案，围绕低空制造、飞行服务、应用场景和基础设施协同推进，深圳、广州、珠海等城市先行探索。",
+    "sources": [
+      "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+      "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+      "https://www.gd.gov.cn/",
+      "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+      "https://www.nbd.com.cn/articles/2025-08-03/3999226.html"
+    ],
+    "confidence": "high",
+    "extractedAt": "2026-05-18",
+    "updatedAt": "2026-05-18 17:31:43",
+    "economicHighlights": "广东省的产业基础以电子信息、智能制造、新能源汽车、低空经济为主，区域特征表现为制造业第一大省、无人机龙头聚集、低空经济先行区。从全国统一大市场和区域分工看，该地区既承接国家现代化产业体系建设，也拥有本地特色资源：一方面依托省会和重点城市集聚研发、制造、物流与服务业要素，另一方面在农业、能源、交通、文旅或海洋等场景中具备无人化、数字化改造需求。该画像以民政部县以上行政区划、国家统计公报、地方政府公开资料和低空经济城市研究资料为底座，适合作为后续岗位需求模型的区域产业背景字段。",
+    "uavEnablement": "无人机赋能重点可从产业链和场景两端展开：产业链侧，围绕电子信息、智能制造、新能源汽车发展研发设计、飞控与通信、整机或部件制造、试验验证、运营服务和数据处理；场景侧，结合制造业第一大省、无人机龙头聚集，优先布局农林植保、电力和油气巡检、自然资源测绘、应急救援、交通巡查、低空物流和文旅航拍。对基础较强地区可关注eVTOL、通航装备和低空监管平台；对应用型地区则以行业作业、公共服务和县域低空基础设施为切入点。",
+    "enterpriseMatch": {
+      "uavCompanyCount": 21414,
+      "topCities": [
+        {
+          "city": "深圳市",
+          "count": 8847
+        },
+        {
+          "city": "广州市",
+          "count": 7589
+        },
+        {
+          "city": "东莞市",
+          "count": 1195
+        },
+        {
+          "city": "珠海市",
+          "count": 833
+        },
+        {
+          "city": "惠州市",
+          "count": 568
+        }
+      ],
+      "topEnterprises": [
+        {
+          "name": "广州航润航空技术有限公司",
+          "location": "广东省-广州市-白云区",
+          "invAmount": "未披露 未披露",
+          "year": 2025
+        },
+        {
+          "name": "御风未来飞行科技（广东）有限公司",
+          "location": "广东省-中山市",
+          "invAmount": "未披露",
+          "year": 2025
+        },
+        {
+          "name": "深圳大漠大智控技术有限公司",
+          "location": "广东省-深圳市-龙华区",
+          "invAmount": "上亿（级） 上亿（级） 数千万 数千万 数千万 数千万 数千万 元 元 元 元 元 元 元",
+          "year": 2025
+        },
+        {
+          "name": "深圳市科卫泰实业发展有限公司",
+          "location": "广东省-深圳市-宝安区",
+          "invAmount": "未披露",
+          "year": 2025
+        },
+        {
+          "name": "深圳市科卫泰实业发展有限公司",
+          "location": "广东省-深圳市-宝安区",
+          "invAmount": "未披露",
+          "year": 2025
+        },
+        {
+          "name": "深圳智航无人机有限公司",
+          "location": "广东省-深圳市-宝安区",
+          "invAmount": "未披露",
+          "year": 2025
+        },
+        {
+          "name": "深圳留形科技有限公司",
+          "location": "广东省-深圳市-龙华区",
+          "invAmount": "千万（级） 元",
+          "year": 2025
+        },
+        {
+          "name": "深圳禾芯互娱文化科技有限公司",
+          "location": "广东省-深圳市-南山区",
+          "invAmount": "未披露",
+          "year": 2025
+        },
+        {
+          "name": "珠海天晴航空航天科技有限公司",
+          "location": "广东省-珠海市-金湾区",
+          "invAmount": "未披露 未披露 未披露",
+          "year": 2025
+        },
+        {
+          "name": "中天泽智能装备有限公司",
+          "location": "广东省-深圳市-福田区",
+          "invAmount": "未披露",
+          "year": 2024
+        }
+      ]
+    },
+    "topEnterprises": [
+      {
+        "name": "广州航润航空技术有限公司",
+        "location": "广东省-广州市-白云区",
+        "invAmount": "未披露 未披露",
+        "year": 2025
+      },
+      {
+        "name": "御风未来飞行科技（广东）有限公司",
+        "location": "广东省-中山市",
+        "invAmount": "未披露",
+        "year": 2025
+      },
+      {
+        "name": "深圳大漠大智控技术有限公司",
+        "location": "广东省-深圳市-龙华区",
+        "invAmount": "上亿（级） 上亿（级） 数千万 数千万 数千万 数千万 数千万 元 元 元 元 元 元 元",
+        "year": 2025
+      },
+      {
+        "name": "深圳市科卫泰实业发展有限公司",
+        "location": "广东省-深圳市-宝安区",
+        "invAmount": "未披露",
+        "year": 2025
+      },
+      {
+        "name": "深圳市科卫泰实业发展有限公司",
+        "location": "广东省-深圳市-宝安区",
+        "invAmount": "未披露",
+        "year": 2025
+      },
+      {
+        "name": "深圳智航无人机有限公司",
+        "location": "广东省-深圳市-宝安区",
+        "invAmount": "未披露",
+        "year": 2025
+      },
+      {
+        "name": "深圳留形科技有限公司",
+        "location": "广东省-深圳市-龙华区",
+        "invAmount": "千万（级） 元",
+        "year": 2025
+      },
+      {
+        "name": "深圳禾芯互娱文化科技有限公司",
+        "location": "广东省-深圳市-南山区",
+        "invAmount": "未披露",
+        "year": 2025
+      },
+      {
+        "name": "珠海天晴航空航天科技有限公司",
+        "location": "广东省-珠海市-金湾区",
+        "invAmount": "未披露 未披露 未披露",
+        "year": 2025
+      },
+      {
+        "name": "中天泽智能装备有限公司",
+        "location": "广东省-深圳市-福田区",
+        "invAmount": "未披露",
+        "year": 2024
+      }
+    ],
+    "cities": [
+      {
+        "province": "广东省",
+        "city": "东莞市",
+        "cityType": "地级市",
+        "characterTags": [
+          "制造业第一大省",
+          "无人机龙头聚集"
+        ],
+        "pillarIndustries": [
+          "电子信息",
+          "智能制造",
+          "新能源汽车"
+        ],
+        "uavEnablement": "东莞市位于广东省，本条采用省级产业结构和城市区划信息做简化画像。结合当地电子信息、智能制造、新能源汽车等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.gd.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "广东省",
+        "city": "中山市",
+        "cityType": "地级市",
+        "characterTags": [
+          "制造业第一大省",
+          "无人机龙头聚集"
+        ],
+        "pillarIndustries": [
+          "电子信息",
+          "智能制造",
+          "新能源汽车"
+        ],
+        "uavEnablement": "中山市位于广东省，本条采用省级产业结构和城市区划信息做简化画像。结合当地电子信息、智能制造、新能源汽车等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.gd.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "广东省",
+        "city": "云浮市",
+        "cityType": "地级市",
+        "characterTags": [
+          "制造业第一大省",
+          "无人机龙头聚集"
+        ],
+        "pillarIndustries": [
+          "电子信息",
+          "智能制造",
+          "新能源汽车"
+        ],
+        "uavEnablement": "云浮市位于广东省，本条采用省级产业结构和城市区划信息做简化画像。结合当地电子信息、智能制造、新能源汽车等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.gd.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "广东省",
+        "city": "佛山市",
+        "cityType": "地级市",
+        "characterTags": [
+          "制造业第一大省",
+          "无人机龙头聚集"
+        ],
+        "pillarIndustries": [
+          "电子信息",
+          "智能制造",
+          "新能源汽车"
+        ],
+        "uavEnablement": "佛山市位于广东省，本条采用省级产业结构和城市区划信息做简化画像。结合当地电子信息、智能制造、新能源汽车等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.gd.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "广东省",
+        "city": "广州市",
+        "cityType": "副省级市",
+        "characterTags": [
+          "国家中心城市",
+          "汽车电子",
+          "低空应用先行"
+        ],
+        "pillarIndustries": [
+          "汽车",
+          "电子信息",
+          "商贸物流",
+          "生物医药"
+        ],
+        "uavEnablement": "广州在汽车电子、城市治理、商贸物流和低空载人交通应用方面场景丰富，无人机可赋能城市巡查、医疗急送、应急救援、文旅航拍、港口物流和eVTOL示范运营。",
+        "uavFocusScenes": [
+          "城市治理",
+          "应急救援",
+          "电力巡检",
+          "低空物流",
+          "测绘地理"
+        ],
+        "specialZones": [
+          "广州开发区",
+          "南沙新区",
+          "黄埔区"
+        ],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+          "https://www.nbd.com.cn/articles/2025-08-03/3999226.html",
+          "https://www.36kr.com/p/2944139848784776",
+          "https://www.gd.gov.cn/"
+        ],
+        "confidence": "high",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "广东省",
+        "city": "惠州市",
+        "cityType": "地级市",
+        "characterTags": [
+          "制造业第一大省",
+          "无人机龙头聚集"
+        ],
+        "pillarIndustries": [
+          "电子信息",
+          "智能制造",
+          "新能源汽车"
+        ],
+        "uavEnablement": "惠州市位于广东省，本条采用省级产业结构和城市区划信息做简化画像。结合当地电子信息、智能制造、新能源汽车等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.gd.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "广东省",
+        "city": "揭阳市",
+        "cityType": "地级市",
+        "characterTags": [
+          "制造业第一大省",
+          "无人机龙头聚集"
+        ],
+        "pillarIndustries": [
+          "电子信息",
+          "智能制造",
+          "新能源汽车"
+        ],
+        "uavEnablement": "揭阳市位于广东省，本条采用省级产业结构和城市区划信息做简化画像。结合当地电子信息、智能制造、新能源汽车等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.gd.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "广东省",
+        "city": "梅州市",
+        "cityType": "地级市",
+        "characterTags": [
+          "制造业第一大省",
+          "无人机龙头聚集"
+        ],
+        "pillarIndustries": [
+          "电子信息",
+          "智能制造",
+          "新能源汽车"
+        ],
+        "uavEnablement": "梅州市位于广东省，本条采用省级产业结构和城市区划信息做简化画像。结合当地电子信息、智能制造、新能源汽车等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.gd.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "广东省",
+        "city": "汕头市",
+        "cityType": "地级市",
+        "characterTags": [
+          "制造业第一大省",
+          "无人机龙头聚集"
+        ],
+        "pillarIndustries": [
+          "电子信息",
+          "智能制造",
+          "新能源汽车"
+        ],
+        "uavEnablement": "汕头市位于广东省，本条采用省级产业结构和城市区划信息做简化画像。结合当地电子信息、智能制造、新能源汽车等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.gd.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "广东省",
+        "city": "汕尾市",
+        "cityType": "地级市",
+        "characterTags": [
+          "制造业第一大省",
+          "无人机龙头聚集"
+        ],
+        "pillarIndustries": [
+          "电子信息",
+          "智能制造",
+          "新能源汽车"
+        ],
+        "uavEnablement": "汕尾市位于广东省，本条采用省级产业结构和城市区划信息做简化画像。结合当地电子信息、智能制造、新能源汽车等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.gd.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "广东省",
+        "city": "江门市",
+        "cityType": "地级市",
+        "characterTags": [
+          "制造业第一大省",
+          "无人机龙头聚集"
+        ],
+        "pillarIndustries": [
+          "电子信息",
+          "智能制造",
+          "新能源汽车"
+        ],
+        "uavEnablement": "江门市位于广东省，本条采用省级产业结构和城市区划信息做简化画像。结合当地电子信息、智能制造、新能源汽车等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.gd.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "广东省",
+        "city": "河源市",
+        "cityType": "地级市",
+        "characterTags": [
+          "制造业第一大省",
+          "无人机龙头聚集"
+        ],
+        "pillarIndustries": [
+          "电子信息",
+          "智能制造",
+          "新能源汽车"
+        ],
+        "uavEnablement": "河源市位于广东省，本条采用省级产业结构和城市区划信息做简化画像。结合当地电子信息、智能制造、新能源汽车等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.gd.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "广东省",
+        "city": "深圳市",
+        "cityType": "副省级市",
+        "characterTags": [
+          "全球无人机产业高地",
+          "电子信息",
+          "民营创新"
+        ],
+        "pillarIndustries": [
+          "无人机整机",
+          "消费电子",
+          "人工智能",
+          "低空服务"
+        ],
+        "uavEnablement": "深圳依托电子信息制造、通信模组、传感器、飞控算法和全球化供应链，形成从消费级无人机到行业无人机、低空运营服务和城市级应用的完整生态。无人机可重点服务城市治理、海岸和港口巡检、应急救援、即时配送、测绘巡检和文旅航拍，是后续岗位需求中研发、测试、运维、飞手和数据处理岗位最密集的城市之一。",
+        "uavFocusScenes": [
+          "城市治理",
+          "应急救援",
+          "电力巡检",
+          "低空物流",
+          "测绘地理",
+          "试飞测试"
+        ],
+        "specialZones": [
+          "深圳南山区",
+          "宝安低空经济产业公共服务平台",
+          "前海"
+        ],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+          "https://www.nbd.com.cn/articles/2025-08-03/3999226.html",
+          "https://www.36kr.com/p/2944139848784776",
+          "https://www.gd.gov.cn/"
+        ],
+        "confidence": "high",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "广东省",
+        "city": "清远市",
+        "cityType": "地级市",
+        "characterTags": [
+          "制造业第一大省",
+          "无人机龙头聚集"
+        ],
+        "pillarIndustries": [
+          "电子信息",
+          "智能制造",
+          "新能源汽车"
+        ],
+        "uavEnablement": "清远市位于广东省，本条采用省级产业结构和城市区划信息做简化画像。结合当地电子信息、智能制造、新能源汽车等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.gd.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "广东省",
+        "city": "湛江市",
+        "cityType": "地级市",
+        "characterTags": [
+          "制造业第一大省",
+          "无人机龙头聚集"
+        ],
+        "pillarIndustries": [
+          "电子信息",
+          "智能制造",
+          "新能源汽车"
+        ],
+        "uavEnablement": "湛江市位于广东省，本条采用省级产业结构和城市区划信息做简化画像。结合当地电子信息、智能制造、新能源汽车等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.gd.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "广东省",
+        "city": "潮州市",
+        "cityType": "地级市",
+        "characterTags": [
+          "制造业第一大省",
+          "无人机龙头聚集"
+        ],
+        "pillarIndustries": [
+          "电子信息",
+          "智能制造",
+          "新能源汽车"
+        ],
+        "uavEnablement": "潮州市位于广东省，本条采用省级产业结构和城市区划信息做简化画像。结合当地电子信息、智能制造、新能源汽车等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.gd.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "广东省",
+        "city": "珠海市",
+        "cityType": "地级市",
+        "characterTags": [
+          "航空航展城市",
+          "低空制造",
+          "海岛场景"
+        ],
+        "pillarIndustries": [
+          "航空装备",
+          "电子信息",
+          "海洋经济",
+          "旅游"
+        ],
+        "uavEnablement": "珠海具备航展品牌、航空产业园和海岛海岸场景，可发展低空制造、试飞展示、海岛物流、海事巡检、应急救援和低空文旅。",
+        "uavFocusScenes": [
+          "城市治理",
+          "应急救援",
+          "电力巡检",
+          "低空物流",
+          "测绘地理",
+          "海岸/港口巡检",
+          "试飞测试"
+        ],
+        "specialZones": [
+          "珠海航空产业园",
+          "横琴粤澳深度合作区"
+        ],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+          "https://www.nbd.com.cn/articles/2025-08-03/3999226.html",
+          "https://www.36kr.com/p/2944139848784776",
+          "https://www.gd.gov.cn/"
+        ],
+        "confidence": "high",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "广东省",
+        "city": "肇庆市",
+        "cityType": "地级市",
+        "characterTags": [
+          "制造业第一大省",
+          "无人机龙头聚集"
+        ],
+        "pillarIndustries": [
+          "电子信息",
+          "智能制造",
+          "新能源汽车"
+        ],
+        "uavEnablement": "肇庆市位于广东省，本条采用省级产业结构和城市区划信息做简化画像。结合当地电子信息、智能制造、新能源汽车等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.gd.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "广东省",
+        "city": "茂名市",
+        "cityType": "地级市",
+        "characterTags": [
+          "制造业第一大省",
+          "无人机龙头聚集"
+        ],
+        "pillarIndustries": [
+          "电子信息",
+          "智能制造",
+          "新能源汽车"
+        ],
+        "uavEnablement": "茂名市位于广东省，本条采用省级产业结构和城市区划信息做简化画像。结合当地电子信息、智能制造、新能源汽车等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.gd.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "广东省",
+        "city": "阳江市",
+        "cityType": "地级市",
+        "characterTags": [
+          "制造业第一大省",
+          "无人机龙头聚集"
+        ],
+        "pillarIndustries": [
+          "电子信息",
+          "智能制造",
+          "新能源汽车"
+        ],
+        "uavEnablement": "阳江市位于广东省，本条采用省级产业结构和城市区划信息做简化画像。结合当地电子信息、智能制造、新能源汽车等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.gd.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "广东省",
+        "city": "韶关市",
+        "cityType": "地级市",
+        "characterTags": [
+          "制造业第一大省",
+          "无人机龙头聚集"
+        ],
+        "pillarIndustries": [
+          "电子信息",
+          "智能制造",
+          "新能源汽车"
+        ],
+        "uavEnablement": "韶关市位于广东省，本条采用省级产业结构和城市区划信息做简化画像。结合当地电子信息、智能制造、新能源汽车等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.gd.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      }
+    ]
+  }
+}

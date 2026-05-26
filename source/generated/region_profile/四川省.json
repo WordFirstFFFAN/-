@@ -1,0 +1,844 @@
+{
+  "ok": true,
+  "data": {
+    "province": "四川省",
+    "provinceShort": "川",
+    "economicTier": "西南",
+    "characterTags": [
+      "航空航天与电子信息重镇",
+      "西部科创中心",
+      "复杂地形场景"
+    ],
+    "pillarIndustries": [
+      "电子信息",
+      "航空航天",
+      "装备制造",
+      "能源化工",
+      "特色农业"
+    ],
+    "uavFocusScenes": [
+      "农林植保",
+      "电力巡检",
+      "测绘地理",
+      "应急救援",
+      "文旅航拍",
+      "能源巡检",
+      "试飞测试",
+      "低空制造配套"
+    ],
+    "leadingCities": [
+      "成都市",
+      "绵阳市",
+      "自贡市"
+    ],
+    "topEnterpriseHints": [
+      "纵横股份",
+      "沃飞长空",
+      "腾盾科创"
+    ],
+    "policyContext": "四川省政府公开信息显示，省级层面围绕低空经济发展提出培育低空应用市场、提升空域使用效率、建设基础设施和推动通航制造等任务。",
+    "sources": [
+      "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+      "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+      "https://www.sc.gov.cn/",
+      "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+      "https://www.nbd.com.cn/articles/2025-08-03/3999226.html"
+    ],
+    "confidence": "high",
+    "extractedAt": "2026-05-18",
+    "updatedAt": "2026-05-18 17:31:43",
+    "economicHighlights": "四川省的产业基础以电子信息、航空航天、装备制造、能源化工为主，区域特征表现为航空航天与电子信息重镇、西部科创中心、复杂地形场景。从全国统一大市场和区域分工看，该地区既承接国家现代化产业体系建设，也拥有本地特色资源：一方面依托省会和重点城市集聚研发、制造、物流与服务业要素，另一方面在农业、能源、交通、文旅或海洋等场景中具备无人化、数字化改造需求。该画像以民政部县以上行政区划、国家统计公报、地方政府公开资料和低空经济城市研究资料为底座，适合作为后续岗位需求模型的区域产业背景字段。",
+    "uavEnablement": "无人机赋能重点可从产业链和场景两端展开：产业链侧，围绕电子信息、航空航天、装备制造发展研发设计、飞控与通信、整机或部件制造、试验验证、运营服务和数据处理；场景侧，结合航空航天与电子信息重镇、西部科创中心，优先布局农林植保、电力和油气巡检、自然资源测绘、应急救援、交通巡查、低空物流和文旅航拍。对基础较强地区可关注eVTOL、通航装备和低空监管平台；对应用型地区则以行业作业、公共服务和县域低空基础设施为切入点。",
+    "enterpriseMatch": {
+      "uavCompanyCount": 8405,
+      "topCities": [
+        {
+          "city": "成都市",
+          "count": 5847
+        },
+        {
+          "city": "绵阳市",
+          "count": 457
+        },
+        {
+          "city": "德阳市",
+          "count": 263
+        },
+        {
+          "city": "宜宾市",
+          "count": 210
+        },
+        {
+          "city": "南充市",
+          "count": 199
+        }
+      ],
+      "topEnterprises": [
+        {
+          "name": "四川九洲投资控股集团有限公司",
+          "location": "四川省-绵阳市-涪城区",
+          "invAmount": "未披露",
+          "year": 2025
+        },
+        {
+          "name": "四川九洲空管科技有限责任公司",
+          "location": "四川省-绵阳市-涪城区",
+          "invAmount": "4625.04 万元",
+          "year": 2025
+        },
+        {
+          "name": "四川傲势科技有限公司",
+          "location": "四川省-成都市-武侯区",
+          "invAmount": "数千万 数千万 数千万 元 元 元",
+          "year": 2025
+        },
+        {
+          "name": "四川沃飞长空科技发展有限公司",
+          "location": "四川省-成都市",
+          "invAmount": "未披露 未披露 未披露 未披露 未披露 未披露 未披露 未披露 未披露 未披露 未披露 未披露",
+          "year": 2025
+        },
+        {
+          "name": "四川珩泽华芯科技有限公司",
+          "location": "四川省-成都市-武侯区",
+          "invAmount": "未披露 未披露",
+          "year": 2025
+        },
+        {
+          "name": "成都智腾承启科技有限公司",
+          "location": "四川省-成都市-锦江区",
+          "invAmount": "数千万 元",
+          "year": 2025
+        },
+        {
+          "name": "成都空御科技有限公司",
+          "location": "四川省-成都市-双流区",
+          "invAmount": "未披露",
+          "year": 2025
+        },
+        {
+          "name": "成都航新航空装备科技有限公司",
+          "location": "四川省-成都市-新都区",
+          "invAmount": "10000.00 2500.00 2000.00 1360.00 万元 万元 万元 万元",
+          "year": 2025
+        },
+        {
+          "name": "成都讯领科技有限公司",
+          "location": "四川省-成都市-郫都区",
+          "invAmount": "未披露",
+          "year": 2025
+        },
+        {
+          "name": "四川九洲投资控股集团有限公司",
+          "location": "四川省-绵阳市-涪城区",
+          "invAmount": "未披露",
+          "year": 2024
+        }
+      ]
+    },
+    "topEnterprises": [
+      {
+        "name": "四川九洲投资控股集团有限公司",
+        "location": "四川省-绵阳市-涪城区",
+        "invAmount": "未披露",
+        "year": 2025
+      },
+      {
+        "name": "四川九洲空管科技有限责任公司",
+        "location": "四川省-绵阳市-涪城区",
+        "invAmount": "4625.04 万元",
+        "year": 2025
+      },
+      {
+        "name": "四川傲势科技有限公司",
+        "location": "四川省-成都市-武侯区",
+        "invAmount": "数千万 数千万 数千万 元 元 元",
+        "year": 2025
+      },
+      {
+        "name": "四川沃飞长空科技发展有限公司",
+        "location": "四川省-成都市",
+        "invAmount": "未披露 未披露 未披露 未披露 未披露 未披露 未披露 未披露 未披露 未披露 未披露 未披露",
+        "year": 2025
+      },
+      {
+        "name": "四川珩泽华芯科技有限公司",
+        "location": "四川省-成都市-武侯区",
+        "invAmount": "未披露 未披露",
+        "year": 2025
+      },
+      {
+        "name": "成都智腾承启科技有限公司",
+        "location": "四川省-成都市-锦江区",
+        "invAmount": "数千万 元",
+        "year": 2025
+      },
+      {
+        "name": "成都空御科技有限公司",
+        "location": "四川省-成都市-双流区",
+        "invAmount": "未披露",
+        "year": 2025
+      },
+      {
+        "name": "成都航新航空装备科技有限公司",
+        "location": "四川省-成都市-新都区",
+        "invAmount": "10000.00 2500.00 2000.00 1360.00 万元 万元 万元 万元",
+        "year": 2025
+      },
+      {
+        "name": "成都讯领科技有限公司",
+        "location": "四川省-成都市-郫都区",
+        "invAmount": "未披露",
+        "year": 2025
+      },
+      {
+        "name": "四川九洲投资控股集团有限公司",
+        "location": "四川省-绵阳市-涪城区",
+        "invAmount": "未披露",
+        "year": 2024
+      }
+    ],
+    "cities": [
+      {
+        "province": "四川省",
+        "city": "乐山市",
+        "cityType": "地级市",
+        "characterTags": [
+          "航空航天与电子信息重镇",
+          "西部科创中心"
+        ],
+        "pillarIndustries": [
+          "电子信息",
+          "航空航天",
+          "装备制造"
+        ],
+        "uavEnablement": "乐山市位于四川省，本条采用省级产业结构和城市区划信息做简化画像。结合当地电子信息、航空航天、装备制造等基础，无人机应用优先面向农林植保、电力巡检、应急救援、工业巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.sc.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "四川省",
+        "city": "内江市",
+        "cityType": "地级市",
+        "characterTags": [
+          "航空航天与电子信息重镇",
+          "西部科创中心"
+        ],
+        "pillarIndustries": [
+          "电子信息",
+          "航空航天",
+          "装备制造"
+        ],
+        "uavEnablement": "内江市位于四川省，本条采用省级产业结构和城市区划信息做简化画像。结合当地电子信息、航空航天、装备制造等基础，无人机应用优先面向农林植保、电力巡检、应急救援、工业巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.sc.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "四川省",
+        "city": "凉山彝族自治州",
+        "cityType": "自治州",
+        "characterTags": [
+          "航空航天与电子信息重镇",
+          "西部科创中心"
+        ],
+        "pillarIndustries": [
+          "电子信息",
+          "航空航天",
+          "装备制造"
+        ],
+        "uavEnablement": "凉山彝族自治州位于四川省，本条采用省级产业结构和城市区划信息做简化画像。结合当地电子信息、航空航天、装备制造等基础，无人机应用优先面向农林植保、电力巡检、应急救援、工业巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.sc.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "四川省",
+        "city": "南充市",
+        "cityType": "地级市",
+        "characterTags": [
+          "航空航天与电子信息重镇",
+          "西部科创中心"
+        ],
+        "pillarIndustries": [
+          "电子信息",
+          "航空航天",
+          "装备制造"
+        ],
+        "uavEnablement": "南充市位于四川省，本条采用省级产业结构和城市区划信息做简化画像。结合当地电子信息、航空航天、装备制造等基础，无人机应用优先面向农林植保、电力巡检、应急救援、工业巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.sc.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "四川省",
+        "city": "宜宾市",
+        "cityType": "地级市",
+        "characterTags": [
+          "航空航天与电子信息重镇",
+          "西部科创中心"
+        ],
+        "pillarIndustries": [
+          "电子信息",
+          "航空航天",
+          "装备制造"
+        ],
+        "uavEnablement": "宜宾市位于四川省，本条采用省级产业结构和城市区划信息做简化画像。结合当地电子信息、航空航天、装备制造等基础，无人机应用优先面向农林植保、电力巡检、应急救援、工业巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.sc.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "四川省",
+        "city": "巴中市",
+        "cityType": "地级市",
+        "characterTags": [
+          "航空航天与电子信息重镇",
+          "西部科创中心"
+        ],
+        "pillarIndustries": [
+          "电子信息",
+          "航空航天",
+          "装备制造"
+        ],
+        "uavEnablement": "巴中市位于四川省，本条采用省级产业结构和城市区划信息做简化画像。结合当地电子信息、航空航天、装备制造等基础，无人机应用优先面向农林植保、电力巡检、应急救援、工业巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.sc.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "四川省",
+        "city": "广元市",
+        "cityType": "地级市",
+        "characterTags": [
+          "航空航天与电子信息重镇",
+          "西部科创中心"
+        ],
+        "pillarIndustries": [
+          "电子信息",
+          "航空航天",
+          "装备制造"
+        ],
+        "uavEnablement": "广元市位于四川省，本条采用省级产业结构和城市区划信息做简化画像。结合当地电子信息、航空航天、装备制造等基础，无人机应用优先面向农林植保、电力巡检、应急救援、工业巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.sc.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "四川省",
+        "city": "广安市",
+        "cityType": "地级市",
+        "characterTags": [
+          "航空航天与电子信息重镇",
+          "西部科创中心"
+        ],
+        "pillarIndustries": [
+          "电子信息",
+          "航空航天",
+          "装备制造"
+        ],
+        "uavEnablement": "广安市位于四川省，本条采用省级产业结构和城市区划信息做简化画像。结合当地电子信息、航空航天、装备制造等基础，无人机应用优先面向农林植保、电力巡检、应急救援、工业巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.sc.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "四川省",
+        "city": "德阳市",
+        "cityType": "地级市",
+        "characterTags": [
+          "航空航天与电子信息重镇",
+          "西部科创中心"
+        ],
+        "pillarIndustries": [
+          "电子信息",
+          "航空航天",
+          "装备制造"
+        ],
+        "uavEnablement": "德阳市位于四川省，本条采用省级产业结构和城市区划信息做简化画像。结合当地电子信息、航空航天、装备制造等基础，无人机应用优先面向农林植保、电力巡检、应急救援、工业巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.sc.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "四川省",
+        "city": "成都市",
+        "cityType": "副省级市",
+        "characterTags": [
+          "西部科创中心",
+          "航空航天",
+          "电子信息"
+        ],
+        "pillarIndustries": [
+          "电子信息",
+          "航空航天",
+          "软件服务",
+          "智能制造"
+        ],
+        "uavEnablement": "成都依托电子信息、航空航天和软件服务业基础，在工业无人机、低空运营、城市治理和山区应急场景具备较强承载力。无人机赋能方向包括巡检巡查、物流配送、测绘遥感、应急救援、文旅航拍和eVTOL研发试验。",
+        "uavFocusScenes": [
+          "城市治理",
+          "应急救援",
+          "电力巡检",
+          "低空物流",
+          "测绘地理",
+          "试飞测试"
+        ],
+        "specialZones": [
+          "成都高新区",
+          "天府新区",
+          "双流航空经济区"
+        ],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+          "https://www.nbd.com.cn/articles/2025-08-03/3999226.html",
+          "https://www.36kr.com/p/2944139848784776",
+          "https://www.sc.gov.cn/"
+        ],
+        "confidence": "high",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "四川省",
+        "city": "攀枝花市",
+        "cityType": "地级市",
+        "characterTags": [
+          "航空航天与电子信息重镇",
+          "西部科创中心"
+        ],
+        "pillarIndustries": [
+          "电子信息",
+          "航空航天",
+          "装备制造"
+        ],
+        "uavEnablement": "攀枝花市位于四川省，本条采用省级产业结构和城市区划信息做简化画像。结合当地电子信息、航空航天、装备制造等基础，无人机应用优先面向农林植保、电力巡检、应急救援、工业巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.sc.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "四川省",
+        "city": "泸州市",
+        "cityType": "地级市",
+        "characterTags": [
+          "航空航天与电子信息重镇",
+          "西部科创中心"
+        ],
+        "pillarIndustries": [
+          "电子信息",
+          "航空航天",
+          "装备制造"
+        ],
+        "uavEnablement": "泸州市位于四川省，本条采用省级产业结构和城市区划信息做简化画像。结合当地电子信息、航空航天、装备制造等基础，无人机应用优先面向农林植保、电力巡检、应急救援、工业巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.sc.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "四川省",
+        "city": "甘孜藏族自治州",
+        "cityType": "自治州",
+        "characterTags": [
+          "航空航天与电子信息重镇",
+          "西部科创中心"
+        ],
+        "pillarIndustries": [
+          "电子信息",
+          "航空航天",
+          "装备制造"
+        ],
+        "uavEnablement": "甘孜藏族自治州位于四川省，本条采用省级产业结构和城市区划信息做简化画像。结合当地电子信息、航空航天、装备制造等基础，无人机应用优先面向农林植保、电力巡检、应急救援、工业巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.sc.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "四川省",
+        "city": "眉山市",
+        "cityType": "地级市",
+        "characterTags": [
+          "航空航天与电子信息重镇",
+          "西部科创中心"
+        ],
+        "pillarIndustries": [
+          "电子信息",
+          "航空航天",
+          "装备制造"
+        ],
+        "uavEnablement": "眉山市位于四川省，本条采用省级产业结构和城市区划信息做简化画像。结合当地电子信息、航空航天、装备制造等基础，无人机应用优先面向农林植保、电力巡检、应急救援、工业巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.sc.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "四川省",
+        "city": "绵阳市",
+        "cityType": "地级市",
+        "characterTags": [
+          "航空航天与电子信息重镇",
+          "西部科创中心"
+        ],
+        "pillarIndustries": [
+          "电子信息",
+          "航空航天",
+          "装备制造"
+        ],
+        "uavEnablement": "绵阳市位于四川省，本条采用省级产业结构和城市区划信息做简化画像。结合当地电子信息、航空航天、装备制造等基础，无人机应用优先面向农林植保、电力巡检、应急救援、工业巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.sc.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "四川省",
+        "city": "自贡市",
+        "cityType": "地级市",
+        "characterTags": [
+          "航空航天与电子信息重镇",
+          "西部科创中心"
+        ],
+        "pillarIndustries": [
+          "电子信息",
+          "航空航天",
+          "装备制造"
+        ],
+        "uavEnablement": "自贡市位于四川省，本条采用省级产业结构和城市区划信息做简化画像。结合当地电子信息、航空航天、装备制造等基础，无人机应用优先面向农林植保、电力巡检、应急救援、工业巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.sc.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "四川省",
+        "city": "资阳市",
+        "cityType": "地级市",
+        "characterTags": [
+          "航空航天与电子信息重镇",
+          "西部科创中心"
+        ],
+        "pillarIndustries": [
+          "电子信息",
+          "航空航天",
+          "装备制造"
+        ],
+        "uavEnablement": "资阳市位于四川省，本条采用省级产业结构和城市区划信息做简化画像。结合当地电子信息、航空航天、装备制造等基础，无人机应用优先面向农林植保、电力巡检、应急救援、工业巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.sc.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "四川省",
+        "city": "达州市",
+        "cityType": "地级市",
+        "characterTags": [
+          "航空航天与电子信息重镇",
+          "西部科创中心"
+        ],
+        "pillarIndustries": [
+          "电子信息",
+          "航空航天",
+          "装备制造"
+        ],
+        "uavEnablement": "达州市位于四川省，本条采用省级产业结构和城市区划信息做简化画像。结合当地电子信息、航空航天、装备制造等基础，无人机应用优先面向农林植保、电力巡检、应急救援、工业巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.sc.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "四川省",
+        "city": "遂宁市",
+        "cityType": "地级市",
+        "characterTags": [
+          "航空航天与电子信息重镇",
+          "西部科创中心"
+        ],
+        "pillarIndustries": [
+          "电子信息",
+          "航空航天",
+          "装备制造"
+        ],
+        "uavEnablement": "遂宁市位于四川省，本条采用省级产业结构和城市区划信息做简化画像。结合当地电子信息、航空航天、装备制造等基础，无人机应用优先面向农林植保、电力巡检、应急救援、工业巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.sc.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "四川省",
+        "city": "阿坝藏族羌族自治州",
+        "cityType": "自治州",
+        "characterTags": [
+          "航空航天与电子信息重镇",
+          "西部科创中心"
+        ],
+        "pillarIndustries": [
+          "电子信息",
+          "航空航天",
+          "装备制造"
+        ],
+        "uavEnablement": "阿坝藏族羌族自治州位于四川省，本条采用省级产业结构和城市区划信息做简化画像。结合当地电子信息、航空航天、装备制造等基础，无人机应用优先面向农林植保、电力巡检、应急救援、工业巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.sc.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "四川省",
+        "city": "雅安市",
+        "cityType": "地级市",
+        "characterTags": [
+          "航空航天与电子信息重镇",
+          "西部科创中心"
+        ],
+        "pillarIndustries": [
+          "电子信息",
+          "航空航天",
+          "装备制造"
+        ],
+        "uavEnablement": "雅安市位于四川省，本条采用省级产业结构和城市区划信息做简化画像。结合当地电子信息、航空航天、装备制造等基础，无人机应用优先面向农林植保、电力巡检、应急救援、工业巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "工业巡检"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.sc.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      }
+    ]
+  }
+}

@@ -1,0 +1,349 @@
+{
+  "ok": true,
+  "data": {
+    "province": "青海省",
+    "provinceShort": "青",
+    "economicTier": "西部",
+    "characterTags": [
+      "清洁能源基地",
+      "高原生态",
+      "盐湖资源"
+    ],
+    "pillarIndustries": [
+      "清洁能源",
+      "盐湖化工",
+      "有色金属",
+      "生态农牧业",
+      "文旅"
+    ],
+    "uavFocusScenes": [
+      "农林植保",
+      "电力巡检",
+      "测绘地理",
+      "应急救援",
+      "文旅航拍",
+      "能源巡检"
+    ],
+    "leadingCities": [
+      "西宁市",
+      "海西蒙古族藏族自治州"
+    ],
+    "topEnterpriseHints": [],
+    "policyContext": "未检索到可稳定引用的省级低空经济专项政策文本；本条主要依据产业基础和公开统计/区划资料做应用方向判断。",
+    "sources": [
+      "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+      "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+      "https://www.qinghai.gov.cn/",
+      "https://economy.gmw.cn/2026-02/24/content_38606624.htm",
+      "https://www.nbd.com.cn/articles/2025-08-03/3999226.html"
+    ],
+    "confidence": "low",
+    "extractedAt": "2026-05-18",
+    "updatedAt": "2026-05-18 17:31:43",
+    "economicHighlights": "青海省的产业基础以清洁能源、盐湖化工、有色金属、生态农牧业为主，区域特征表现为清洁能源基地、高原生态、盐湖资源。从全国统一大市场和区域分工看，该地区既承接国家现代化产业体系建设，也拥有本地特色资源：一方面依托省会和重点城市集聚研发、制造、物流与服务业要素，另一方面在农业、能源、交通、文旅或海洋等场景中具备无人化、数字化改造需求。该画像以民政部县以上行政区划、国家统计公报、地方政府公开资料和低空经济城市研究资料为底座，适合作为后续岗位需求模型的区域产业背景字段。",
+    "uavEnablement": "无人机赋能重点可从产业链和场景两端展开：产业链侧，围绕清洁能源、盐湖化工、有色金属发展研发设计、飞控与通信、整机或部件制造、试验验证、运营服务和数据处理；场景侧，结合清洁能源基地、高原生态，优先布局农林植保、电力和油气巡检、自然资源测绘、应急救援、交通巡查、低空物流和文旅航拍。对基础较强地区可关注eVTOL、通航装备和低空监管平台；对应用型地区则以行业作业、公共服务和县域低空基础设施为切入点。",
+    "enterpriseMatch": {
+      "uavCompanyCount": 721,
+      "topCities": [
+        {
+          "city": "西宁市",
+          "count": 570
+        },
+        {
+          "city": "海东市",
+          "count": 51
+        },
+        {
+          "city": "海西蒙古族藏族自治州",
+          "count": 46
+        },
+        {
+          "city": "海南藏族自治州",
+          "count": 26
+        },
+        {
+          "city": "海北藏族自治州",
+          "count": 15
+        }
+      ],
+      "topEnterprises": [
+        {
+          "name": "中国水利水电第四工程局有限公司",
+          "location": "青海省-西宁市",
+          "invAmount": "未披露",
+          "year": 2019
+        },
+        {
+          "name": "中国水利水电第四工程局有限公司",
+          "location": "青海省-西宁市",
+          "invAmount": "未披露",
+          "year": 2018
+        }
+      ]
+    },
+    "topEnterprises": [
+      {
+        "name": "中国水利水电第四工程局有限公司",
+        "location": "青海省-西宁市",
+        "invAmount": "未披露",
+        "year": 2019
+      },
+      {
+        "name": "中国水利水电第四工程局有限公司",
+        "location": "青海省-西宁市",
+        "invAmount": "未披露",
+        "year": 2018
+      }
+    ],
+    "cities": [
+      {
+        "province": "青海省",
+        "city": "果洛藏族自治州",
+        "cityType": "自治州",
+        "characterTags": [
+          "清洁能源基地",
+          "高原生态"
+        ],
+        "pillarIndustries": [
+          "清洁能源",
+          "盐湖化工",
+          "有色金属"
+        ],
+        "uavEnablement": "果洛藏族自治州位于青海省，本条采用省级产业结构和城市区划信息做简化画像。结合当地清洁能源、盐湖化工、有色金属等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检",
+          "文旅航拍"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.qinghai.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "青海省",
+        "city": "海东市",
+        "cityType": "地级市",
+        "characterTags": [
+          "清洁能源基地",
+          "高原生态"
+        ],
+        "pillarIndustries": [
+          "清洁能源",
+          "盐湖化工",
+          "有色金属"
+        ],
+        "uavEnablement": "海东市位于青海省，本条采用省级产业结构和城市区划信息做简化画像。结合当地清洁能源、盐湖化工、有色金属等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检",
+          "文旅航拍"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.qinghai.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "青海省",
+        "city": "海北藏族自治州",
+        "cityType": "自治州",
+        "characterTags": [
+          "清洁能源基地",
+          "高原生态"
+        ],
+        "pillarIndustries": [
+          "清洁能源",
+          "盐湖化工",
+          "有色金属"
+        ],
+        "uavEnablement": "海北藏族自治州位于青海省，本条采用省级产业结构和城市区划信息做简化画像。结合当地清洁能源、盐湖化工、有色金属等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检",
+          "文旅航拍"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.qinghai.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "青海省",
+        "city": "海南藏族自治州",
+        "cityType": "自治州",
+        "characterTags": [
+          "清洁能源基地",
+          "高原生态"
+        ],
+        "pillarIndustries": [
+          "清洁能源",
+          "盐湖化工",
+          "有色金属"
+        ],
+        "uavEnablement": "海南藏族自治州位于青海省，本条采用省级产业结构和城市区划信息做简化画像。结合当地清洁能源、盐湖化工、有色金属等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检",
+          "文旅航拍"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.qinghai.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "青海省",
+        "city": "海西蒙古族藏族自治州",
+        "cityType": "自治州",
+        "characterTags": [
+          "清洁能源基地",
+          "高原生态"
+        ],
+        "pillarIndustries": [
+          "清洁能源",
+          "盐湖化工",
+          "有色金属"
+        ],
+        "uavEnablement": "海西蒙古族藏族自治州位于青海省，本条采用省级产业结构和城市区划信息做简化画像。结合当地清洁能源、盐湖化工、有色金属等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检",
+          "文旅航拍"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.qinghai.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "青海省",
+        "city": "玉树藏族自治州",
+        "cityType": "自治州",
+        "characterTags": [
+          "清洁能源基地",
+          "高原生态"
+        ],
+        "pillarIndustries": [
+          "清洁能源",
+          "盐湖化工",
+          "有色金属"
+        ],
+        "uavEnablement": "玉树藏族自治州位于青海省，本条采用省级产业结构和城市区划信息做简化画像。结合当地清洁能源、盐湖化工、有色金属等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检",
+          "文旅航拍"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.qinghai.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "青海省",
+        "city": "西宁市",
+        "cityType": "地级市",
+        "characterTags": [
+          "清洁能源基地",
+          "高原生态"
+        ],
+        "pillarIndustries": [
+          "清洁能源",
+          "盐湖化工",
+          "有色金属"
+        ],
+        "uavEnablement": "西宁市位于青海省，本条采用省级产业结构和城市区划信息做简化画像。结合当地清洁能源、盐湖化工、有色金属等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检",
+          "文旅航拍"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.qinghai.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      },
+      {
+        "province": "青海省",
+        "city": "黄南藏族自治州",
+        "cityType": "自治州",
+        "characterTags": [
+          "清洁能源基地",
+          "高原生态"
+        ],
+        "pillarIndustries": [
+          "清洁能源",
+          "盐湖化工",
+          "有色金属"
+        ],
+        "uavEnablement": "黄南藏族自治州位于青海省，本条采用省级产业结构和城市区划信息做简化画像。结合当地清洁能源、盐湖化工、有色金属等基础，无人机应用优先面向农林植保、电力巡检、应急救援、能源巡检，可承接行业作业、公共服务和县域低空基础设施建设需求。未检索到稳定的市级低空经济专项资料，后续如用于重点城市分析建议补充地方统计公报、产业规划和企业名录。",
+        "uavFocusScenes": [
+          "农林植保",
+          "电力巡检",
+          "应急救援",
+          "能源巡检",
+          "文旅航拍"
+        ],
+        "specialZones": [],
+        "sources": [
+          "https://www.mca.gov.cn/mzsj/xzqh/2025/202401xzqh.html",
+          "https://www.stats.gov.cn/xxgk/sjfb/tjgb2020/202602/t20260228_1962662.html",
+          "https://www.qinghai.gov.cn/"
+        ],
+        "confidence": "low",
+        "extractedAt": "2026-05-18",
+        "updatedAt": "2026-05-18 17:31:43"
+      }
+    ]
+  }
+}
