@@ -10,7 +10,24 @@ export default defineConfig({
         host: '0.0.0.0',
         historyApiFallback: true
     },
-    plugins: [vue()],
+    plugins: [
+        {
+            name: 'talent-demand-report-history-fallback',
+            configureServer(server) {
+                server.middlewares.use((req, _res, next) => {
+                    if (
+                        req.url?.startsWith('/admin/drone_data_platform_talent_demand_report') ||
+                        req.url?.startsWith('/admin/drone_data_platform') ||
+                        req.url?.startsWith('/script-output')
+                    ) {
+                        req.url = '/talent-demand-report.html';
+                    }
+                    next();
+                });
+            }
+        },
+        vue()
+    ],
     resolve: {
         alias: {
             '@': fileURLToPath(new URL('./src', import.meta.url))
