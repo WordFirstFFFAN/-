@@ -25,7 +25,11 @@ function filterLayoutsBySchools(layouts: ComparisonLayout[], schools: School[]) 
 }
 
 function cleanValue(value: unknown) {
-  return String(value ?? '').trim();
+  return String(value ?? '')
+    .replace(/\s*(?:source\s*=\s*|来源|源)?【来源:[^】]*】/gi, '')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
 }
 
 function field(label: string, value: unknown) {

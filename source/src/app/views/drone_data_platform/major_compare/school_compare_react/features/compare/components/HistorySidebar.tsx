@@ -73,7 +73,14 @@ function ComparisonGroup({
                 >
                   ×
                 </button>
-                <span className="history-sidebar__compare-mark" aria-hidden="true">对比</span>
+                <button
+                  className="history-sidebar__compare-mark"
+                  type="button"
+                  aria-label="跳转对比"
+                  onClick={() => onRestoreComparison(layout)}
+                >
+                  对比
+                </button>
               </li>
             );
           })}

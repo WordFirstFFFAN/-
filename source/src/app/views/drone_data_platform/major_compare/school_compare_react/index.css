@@ -358,7 +358,9 @@ textarea,
 
 .history-sidebar__item {
   position: relative;
+  padding-right: 24px;
   border-bottom: 1px solid #dce8f5;
+  background: #fff;
 }
 .history-sidebar__item:last-child {
   border-bottom: none;
@@ -366,7 +368,7 @@ textarea,
 
 .history-sidebar__button {
   width: 100%;
-  padding: 8px 30px 8px 12px;
+  padding: 8px 8px 8px 12px;
   border: none;
   border-left: 3px solid transparent;
   border-radius: 0;
@@ -384,7 +386,7 @@ textarea,
 .history-sidebar__delete-btn {
   position: absolute;
   top: 0;
-  right: 0;
+  right: 2px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -401,14 +403,18 @@ textarea,
 
 .history-sidebar__delete-btn:hover {
   background: transparent;
-  color: #d43f3a;
+  color: #8aa8c6;
 }
 
 .history-sidebar__compare-mark {
   position: absolute;
   top: 50%;
-  right: 10px;
-  transform: translate(50%, -35%);
+  right: 7px;
+  transform: translateY(-25%);
+  display: block;
+  padding: 0;
+  border: none;
+  background: transparent;
   writing-mode: vertical-rl;
   text-orientation: upright;
   color: #aac4dc;
@@ -418,6 +424,10 @@ textarea,
   letter-spacing: 1px;
   text-align: center;
   user-select: none;
+}
+
+.history-sidebar__item:hover .history-sidebar__compare-mark {
+  color: #6fa7da;
 }
 
 .history-sidebar__school-line {
