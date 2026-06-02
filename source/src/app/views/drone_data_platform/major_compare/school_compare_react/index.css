@@ -1,0 +1,1211 @@
+@font-face {
+  font-family: "HarmonyOS Sans SC";
+  src: url("../../assets/fonts/HarmonyOS_Sans_SC_Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "HarmonyOS Sans SC";
+  src: url("../../assets/fonts/HarmonyOS_Sans_SC_Medium.ttf") format("truetype");
+  font-weight: 500 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  font-family: "HarmonyOS Sans SC", "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+  color: #16324f;
+  background: #f4f8fc;
+  line-height: 1.5;
+  font-weight: 400;
+  --border: #c8d8e8;
+  --text-muted: #7a99b8;
+  --label-col: 160px;
+  --category-col: 116px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 1280px;
+  background: #f4f8fc;
+}
+
+button,
+select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  color: #1b5fa7;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+.app-shell {
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 32px 40px 40px;
+}
+
+.app-header {
+  margin-bottom: 24px;
+}
+
+.app-header h1 {
+  margin: 0;
+  font-size: 36px;
+  line-height: 1.2;
+  color: #12365c;
+}
+
+.major-selector-bar {
+  display: grid;
+  align-items: center;
+  gap: 0;
+  grid-template-columns: var(--category-col) var(--label-col) 1fr 1fr var(--third-col, 1fr);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+
+.major-selector-bar__label-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 96px;
+  grid-column: 1 / 3;
+  padding: 0 12px;
+  border: 2px solid #90b8d8;
+  border-left: none;
+  border-top: none;
+  border-radius: 0;
+  background: #dfeefa;
+  color: #12365c;
+  font-size: 16px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.major-selector-bar__major-cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 96px;
+  grid-column: 3 / 6;
+  border: 2px solid #90b8d8;
+  border-radius: 0;
+  border-left: none;
+  border-top: none;
+  border-right: none;
+  background: #f1f7fd;
+}
+
+.major-selector-bar__major-cell:hover {
+  background: radial-gradient(circle at center, #f1f7fd 0%, #e6f2fc 52%, #d3e9fb 100%);
+}
+
+html,
+body,
+button,
+input,
+select,
+textarea,
+[class^="comparison-sections__"],
+[class^="history-sidebar__"],
+[class^="major-selector-bar__"],
+[class^="school-picker__"],
+[class^="add-school-card__"],
+[class^="materials-section__"] {
+  font-family: "HarmonyOS Sans SC", "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+}
+
+.major-selector-bar__major-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 96px;
+  padding: 0 20px;
+  border: none;
+  background: transparent;
+  max-width: calc(100% - 32px);
+  color: #12365c;
+  font-size: 18px;
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+}
+
+.major-selector-bar__major-button:hover {
+  color: #2d7dd2;
+}
+
+.major-selector-bar__chevron {
+  position: relative;
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  color: #12365c;
+  font-size: 0;
+  line-height: 0;
+  pointer-events: none;
+}
+
+.major-selector-bar__chevron::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+}
+
+.major-selector-bar__menu {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 50%;
+  z-index: 240;
+  width: min(560px, calc(100% - 48px));
+  max-height: 320px;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  border: 2px solid #90b8d8;
+  background: #fff;
+  box-shadow: 0 8px 20px rgba(18, 54, 92, 0.14);
+}
+
+.major-selector-bar__menu-jump {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border-bottom: 2px solid #90b8d8;
+  background: #dfeefa;
+}
+
+.major-selector-bar__menu-jump-btn {
+  min-height: 38px;
+  border: none;
+  border-right: 1px solid #b8d0e8;
+  background: transparent;
+  color: #12365c;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.major-selector-bar__menu-jump-btn:last-child {
+  border-right: none;
+}
+
+.major-selector-bar__menu-jump-btn:hover {
+  background: #cfe4f7;
+  color: #1a5490;
+}
+
+.major-selector-bar__menu-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.major-selector-bar__menu-group + .major-selector-bar__menu-group {
+  border-top: 2px solid #90b8d8;
+}
+
+.major-selector-bar__menu-heading {
+  padding: 10px 14px 8px;
+  background: #eef6fc;
+  color: #1a5490;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.major-selector-bar__menu-group-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.major-selector-bar__menu-option {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 14px;
+  border: none;
+  border-bottom: 1px solid #e1edf7;
+  background: #fff;
+  color: #12365c;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.major-selector-bar__menu-option:hover,
+.major-selector-bar__menu-option--active {
+  background: #dbeeff;
+  color: #1a5490;
+}
+
+.major-empty-state {
+  margin-left: 240px;
+  padding: 24px;
+  border-top: 3px solid #4a90d9;
+  background: #fff;
+  color: #56708f;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.major-load-error {
+  padding: 10px 14px;
+  border: 1px solid #f3c5c5;
+  background: #fff5f5;
+  color: #b42318;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.app-layout {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.app-main-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.history-sidebar,
+.comparison-sections,
+.materials-section {
+  border: none;
+  border-radius: 0;
+  background: #fff;
+  box-shadow: none;
+  border-top: 3px solid #4a90d9;
+}
+
+.history-sidebar {
+  position: sticky;
+  top: 24px;
+  padding: 18px 16px;
+}
+
+.history-sidebar__group + .history-sidebar__group {
+  margin-top: 24px;
+  padding-top: 24px;
+  border-top: 1px solid #e1ebf5;
+}
+
+.history-sidebar h2,
+.materials-section h2,
+.materials-section h3 {
+  color: #12365c;
+}
+
+.history-sidebar h2,
+.materials-section h2 {
+  margin: 0 0 14px;
+  font-size: 18px;
+}
+
+.history-sidebar__empty,
+.materials-section__empty,
+.materials-section__description {
+  margin: 0;
+  color: #56708f;
+}
+
+.history-sidebar__list,
+.comparison-sections__list,
+.materials-section__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.history-sidebar__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  border: 1px solid #dce8f5;
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.history-sidebar__item {
+  position: relative;
+  border-bottom: 1px solid #dce8f5;
+}
+.history-sidebar__item:last-child {
+  border-bottom: none;
+}
+
+.history-sidebar__button {
+  width: 100%;
+  padding: 8px 30px 8px 12px;
+  border: none;
+  border-left: 3px solid transparent;
+  border-radius: 0;
+  background: #fff;
+  color: #16324f;
+  text-align: left;
+  font-size: 13px;
+}
+
+.history-sidebar__button:hover {
+  background: #f0f6ff;
+  border-left-color: #2d7dd2;
+}
+
+.history-sidebar__delete-btn {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: #8aa8c6;
+  font-size: 16px;
+  line-height: 1;
+}
+
+.history-sidebar__delete-btn:hover {
+  background: transparent;
+  color: #d43f3a;
+}
+
+.history-sidebar__compare-mark {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  transform: translate(50%, -35%);
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  color: #aac4dc;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 1px;
+  text-align: center;
+  user-select: none;
+}
+
+.history-sidebar__school-line {
+  display: block;
+  line-height: 1.4;
+  word-break: break-all;
+}
+
+.history-sidebar__badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #dcecff;
+  color: #1d5f9f;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.history-sidebar__save {
+  margin-bottom: 20px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid #e1ebf5;
+}
+
+.history-sidebar__save-btn {
+  display: block;
+  width: auto;
+  margin: 0 auto 8px;
+  padding: 9px 28px;
+  border: 0;
+  border-radius: 3px;
+  background: #2d7dd2;
+  color: #fff;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.history-sidebar__save-btn:hover {
+  background: #246bb8;
+}
+
+.history-sidebar__saved-count {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: #56708f;
+}
+
+.comparison-sections {
+  padding: 0;
+  border-left: 3px solid #90b8d8;
+  border-right: 3px solid #90b8d8;
+  border-bottom: 3px solid #90b8d8;
+}
+
+.comparison-sections__schools {
+  margin-bottom: 0;
+  border-top: 2px solid #3a7fd4;
+  border-bottom: 3px solid #3a7fd4;
+}
+
+.comparison-sections__school-header {
+  position: relative;
+  padding: 12px 14px;
+  border-right: 2px solid #90b8d8;
+  background: #eef6fc;
+}
+
+.comparison-sections__school-switcher {
+  display: flex;
+  align-items: stretch;
+  border: 1px solid #7aaace;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.comparison-sections__swap-btn {
+  flex-shrink: 0;
+  width: 32px;
+  padding: 0;
+  border: none;
+  border-right: 1px solid #7aaace;
+  background: #c8e0f4;
+  color: #1a5490;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+.comparison-sections__swap-btn:last-child {
+  border-right: none;
+  border-left: 1px solid #7aaace;
+}
+
+.comparison-sections__swap-btn:hover {
+  background: #2d7dd2;
+  color: #fff;
+}
+
+.comparison-sections__swap-btn--remove:hover {
+  background: #e05555;
+  color: #fff;
+}
+
+.comparison-sections__swap-btn--disabled,
+.comparison-sections__swap-btn:disabled {
+  color: #c8d8e8;
+  background: #f8fbff;
+  cursor: default;
+}
+
+.comparison-sections__swap-btn--disabled:hover,
+.comparison-sections__swap-btn:disabled:hover {
+  background: #f8fbff;
+  color: #c8d8e8;
+}
+
+/* School name shown above the switcher row */
+.comparison-sections__school-name {
+  margin: 0 0 8px;
+  padding: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: #12365c;
+  text-align: center;
+  background: none;
+  border: none;
+}
+
+.comparison-sections__school-name--empty {
+  color: #7a99b8;
+  font-weight: 400;
+}
+
+/* The "换校" wrapper — center of the switcher row */
+.comparison-sections__school-change {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #deeeff;
+  min-height: 32px;
+  cursor: pointer;
+  border: none;
+  padding: 0;
+  gap: 4px;
+}
+
+.comparison-sections__school-change-chevron {
+  font-size: 11px;
+  color: #1a5490;
+  line-height: 1;
+}
+
+/* Visible "换校" label (pointer-events none — clicks go to select below) */
+.comparison-sections__school-change-label {
+  font-size: 13px;
+  color: #1a5490;
+  font-weight: 600;
+  user-select: none;
+}
+
+/* === School Picker Panel === */
+.school-picker {
+  position: absolute;
+  top: 100%;
+  left: -2px;
+  right: -2px;
+  z-index: 200;
+  background: #fff;
+  border: 1px solid #c8d8ee;
+  border-top: none;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.13);
+}
+
+.school-picker__section-label {
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #4a7aaa;
+  background: #eef4fb;
+  border-bottom: 1px solid #dce8f5;
+}
+
+.school-picker__province-layout {
+  display: flex;
+  height: 340px;
+}
+
+.school-picker__letter-col {
+  display: flex;
+  flex-direction: column;
+  width: 34px;
+  flex-shrink: 0;
+  border-right: 1px solid #dce8f5;
+  background: #eef6ff;
+}
+
+.school-picker__letter-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 24px;
+  border: none;
+  border-bottom: 1px solid #eef4fb;
+  background: transparent;
+  color: #2d6fae;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.school-picker__letter-btn:hover {
+  background: #deeeff;
+  color: #1a5490;
+}
+
+.school-picker__letter-btn--active {
+  background: #2d7dd2;
+  color: #fff;
+}
+
+.school-picker__letter-btn--unavailable {
+  color: #c8d8e8;
+  cursor: default;
+}
+
+.school-picker__letter-btn--unavailable:hover {
+  background: transparent;
+  color: #c8d8e8;
+}
+
+.school-picker__province-layout .school-picker__list {
+  flex: 1;
+  max-height: none;
+  overflow-y: auto;
+}
+
+.school-picker__breadcrumb {
+  display: flex;
+  align-items: center;
+  padding: 6px 12px;
+  font-size: 12px;
+  background: #eef4fb;
+  border-bottom: 1px solid #dce8f5;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.school-picker__breadcrumb-item {
+  border: none;
+  background: none;
+  padding: 0 2px;
+  cursor: pointer;
+  color: #1a5490;
+  font-size: 12px;
+  font-weight: 600;
+  font: inherit;
+}
+
+.school-picker__breadcrumb-item:hover {
+  text-decoration: underline;
+}
+
+.school-picker__breadcrumb-sep {
+  color: #aac4dc;
+  font-size: 11px;
+}
+
+.school-picker__breadcrumb-current {
+  color: #4a7aaa;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.school-picker__empty {
+  padding: 12px 14px;
+  color: #7a99b8;
+  font-size: 13px;
+}
+
+.school-picker__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.school-picker__option {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  width: 100%;
+  padding: 9px 14px;
+  border: none;
+  border-bottom: 1px solid #eef4fb;
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+  gap: 8px;
+}
+
+.school-picker__option:hover {
+  background: #f0f7ff;
+}
+
+.school-picker__option--taken {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.school-picker__option--taken:hover {
+  background: #fff;
+}
+
+.school-picker__option-name {
+  font-size: 14px;
+  color: #12365c;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.school-picker__option-meta {
+  font-size: 12px;
+  color: #7a99b8;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.comparison-sections__group {
+  display: grid;
+  grid-template-columns: var(--category-col) var(--label-col) 1fr 1fr var(--third-col, 1fr);
+  grid-auto-rows: minmax(64px, auto);
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: 0;
+}
+
+.comparison-sections__group + .comparison-sections__group {
+  margin-top: 0;
+}
+
+.comparison-sections__group > strong:last-of-type,
+.comparison-sections__group > span:nth-last-of-type(1),
+.comparison-sections__group > span:nth-last-of-type(2),
+.comparison-sections__group > span:nth-last-of-type(3) {
+  border-bottom: 2px solid #b0c8e0;
+}
+
+.comparison-sections__category {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1a4a7a;
+  background: #e5f0fb;
+  border-right: 3px solid #b0c8e0;
+  border-bottom: 3px solid #b0c8e0;
+  overflow: hidden;
+  padding: 12px 8px;
+  text-align: center;
+  line-height: 1.5;
+  white-space: pre-line;
+}
+
+.comparison-sections__label {
+  color: #4a7aaa;
+  font-weight: 400;
+  font-size: 13px;
+  text-align: center;
+  padding: 18px 8px;
+  background: #f0f6fb;
+  border-right: 3px solid #c0d8f0;
+  border-bottom: 2px solid #dce8f5;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  white-space: normal;
+}
+
+.comparison-sections__value {
+  color: #1a2e42;
+  font-size: 14px;
+  padding: 18px 14px;
+  word-break: break-word;
+  border-right: 3px solid #a8c4dc;
+  border-bottom: 2px solid #dce8f5;
+}
+
+.comparison-sections__value--last {
+  border-right: none;
+}
+
+.materials-section {
+  padding: 0;
+}
+
+.materials-section__cat-spacer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1a4a7a;
+  background: #e5f0fb;
+  border-right: 3px solid #b0c8e0;
+  padding: 4px 8px;
+  text-align: center;
+  line-height: 1.5;
+  white-space: pre-line;
+}
+
+.materials-section__lbl-spacer {
+  background: #f0f6fb;
+  border-right: 3px solid #c0d8f0;
+}
+
+.materials-section__school {
+  padding: 14px 12px;
+  border-right: 3px solid #a8c4dc;
+}
+
+.materials-section__school--last {
+  border-right: none;
+}
+
+.materials-section__item + .materials-section__item {
+  margin-top: 14px;
+}
+
+.materials-section__link {
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.materials-section__link:hover {
+  text-decoration: underline;
+}
+
+.materials-section__description {
+  margin-top: 4px;
+  color: #56708f;
+  font-size: 13px;
+}
+
+/* === 五列等宽：category + label + 3 school columns === */
+
+.comparison-sections__schools {
+  display: grid;
+  gap: 0;
+  grid-template-columns: var(--category-col) var(--label-col) 1fr 1fr var(--third-col, 1fr);
+}
+
+.materials-section__grid {
+  display: grid;
+  gap: 0;
+  grid-template-columns: var(--category-col) var(--label-col) 1fr 1fr var(--third-col, 1fr);
+}
+
+.comparison-sections__school-placeholder {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background: none;
+  border-left: 3px solid #90b8d8;
+  padding: 16px 0 12px;
+  gap: 12px;
+}
+
+.comparison-sections__placeholder-label {
+  margin: 0;
+  text-align: center;
+  font-size: 13px;
+  color: #7a99b8;
+}
+
+.materials-section__placeholder {
+  display: grid;
+  place-items: center;
+  min-height: 88px;
+  border: 1px dashed var(--border);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.5);
+  color: var(--text-muted);
+}
+
+.comparison-sections__add-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-muted);
+  padding: 8px;
+  font-size: 13px;
+  width: 100%;
+  cursor: pointer;
+}
+
+.comparison-sections__school-placeholder button,
+.materials-section__placeholder button {
+  width: 100%;
+  background: transparent;
+  border: 0;
+  padding: 16px;
+  color: inherit;
+  cursor: pointer;
+}
+
+.comparison-sections__school-placeholder .comparison-sections__swap-btn {
+  width: 32px;
+  padding: 0;
+}
+
+.comparison-sections__school-name-heading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  grid-column: 1 / 3;
+  min-height: 96px;
+  padding: 16px 12px;
+  background: #dfeefa;
+  border-right: 2px solid #90b8d8;
+  color: #12365c;
+  font-size: 17px;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* === Add school dashed button === */
+
+.comparison-sections__school-header--add {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 96px;
+  padding: 8px;
+}
+
+.comparison-sections__add-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 72px;
+  border: 2px dashed #90b8d8;
+  border-radius: 4px;
+  background: #f8fbff;
+  cursor: pointer;
+  color: #7a99b8;
+  gap: 4px;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+  font-family: inherit;
+}
+
+.comparison-sections__add-btn:hover {
+  border-color: #4a90d9;
+  color: #2d7dd2;
+  background: #eef6ff;
+}
+
+.comparison-sections__add-btn--disabled,
+.comparison-sections__add-btn--disabled:hover {
+  border-color: #c7dbef;
+  background: #f8fbff;
+  color: #8aa8c6;
+  cursor: default;
+}
+
+.comparison-sections__add-btn-plus {
+  font-size: 22px;
+  font-weight: 300;
+  line-height: 1;
+}
+
+.comparison-sections__add-btn-text {
+  font-size: 12px;
+}
+
+/* === School Search Input === */
+
+.comparison-sections__school-name--searchable {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  transition: color 0.15s;
+}
+
+.comparison-sections__school-name--searchable:hover {
+  color: #2d7dd2;
+  outline: 1.5px solid #4a90d9;
+  outline-offset: 4px;
+  border-radius: 3px;
+}
+
+.school-search__trigger-icon {
+  display: inline-flex;
+  align-items: center;
+  opacity: 0.45;
+  flex-shrink: 0;
+  transition: opacity 0.15s;
+}
+
+.comparison-sections__school-name--searchable:hover .school-search__trigger-icon {
+  opacity: 1;
+}
+
+.school-search {
+  position: relative;
+  margin: 0 0 8px;
+}
+
+.school-search__input {
+  width: 100%;
+  padding: 4px 8px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #12365c;
+  border: 1.5px solid #4a90d9;
+  border-radius: 3px;
+  background: #fff;
+  text-align: center;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(45, 125, 210, 0.15);
+  font-family: inherit;
+}
+
+.school-search__dropdown {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: -2px;
+  right: -2px;
+  z-index: 300;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: #fff;
+  border: 1px solid #c8d8ee;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.13);
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.school-search__option {
+  display: block;
+  width: 100%;
+  padding: 9px 14px;
+  border: none;
+  border-bottom: 1px solid #eef4fb;
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+  font-size: 14px;
+  color: #12365c;
+  font-family: inherit;
+}
+
+.school-search__option:hover {
+  background: #f0f7ff;
+}
+
+.school-search__highlight {
+  background: #fff3a3;
+  color: #7a4f00;
+  border-radius: 2px;
+}
+
+.school-search__empty {
+  padding: 10px 14px;
+  color: #7a99b8;
+  font-size: 13px;
+  text-align: center;
+}
+
+/* === Add School Card (placeholder slot) === */
+
+.add-school-card {
+  border: 2px dashed #90b8d8;
+  border-radius: 4px;
+  background: #f8fbff;
+  overflow: hidden;
+}
+
+.add-school-card__search-section {
+  padding: 8px;
+  position: relative;
+  border-bottom: 1px solid #dce8f5;
+}
+
+.add-school-card__input {
+  width: 100%;
+  padding: 5px 10px;
+  font-size: 13px;
+  font-family: inherit;
+  color: #12365c;
+  border: 1.5px solid #b0c8e0;
+  border-radius: 3px;
+  background: #fff;
+  outline: none;
+}
+
+.add-school-card__input:focus {
+  border-color: #4a90d9;
+  box-shadow: 0 0 0 2px rgba(45, 125, 210, 0.15);
+}
+
+.add-school-card__results {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  background: #fff;
+  border: 1px solid #c8d8ee;
+  border-radius: 3px;
+  max-height: 140px;
+  overflow-y: auto;
+}
+
+.add-school-card__result-btn {
+  display: block;
+  width: 100%;
+  padding: 6px 10px;
+  border: none;
+  border-bottom: 1px solid #eef4fb;
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+  font-size: 13px;
+  color: #12365c;
+  font-family: inherit;
+}
+
+.add-school-card__result-btn:hover {
+  background: #f0f7ff;
+}
+
+.add-school-card__no-results {
+  padding: 8px 10px;
+  color: #7a99b8;
+  font-size: 12px;
+  text-align: center;
+}
+
+.add-school-card__divider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 8px;
+  font-size: 11px;
+  color: #7a99b8;
+  background: #eef4fb;
+  border-bottom: 1px solid #dce8f5;
+}
+
+.add-school-card__divider::before,
+.add-school-card__divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: #dce8f5;
+}
+
+/* Inline picker variant — no absolute positioning */
+.school-picker--inline {
+  position: static;
+  box-shadow: none;
+  border: none;
+  z-index: auto;
+}
+
+.school-picker--inline .school-picker__province-layout {
+  height: 200px;
+}

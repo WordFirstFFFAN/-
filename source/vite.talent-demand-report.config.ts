@@ -2,6 +2,7 @@ import { fileURLToPath, URL } from 'node:url'
 import { resolve } from 'node:path'
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
+import react from '@vitejs/plugin-react'
 
 export default defineConfig({
     base: '/',
@@ -16,7 +17,9 @@ export default defineConfig({
             configureServer(server) {
                 server.middlewares.use((req, _res, next) => {
                     if (
+                        req.url === '/admin' ||
                         req.url?.startsWith('/admin/drone_data_platform_talent_demand_report') ||
+                        req.url?.startsWith('/admin/drone_data_platform_major_compare') ||
                         req.url?.startsWith('/admin/drone_data_platform') ||
                         req.url?.startsWith('/script-output')
                     ) {
@@ -26,7 +29,8 @@ export default defineConfig({
                 });
             }
         },
-        vue()
+        vue(),
+        react()
     ],
     resolve: {
         alias: {

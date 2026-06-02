@@ -2,8 +2,8 @@
     <main class="portal-home">
         <section class="hero" aria-labelledby="portal-title">
             <p class="eyebrow">无人机专业大数据平台</p>
-            <h1 id="portal-title">双入口首页</h1>
-            <p class="summary">进入脚本后台管理，或查看无人机应用技术专业人才需求调研报告。</p>
+            <h1 id="portal-title">平台首页</h1>
+            <p class="summary">进入脚本后台管理、查看人才需求调研报告，或打开专业对比页面。</p>
         </section>
 
         <section class="entry-grid" aria-label="功能入口">
@@ -47,6 +47,15 @@ const entries = [
         icon: '📘',
         accent: '#059669',
         soft: 'rgba(5, 150, 105, 0.12)'
+    },
+    {
+        title: '专业对比页面',
+        kicker: '对比入口',
+        description: '按专业选择院校，对比专业建设、招生、师资、课程与成果数据。',
+        to: '/admin/drone_data_platform_major_compare',
+        icon: '↔',
+        accent: '#7c3aed',
+        soft: 'rgba(124, 58, 237, 0.12)'
     }
 ]
 </script>
@@ -102,7 +111,7 @@ h1 {
 
 .entry-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 18px;
 }
 

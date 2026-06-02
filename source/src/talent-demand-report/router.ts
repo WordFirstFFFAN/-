@@ -3,6 +3,7 @@
 const reportPath = '/admin/drone_data_platform_talent_demand_report'
 const scriptDashboardPath = '/admin/script-dashboard'
 const scriptOutputPath = '/script-output'
+const majorComparePath = '/admin/drone_data_platform_major_compare'
 
 const router = createRouter({
     history: createWebHistory(import.meta.env.BASE_URL),
@@ -28,12 +29,32 @@ const router = createRouter({
             }
         },
         {
+            path: '/admin',
+            name: 'admin_home',
+            component: () => import('@/app/views/drone_data_platform/home/HomePortal.vue'),
+            meta: {
+                title: '无人机专业大数据平台',
+                view: 'drone_data_platform/home/HomePortal',
+                layout: 'fullscreen'
+            }
+        },
+        {
             path: reportPath,
-            name: 'drone_data_platform_talent_demand_report',
+            name: 'TalentDemandReport',
             component: () => import('@/app/views/drone_data_platform/talent_demand_report.vue'),
             meta: {
                 title: '无人机应用技术专业人才需求调研报告',
                 view: 'drone_data_platform/talent_demand_report'
+            }
+        },
+        {
+            path: majorComparePath,
+            name: 'SchoolCompare',
+            component: () => import('@/app/views/drone_data_platform/major_compare/SchoolCompareReact.vue'),
+            meta: {
+                title: '专业对比页面',
+                view: 'drone_data_platform/major_compare/SchoolCompareReact',
+                layout: 'fullscreen'
             }
         },
         {
@@ -67,4 +88,3 @@ const router = createRouter({
 })
 
 export default router
-
