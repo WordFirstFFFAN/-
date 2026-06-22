@@ -23,8 +23,9 @@ import ssl
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from datetime import datetime
+from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Any, Callable
 from urllib.parse import parse_qs, quote_plus, unquote, urlparse, urlunparse
@@ -74,8 +75,14 @@ POLICY_OFFICIAL_HOSTS = (
     "caac.gov.cn",
     "www.ndrc.gov.cn",
     "ndrc.gov.cn",
+    "www.mof.gov.cn",
+    "mof.gov.cn",
+    "www.mohrss.gov.cn",
+    "mohrss.gov.cn",
     "www.samr.gov.cn",
     "samr.gov.cn",
+    "www.mot.gov.cn",
+    "mot.gov.cn",
     "www.sasac.gov.cn",
     "sasac.gov.cn",
 )
@@ -205,6 +212,7 @@ class CleanPolicyRow:
     urls: list[str]
     tableTitle: str
     linkChecks: list[LinkCheck]
+    metadata: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass
@@ -274,6 +282,13 @@ def source_from_policy_row(row: PolicyRow | CleanPolicyRow) -> str:
     return " ".join(source for source in derived_sources if source)
 
 
+def first_source_from_policy_row(row: PolicyRow | CleanPolicyRow) -> str:
+    source_names = [match.group("name").strip() for match in SOURCE_RE.finditer(row.content or "") if match.group("name").strip()]
+    if source_names:
+        return source_names[0]
+    return source_name_from_url(row.urls[0]) if row.urls else ""
+
+
 def national_policy_filter_reason(title: str, source: str) -> str:
     normalized_title = re.sub(r"\s+", "", title or "").strip("《》〈〉“”\"'『』【】[]（）()")
     normalized_source = re.sub(r"\s+", "", source or "")
@@ -318,6 +333,136 @@ def strip_html_tags(text: str) -> str:
     text = re.sub(r"[ \t\r\f\v]+", " ", text)
     text = re.sub(r"\n\s*\n+", "\n", text)
     return text.strip()
+
+
+NAV_NOISE_TOKENS = {
+    "登录",
+    "注册",
+    "个人登录",
+    "法人登录",
+    "个人注册",
+    "法人注册",
+    "搜索",
+    "首页",
+    "收藏",
+    "网站地图",
+    "联系我们",
+    "版权所有",
+    "无障碍浏览",
+    "无障碍",
+    "微言教育",
+    "Languages",
+    "English",
+    "Русский",
+    "日本語",
+    "Deutsch",
+    "Français",
+    "Español",
+    "العربية",
+}
+
+
+NAV_LANGUAGE_TOKENS = {
+    "Languages",
+    "English",
+    "Русский",
+    "日本語",
+    "Deutsch",
+    "Français",
+    "Español",
+    "العربية",
+}
+
+NAV_INLINE_NOISE_PATTERNS = (
+    # MOE pages often collapse the title and the global portal header into one
+    # plain-text line after HTML stripping. Keep the article title, cut the rest.
+    r"\s*[-－—]\s*中华人民共和国教育部政府门户网站\s+.*$",
+    r"\s*[-－—]\s*中华人民共和国教育部政府门户网站\s*$",
+    r"\s*登录\s+Languages\s+English\s+Русский\s+日本語.*$",
+    r"\s*搜索\s+Languages\s+English\s+Русский\s+日本語.*$",
+    r"\s*Languages\s+English\s+Русский\s+日本語.*$",
+    r"\s*个人登录\s+法人登录\s+个人注册.*$",
+)
+
+CORRUPTED_SOURCE_MARKER_RE = re.compile(r"\?+\s+\?+\??:\?+@?\?*:https?://[^\s】|]+(?:\s+\?+)?")
+SOURCE_URL_RE = re.compile(r"https?://[^\s】|]+")
+
+
+def strip_nav_noise(text: str) -> str:
+    cleaned_lines: list[str] = []
+    for raw_line in text.splitlines():
+        line = re.sub(r"\s+", " ", raw_line).strip()
+        if not line:
+            continue
+        for pattern in NAV_INLINE_NOISE_PATTERNS:
+            line = re.sub(pattern, "", line, flags=re.IGNORECASE).strip()
+        line = re.sub(r"\s+收藏\s*$", "", line).strip()
+        if not line:
+            continue
+        if line in NAV_NOISE_TOKENS or line.startswith("当前位置：") or line.startswith("当前位置:"):
+            continue
+        token_hits = sum(1 for token in NAV_NOISE_TOKENS if token in line)
+        language_hits = sum(1 for token in NAV_LANGUAGE_TOKENS if token in line)
+        has_sentence_punctuation = bool(re.search(r"[，。；：！？、,.!?]", line))
+        short_word_tokens = re.findall(r"(?<![A-Za-z0-9])[\u4e00-\u9fffA-Za-z]{2,12}(?![A-Za-z0-9])", line)
+        short_word_ratio = len(short_word_tokens) / max(1, len(line.split()))
+        is_language_bar = language_hits >= 2
+        is_known_header = any(token in line for token in ("无障碍浏览", "微言教育"))
+        is_nav_stack = token_hits >= 2 and (not has_sentence_punctuation or len(line) < 40 or short_word_ratio >= 2)
+        if is_language_bar or is_known_header or is_nav_stack:
+            continue
+        cleaned_lines.append(line)
+    return "\n".join(cleaned_lines).strip()
+
+
+def strip_policy_summary_noise(text: str) -> str:
+    """Remove portal chrome that should never reach policy summaries."""
+    text = html.unescape(str(text or ""))
+    text = SOURCE_RE.sub("", text)
+    text = CORRUPTED_SOURCE_MARKER_RE.sub("", text)
+    text = re.sub(r"\s+", " ", text).strip()
+    for pattern in NAV_INLINE_NOISE_PATTERNS:
+        text = re.sub(pattern, "", text, flags=re.IGNORECASE).strip()
+    text = re.sub(r"\s*你的位置[:：]\s*首页\s*>\s*[^。！？；]*", " ", text).strip()
+    text = re.sub(
+        r"\s*首页\s+机构概况\s+新闻发布\s+国资监管\s+政务公开\s+国资数据\s+互动交流\s+在线服务\s+热点专题\s+首页\s*>.*?正文\s*",
+        " ",
+        text,
+    ).strip()
+    text = re.sub(r"\s*信息来源[:：][^。！？；]*", " ", text).strip()
+    text = re.sub(r"\s*文章来源[:：][^。！？；]*发布时间[:：]\s*\d{4}[-年]\d{1,2}[-月]\d{1,2}(?:日)?", " ", text).strip()
+    text = re.sub(r"\s*个人登录\s+法人登录\s+个人注册\s+法人注册.*$", "", text).strip()
+    text = re.sub(r"\s*登录\s+Languages\s+English\s+Русский\s+日本語.*$", "", text, flags=re.IGNORECASE).strip()
+    text = re.sub(r"\s*搜索\s+Languages\s+English\s+Русский\s+日本語.*$", "", text, flags=re.IGNORECASE).strip()
+    text = re.sub(r"\s*Languages\s+English\s+Русский\s+日本語.*$", "", text, flags=re.IGNORECASE).strip()
+    text = re.sub(r"\s*(?:首页\s+)?(?:登录|搜索|个人登录|法人登录|个人注册|法人注册)\s*$", "", text, flags=re.IGNORECASE).strip()
+    text = re.sub(r"\s*(?:首页|网站首页|政务公开|新闻发布)\s*$", "", text, flags=re.IGNORECASE).strip()
+    text = re.sub(r"\s+收藏\s*$", "", text).strip()
+    text = re.sub(r"\s{2,}", " ", text).strip()
+    return text
+
+
+def source_marker(source_name: str, url: str) -> str:
+    return f"【 来源:{source_name}@地址:{url} 】"
+
+
+def build_policy_content(summary: str, source_name: str, url: str, max_chars: int | None = None) -> str:
+    cleaned_summary = strip_policy_summary_noise(summary)
+    if max_chars and len(cleaned_summary) > max_chars:
+        cleaned_summary = cleaned_summary[:max_chars].rstrip("，；、,. ")
+    return f"{cleaned_summary}{source_marker(source_name, url)}" if cleaned_summary else source_marker(source_name, url)
+
+
+def repair_policy_content(content: str, urls: list[str]) -> str:
+    marker_match = next(SOURCE_RE.finditer(content), None)
+    marker_url = marker_match.group("url").rstrip("。；;，,") if marker_match else ""
+    marker_source = marker_match.group("name").strip() if marker_match else ""
+    url = marker_url or (urls[0] if urls else "")
+    source_name = marker_source or (source_name_from_url(url) if url else "政策来源")
+    summary = strip_policy_summary_noise(content)
+    if url:
+        return build_policy_content(summary, source_name, url)
+    return summary
 
 
 def decode_response_body(raw: bytes, content_type: str = "") -> str:
@@ -441,8 +586,14 @@ def source_name_from_url(url: str) -> str:
         return "中国民用航空局"
     if "ndrc.gov.cn" in host:
         return "国家发展改革委"
+    if "mof.gov.cn" in host:
+        return "财政部"
+    if "mohrss.gov.cn" in host:
+        return "人力资源社会保障部"
     if "samr.gov.cn" in host:
         return "市场监管总局"
+    if "mot.gov.cn" in host:
+        return "交通运输部"
     if "sasac.gov.cn" in host:
         return "国务院国资委"
     if "cppcc.gov.cn" in host:
@@ -452,6 +603,310 @@ def source_name_from_url(url: str) -> str:
     if "gov.cn" in host:
         return "中国政府网"
     return host
+
+
+SITE_SOURCE_NAMES = {
+    "中国政府网",
+    "政策来源",
+    "网站首页",
+    "政府门户网站",
+    "教育部官网",
+    "工业和信息化部网站",
+    "新华网",
+    "人民网",
+    "央视网",
+}
+
+KNOWN_POLICY_DEPARTMENTS = (
+    "中共中央",
+    "国务院办公厅",
+    "国务院",
+    "工业和信息化部",
+    "工业和信息化部办公厅",
+    "教育部办公厅",
+    "教育部",
+    "国家发展改革委",
+    "国家发展改革委办公厅",
+    "市场监管总局",
+    "国家市场监督管理总局",
+    "财政部",
+    "人力资源社会保障部",
+    "人力资源和社会保障部",
+    "交通运输部",
+    "商务部",
+    "公安部",
+    "自然资源部",
+    "生态环境部",
+    "中国民用航空局",
+    "民航局",
+    "国家标准委",
+    "国务院国有资产监督管理委员会",
+    "国务院国资委",
+    "国资委",
+    "全国人大",
+    "全国政协",
+)
+
+DEPARTMENT_FIELD_RE = re.compile(
+    r"(?:发布部门|发文机关|发布机构|制定部门|印发部门|主办单位|发布单位|部门)\s*[:：]\s*([^。；;\n\r]{2,80})"
+)
+
+
+def clean_policy_department(value: str) -> str:
+    text = strip_policy_summary_noise(value)
+    text = SOURCE_RE.sub("", text)
+    text = re.sub(r"https?://\S+", "", text)
+    text = re.sub(r"\s+", "", text)
+    text = text.strip("《》〈〉“”\"'『』【】[]，,。；;：:]")
+    text = re.sub(r"(?:网站|官网|政府门户网站)$", "", text)
+    text = text.replace("中华人民共和国", "")
+    text = text.replace("中共中央国务院", "中共中央、国务院")
+    return text[:80]
+
+
+def is_site_source_name(value: str) -> bool:
+    raw = re.sub(r"\s+", "", str(value or ""))
+    if raw in SITE_SOURCE_NAMES or raw.endswith(("官网", "网站", "政府门户网站", "网站首页")):
+        return True
+    text = clean_policy_department(value)
+    if not text:
+        return True
+    return text in SITE_SOURCE_NAMES or text.endswith("网") or "." in text
+
+
+def extract_department_from_title(title: str) -> str:
+    text = strip_markdown_emphasis(title).strip("《》〈〉“”\"'『』【】（）() ")
+    text = re.sub(r"\s+", "", text)
+    text = re.sub(r"^(?:\[[^\]]+\]|[^]]{1,20}\])", "", text)
+    suffix_match = re.search(r"[－—-]([^－—-]{2,40}(?:委员会|部|委|局|厅|院))$", text)
+    if suffix_match:
+        return clean_policy_department(suffix_match.group(1))
+    if text == "政府工作报告" or text.endswith("政府工作报告"):
+        return "国务院"
+    if text.startswith("十部门发文") or text.startswith("十部门联合"):
+        return "十部门"
+    for marker in ("关于", "印发", "发布", "召开"):
+        index = text.find(marker)
+        if 1 < index <= 50:
+            prefix = clean_policy_department(text[:index])
+            if prefix and not re.fullmatch(r"(?:十|十一|十二|十三|十四|十五|十六|[一二三四五六七八九]|\d+)部门", prefix):
+                return prefix
+    for department in sorted(KNOWN_POLICY_DEPARTMENTS, key=len, reverse=True):
+        if text.startswith(department) or department in text[:36]:
+            return department
+    match = re.match(r"(.{2,40}?等(?:(?:十|十一|十二|十三|十四|十五|十六|[一二三四五六七八九]|\d+)部门|部门))", text)
+    return clean_policy_department(match.group(1)) if match else ""
+
+
+def extract_department_from_content(content: str) -> str:
+    text = strip_policy_summary_noise(content)
+    field_match = DEPARTMENT_FIELD_RE.search(text)
+    if field_match:
+        return clean_policy_department(field_match.group(1))
+    for department in sorted(KNOWN_POLICY_DEPARTMENTS, key=len, reverse=True):
+        if re.search(rf"{re.escape(department)}(?:等[^，。；;]{{0,20}})?(?:印发|发布|制定|联合发布|召开|部署|提出|要求)", text):
+            return department
+    return ""
+
+
+def infer_policy_department(row: CleanPolicyRow | PolicyRow, source_name: str, source_url: str) -> dict[str, Any]:
+    metadata = getattr(row, "metadata", {}) or {}
+    for field_name in ("department", "publisher", "agency", "org"):
+        metadata_department = clean_policy_department(str(metadata.get(field_name, "")))
+        if metadata_department and not is_site_source_name(metadata_department):
+            if field_name == "department" and metadata.get("department_source"):
+                if metadata.get("department_source") == "url_fallback" or metadata.get("department_confidence") == "low":
+                    continue
+                return {
+                    "department": metadata_department,
+                    "department_source": str(metadata.get("department_source") or "metadata:department"),
+                    "department_confidence": str(metadata.get("department_confidence") or "high"),
+                }
+            confidence = "high" if field_name not in {"sourceName", "source_name"} else "medium"
+            return {
+                "department": metadata_department,
+                "department_source": f"metadata:{field_name}",
+                "department_confidence": confidence,
+            }
+
+    title_department = extract_department_from_title(row.title)
+    if title_department and not is_site_source_name(title_department):
+        return {"department": title_department, "department_source": "title", "department_confidence": "high"}
+
+    content_department = extract_department_from_content(row.content)
+    if content_department and not is_site_source_name(content_department):
+        return {"department": content_department, "department_source": "content", "department_confidence": "medium"}
+
+    for field_name in ("sourceName", "source_name"):
+        metadata_department = clean_policy_department(str(metadata.get(field_name, "")))
+        if metadata_department and not is_site_source_name(metadata_department):
+            return {
+                "department": metadata_department,
+                "department_source": f"metadata:{field_name}",
+                "department_confidence": "medium",
+            }
+
+    source_department = clean_policy_department(source_name)
+    if source_department and not is_site_source_name(source_department):
+        return {"department": source_department, "department_source": "source_name", "department_confidence": "medium"}
+
+    source_host = urlparse(source_url).netloc.lower() if source_url else ""
+    if source_host in {"gov.cn", "www.gov.cn"} or source_host.endswith(".www.gov.cn"):
+        fallback = "国务院"
+    else:
+        fallback = source_name_from_url(source_url) if source_url else ""
+    fallback = clean_policy_department(fallback)
+    if fallback and not is_site_source_name(fallback):
+        return {"department": fallback, "department_source": "url_fallback", "department_confidence": "low"}
+    return {"department": "", "department_source": "unknown", "department_confidence": "low"}
+
+
+NATIONAL_MINISTRY_DEPARTMENTS = {
+    "教育部",
+    "教育部办公厅",
+    "工业和信息化部",
+    "工业和信息化部办公厅",
+    "国家发展改革委",
+    "国家发展改革委办公厅",
+    "财政部",
+    "人力资源社会保障部",
+    "人力资源和社会保障部",
+    "市场监管总局",
+    "国家市场监督管理总局",
+    "交通运输部",
+    "中国民用航空局",
+    "民航局",
+    "国务院国资委",
+    "国务院国有资产监督管理委员会",
+    "国家标准委",
+}
+
+NON_POLICY_NEWS_PATTERNS = (
+    "新闻",
+    "媒体",
+    "新华网",
+    "人民网",
+    "文章",
+    "专访",
+    "访谈",
+    "解读",
+    "一图读懂",
+    "加快“升级”",
+    "加快\"升级\"",
+    "以改革之力",
+    "打造技能型高校",
+    "统筹协同推进",
+    "发文推动",
+)
+
+FORMAL_POLICY_TITLE_KEYWORDS = (
+    "关于",
+    "通知",
+    "意见",
+    "规划",
+    "纲要",
+    "办法",
+    "指南",
+    "方案",
+    "标准",
+    "分类",
+    "目录",
+    "实施",
+    "印发",
+    "政府工作报告",
+)
+
+NEWS_URL_PATH_PATTERNS = (
+    "/lianbo/",
+    "/yaowen/",
+    "/xinwen/",
+    "/xwfb/",
+    "/jyb_xwfb/",
+)
+
+LOCAL_OR_NON_AUTHORITY_TERMS = (
+    "自治区",
+    "自治州",
+    "区人民政府",
+    "地方",
+    "协会",
+    "学会",
+    "培训",
+    "学校",
+    "学院",
+    "大学",
+    "公司",
+    "企业",
+)
+
+LOCAL_DEPARTMENT_RE = re.compile(r"(?:省|市|县|区)(?:人民政府|教育厅|教育局|工信厅|工信局|发展改革委|财政厅|财政局|人社厅|人社局|市场监管局|交通运输厅|交通运输局)")
+
+
+def has_formal_policy_title(title_key: str) -> bool:
+    return any(keyword in title_key for keyword in FORMAL_POLICY_TITLE_KEYWORDS) or bool(POLICY_DOCUMENT_NUMBER_RE.search(title_key))
+
+
+def is_news_url_path(source_url: str) -> bool:
+    path = urlparse(source_url).path.lower() if source_url else ""
+    return any(pattern in path for pattern in NEWS_URL_PATH_PATTERNS)
+
+
+def is_joint_ministry_text(text: str) -> bool:
+    return bool(
+        re.search(
+            r"(等(?:十|十一|十二|十三|十四|十五|十六|[一二三四五六七八九]|\d+)?部门|(?:十|十一|十二|十三|十四|十五|十六|[一二三四五六七八九]|\d+)部门(?:联合|发文|印发|发布)?)",
+            text,
+        )
+    )
+
+
+def infer_policy_authority(row: CleanPolicyRow | PolicyRow, department_info: dict[str, Any], source_name: str, source_url: str) -> dict[str, Any]:
+    title = strip_markdown_emphasis(row.title).strip()
+    title_key = re.sub(r"\s+", "", title).strip("《》〈〉“”\"'『』【】[]（）()")
+    content = strip_policy_summary_noise(row.content)
+    combined = f"{title_key} {content}"
+    department = clean_policy_department(str(department_info.get("department") or ""))
+    source_host = urlparse(source_url).netloc.lower() if source_url else ""
+    is_gov_cn = source_host in {"gov.cn", "www.gov.cn"} or source_host.endswith(".gov.cn")
+
+    if (
+        (LOCAL_DEPARTMENT_RE.search(department) or any(term in department for term in LOCAL_OR_NON_AUTHORITY_TERMS))
+        and department not in NATIONAL_MINISTRY_DEPARTMENTS
+        and not is_joint_ministry_text(department + title_key)
+    ):
+        return {"authority_level": "", "authority_reason": f"filtered_local_or_non_authority_department:{department[:30]}"}
+
+    if any(pattern in title_key for pattern in NON_POLICY_NEWS_PATTERNS):
+        return {"authority_level": "", "authority_reason": f"filtered_non_policy_news:{title_key[:30]}"}
+
+    if is_news_url_path(source_url) and not has_formal_policy_title(title_key):
+        return {"authority_level": "", "authority_reason": "filtered_news_url_without_formal_policy_title"}
+
+    if title_key == "政府工作报告" or "政府工作报告" in title_key:
+        return {"authority_level": "national_plan_report", "authority_reason": "政府工作报告属于国家级权威报告"}
+
+    if "十五五" in title_key or "规划纲要" in title_key or "国家级专项规划" in title_key:
+        if department in {"中共中央、国务院", "中共中央", "国务院", "国务院办公厅"} or is_gov_cn:
+            return {"authority_level": "national_plan_report", "authority_reason": "国家级规划/规划纲要"}
+
+    if department in {"中共中央、国务院", "中共中央", "国务院", "国务院办公厅"}:
+        if any(keyword in title_key for keyword in ("关于", "印发", "意见", "规划", "纲要", "方案", "办法", "政府工作报告")):
+            return {"authority_level": "state_council", "authority_reason": f"{department}正式文件或报告"}
+
+    if is_joint_ministry_text(department + title_key):
+        if has_formal_policy_title(title_key):
+            return {"authority_level": "joint_ministries", "authority_reason": "国家级多部门联合政策"}
+
+    if department in NATIONAL_MINISTRY_DEPARTMENTS:
+        if any(keyword in title_key for keyword in ("关于", "通知", "意见", "规划", "纲要", "办法", "指南", "标准", "分类", "实施", "印发")):
+            return {"authority_level": "national_ministry", "authority_reason": f"{department}正式政策文件"}
+        if "发布" in title_key and any(keyword in title_key for keyword in ("标准", "目录", "指南", "政策")):
+            return {"authority_level": "national_ministry", "authority_reason": f"{department}发布国家级标准/目录/指南"}
+
+    if is_gov_cn and ("国务院" in combined or "国务院办公厅" in combined):
+        return {"authority_level": "state_council", "authority_reason": "中国政府网转载国务院/国务院办公厅文件"}
+
+    return {"authority_level": "", "authority_reason": "filtered_not_authoritative_national_policy"}
 
 
 @contextlib.contextmanager
@@ -533,16 +988,58 @@ def candidate_url_keys(candidates: list[WebPolicyCandidate]) -> set[str]:
 
 def normalize_title_for_dedupe(title: str) -> str:
     text = strip_markdown_emphasis(title)
+    text = re.sub(r"(?i)\s*[-－—]\s*(?:国务院|教育部|工业和信息化部|市场监管总局|国家发展改革委|中国政府网|中华人民共和国[^ ]+)$", "", text)
     text = re.sub(r"[《》〈〉「」『』“”\"'()\[\]（）\s]", "", text)
+    text = re.sub(r"[，,。；;：:、·.!！?？\-－—_]", "", text)
+    text = re.sub(r"^(?:关于印发|印发|转发)", "", text)
+    text = re.sub(r"(?:的通知|通知|实施意见|意见|办法|指南|方案)$", "", text)
     text = text.replace("—", "-").replace("－", "-")
     return text.lower()
+
+
+def normalize_policy_text_for_dedupe(text: str) -> str:
+    text = strip_policy_summary_noise(text)
+    text = SOURCE_RE.sub("", text)
+    text = re.sub(r"https?://\S+", "", text)
+    text = re.sub(r"[《》〈〉「」『』“”\"'()\[\]（）\s]", "", text)
+    text = re.sub(r"[，,。；;：:、·.!！?？\-－—_]", "", text)
+    return text.lower()
+
+
+def policy_content_key(content: str) -> str:
+    normalized = normalize_policy_text_for_dedupe(content)
+    return normalized[:90] if len(normalized) >= 28 else normalized
+
+
+def policy_rows_are_similar(left: CleanPolicyRow | PolicyRow, right: CleanPolicyRow | PolicyRow) -> bool:
+    left_title = normalize_title_for_dedupe(left.title)
+    right_title = normalize_title_for_dedupe(right.title)
+    if left_title and right_title:
+        if left_title == right_title:
+            return True
+        if len(left_title) >= 8 and len(right_title) >= 8 and SequenceMatcher(None, left_title, right_title).ratio() >= 0.9:
+            return True
+
+    left_content = normalize_policy_text_for_dedupe(left.content)
+    right_content = normalize_policy_text_for_dedupe(right.content)
+    if len(left_content) < 35 or len(right_content) < 35:
+        return False
+    shorter, longer = sorted((left_content, right_content), key=len)
+    if len(shorter) >= 35 and shorter in longer:
+        return True
+    if left_content[:90] == right_content[:90]:
+        return True
+    return SequenceMatcher(None, left_content[:180], right_content[:180]).ratio() >= 0.88
 
 
 def policy_row_dedupe_keys(row: CleanPolicyRow | PolicyRow) -> list[tuple[str, str]]:
     title_key = normalize_title_for_dedupe(row.title)
     url_keys = [normalize_url_for_dedupe(url) for url in row.urls if url]
-    keys = [(row.tableTitle, f"title:{title_key}")] if title_key else []
-    keys.extend((row.tableTitle, f"url:{url_key}") for url_key in url_keys if url_key)
+    content_key = policy_content_key(row.content)
+    keys = [("global", f"title:{title_key}")] if title_key else []
+    keys.extend(("global", f"url:{url_key}") for url_key in url_keys if url_key)
+    if content_key:
+        keys.append(("global", f"content:{content_key}"))
     return keys
 
 
@@ -610,7 +1107,7 @@ def fetch_policy_candidate(table_title: str, url: str, timeout: int = 20) -> Web
         html_text = fetch_url_text(url, timeout=timeout)
     except Exception:
         return None
-    plain_text = strip_html_tags(html_text)
+    plain_text = strip_nav_noise(strip_html_tags(html_text))
     if len(plain_text) < 200:
         return None
     title = extract_page_title(html_text) or extract_page_title(plain_text)
@@ -633,6 +1130,17 @@ def fetch_policy_candidate(table_title: str, url: str, timeout: int = 20) -> Web
     if not candidate.title or not candidate.publishDate:
         return None
     if policy_date_score(candidate.publishDate) < POLICY_RECENT_MIN_SCORE:
+        return None
+    probe_row = PolicyRow(
+        publishDate=candidate.publishDate,
+        title=candidate.title,
+        content=build_policy_content(candidate.snippet, candidate.sourceName, candidate.url, max_chars=300),
+        urls=[candidate.url],
+        tableTitle=table_title,
+    )
+    if not is_national_level_policy(probe_row.title, source_from_policy_row(probe_row)):
+        return None
+    if not policy_authority_for_row(probe_row).get("authority_level"):
         return None
     return candidate
 
@@ -726,7 +1234,10 @@ def build_candidate_summary_prompt(table_title: str, candidates: list[WebPolicyC
 1. 只能使用候选政策 JSON 中已有的 publishDate、title、sourceName、url。
 2. 不要输出 2025 年以前政策。
 3. summary 不要包含来源标记或 URL。
-4. 如果候选不足，可以少于 {target_rows} 条，不要补旧政策。
+4. snippet 中可能残留网页导航、语言切换栏、页头页脚等非正文噪声，例如“Languages English Русский 日本語 无障碍浏览”等；摘要时必须彻底剔除这些噪声，只提炼政策正文实质内容，包括发文机关、文号、核心举措、对无人机、低空经济、职业教育或产教融合的意义，绝对不要把导航、语言列表、页头页脚文字写进 summary。
+5. 只允许选择国家级高权威政策：国务院、国务院办公厅、中国政府网转载的国务院/国办文件，教育部、工业和信息化部、国家发展改革委、财政部、人力资源社会保障部、市场监管总局、交通运输部、中国民用航空局等国家部委/直属机构政策，政府工作报告、十五五规划/国家级专项规划，或多部门联合印发的国家级政策。
+6. 必须排除地方政府、省市区县部门政策，普通新闻稿、联播/要闻稿、解读稿、媒体转载、企业/学校/协会/培训/商业站文章，以及只有来源网站名但无法确认国家级发文部门的记录。
+7. 如果候选不足，可以少于 {target_rows} 条，不要补旧政策。
 """
 
 
@@ -738,7 +1249,7 @@ def rows_from_summary_items(table_title: str, items: list[dict[str, Any]]) -> li
         if title and not title.startswith("《"):
             title = f"《{title.strip('《》')}》"
         url = str(item.get("url", "")).strip()
-        summary = str(item.get("summary", "")).strip()
+        summary = strip_policy_summary_noise(str(item.get("summary", "")).strip())
         source_name = str(item.get("sourceName", "")).strip() or source_name_from_url(url)
         publish_date = str(item.get("publishDate", "")).strip()
         if not title or not url.startswith(("http://", "https://")) or not summary:
@@ -746,12 +1257,16 @@ def rows_from_summary_items(table_title: str, items: list[dict[str, Any]]) -> li
         candidate = PolicyRow(
             publishDate=publish_date,
             title=title,
-            content=f"{summary}【 来源:{source_name}@地址:{url} 】",
+            content=build_policy_content(summary, source_name, url),
             urls=[url],
             tableTitle=table_title,
         )
         key = "|".join([table_title, normalize_title_for_dedupe(title), normalize_url_for_dedupe(url)])
         if key in seen or not is_recent_policy_row(candidate):
+            continue
+        if not is_national_level_policy(candidate.title, source_from_policy_row(candidate)):
+            continue
+        if not policy_authority_for_row(candidate).get("authority_level"):
             continue
         seen.add(key)
         rows.append(candidate)
@@ -831,17 +1346,17 @@ def split_rows_by_candidate_pool(rows: list[PolicyRow], candidates: list[WebPoli
 def heuristic_rows_from_candidates(table_title: str, candidates: list[WebPolicyCandidate], target_rows: int) -> list[PolicyRow]:
     rows: list[PolicyRow] = []
     for candidate in candidates[:target_rows]:
-        summary = re.sub(r"\s+", " ", candidate.snippet).strip()
-        summary = summary[:180]
-        rows.append(
-            PolicyRow(
-                publishDate=candidate.publishDate,
-                title=candidate.title,
-                content=f"{summary}【 来源:{candidate.sourceName}@地址:{candidate.url} 】",
-                urls=[candidate.url],
-                tableTitle=table_title,
-            )
+        summary = strip_policy_summary_noise(candidate.snippet)
+        row = PolicyRow(
+            publishDate=candidate.publishDate,
+            title=candidate.title,
+            content=build_policy_content(summary, candidate.sourceName, candidate.url, max_chars=180),
+            urls=[candidate.url],
+            tableTitle=table_title,
         )
+        if policy_row_filter_reason(row):
+            continue
+        rows.append(row)
     return rows
 
 
@@ -932,12 +1447,13 @@ JSON schema：
 硬性规则：
 1. 必须联网检索 2025年1月1日 至 {today} 之间发布、印发或公开的最新政策，按发布时间由近到远挑选。
 2. 如果找不到 2025 年以来的可访问政策，返回空数组 []，禁止用 2024 年及更早政策补数。
-3. 必须是国务院、国办、中央部委、全国人大或国家级公开文本，排除地市、区县和普通媒体稿。
+3. 必须是国家级高权威政策：国务院、国务院办公厅、中国政府网转载的国务院/国办文件，教育部、工业和信息化部、国家发展改革委、财政部、人力资源社会保障部、市场监管总局、交通运输部、中国民用航空局等国家部委/直属机构政策，政府工作报告、十五五规划/国家级专项规划，或多部门联合印发的国家级政策。
 4. title 只写完整题名，并用《》括起。
 5. summary 不要包含来源标记或 URL。
 6. url 必须是你本轮网络搜索后打开核验过的最新官方具体正文页，不要根域名，不要列表页，不要搜索结果页。
 7. 如果页面打不开、不是正文页、没有明确发布时间或时间早于 2025年1月1日，不要写入，换一条。
 8. publishDate 必须尽量精确到日，summary 要说明该政策与无人机应用技术专业人才需求或低空经济/职业教育的关系。
+9. 排除地方政府、省市区县部门政策，普通新闻稿、联播/要闻稿、解读稿、媒体转载、企业/学校/协会/培训/商业站文章，以及只有来源网站名但无法确认国家级发文部门的记录。
 """
 
 
@@ -983,6 +1499,8 @@ def build_strict_batch_prompt(
 2. publishDate、title、sourceName 必须来自同一个候选对象。
 3. 不要输出 2025 年以前政策。
 4. 如果没有足够相关候选，可以少于 {target_rows} 条或返回 []，不要补造政策。
+5. 只允许选择国家级高权威政策：国务院、国务院办公厅、中国政府网转载的国务院/国办文件，教育部、工业和信息化部、国家发展改革委、财政部、人力资源社会保障部、市场监管总局、交通运输部、中国民用航空局等国家部委/直属机构政策，政府工作报告、十五五规划/国家级专项规划，或多部门联合印发的国家级政策。
+6. 排除地方政府、省市区县部门政策，普通新闻稿、联播/要闻稿、解读稿、媒体转载、企业/学校/协会/培训/商业站文章，以及只有来源网站名但无法确认国家级发文部门的记录。
 """
 
 
@@ -1082,7 +1600,7 @@ def call_batched_policy_generation(
             if title and not title.startswith("《"):
                 title = f"《{title.strip('《》')}》"
             url = str(item.get("url", "")).strip()
-            summary = str(item.get("summary", "")).strip()
+            summary = strip_policy_summary_noise(str(item.get("summary", "")).strip())
             source_name = str(item.get("sourceName", "")).strip() or "政策来源"
             publish_date = str(item.get("publishDate", "")).strip()
             if not title or not url.startswith(("http://", "https://")) or not summary:
@@ -1090,7 +1608,7 @@ def call_batched_policy_generation(
             candidate = PolicyRow(
                 publishDate=publish_date,
                 title=title,
-                content=f"{summary}【 来源:{source_name}@地址:{url} 】",
+                content=build_policy_content(summary, source_name, url),
                 urls=[url],
                 tableTitle=table_title,
             )
@@ -1101,6 +1619,18 @@ def call_batched_policy_generation(
                             "step": "generate",
                             "status": "running",
                             "message": f"已过滤旧政策：{publish_date} {title}",
+                        }
+                    )
+                continue
+            authority_filter_reason = policy_row_filter_reason(candidate)
+            if authority_filter_reason:
+                dropped_rows.append(personal_opinion_drop(candidate, source_from_policy_row(candidate), authority_filter_reason))
+                if progress:
+                    progress(
+                        {
+                            "step": "generate",
+                            "status": "running",
+                            "message": f"已按国家级权威准入过滤：{title} / {authority_filter_reason}",
                         }
                     )
                 continue
@@ -1217,6 +1747,9 @@ def parse_policy_tables(markdown: str) -> list[PolicyRow]:
                     continue
                 publish_date, title, content = row_cells[:3]
                 urls = [match.group("url").rstrip("。；;，,") for match in SOURCE_RE.finditer(content)]
+                if not urls:
+                    urls = [match.group(0).rstrip("。；;，,") for match in SOURCE_URL_RE.finditer(content)]
+                content = repair_policy_content(content, urls)
                 rows.append(
                     PolicyRow(
                         publishDate=publish_date,
@@ -1382,7 +1915,7 @@ def clean_dead_links(rows: list[PolicyRow], timeout: int, retries: int) -> tuple
                 CleanPolicyRow(
                     publishDate=row.publishDate,
                     title=row.title,
-                    content=row.content,
+                    content=repair_policy_content(row.content, row.urls),
                     urls=row.urls,
                     tableTitle=row.tableTitle,
                     linkChecks=checks,
@@ -1440,7 +1973,7 @@ def filter_national_policy_rows(rows: list[PolicyRow], output_dir: Path) -> tupl
     dropped: list[dict[str, Any]] = []
     for row in rows:
         source = source_from_policy_row(row)
-        reason = national_policy_filter_reason(row.title, source)
+        reason = policy_row_filter_reason(row)
         if reason:
             append_personal_filter_log(output_dir, row, reason)
             dropped.append(personal_opinion_drop(row, source, reason))
@@ -1449,8 +1982,31 @@ def filter_national_policy_rows(rows: list[PolicyRow], output_dir: Path) -> tupl
     return kept, dropped
 
 
+def policy_authority_for_row(row: CleanPolicyRow | PolicyRow) -> dict[str, Any]:
+    source_name, source_url = policy_source_info(row)
+    urls = row.urls or ([source_url] if source_url else [])
+    department_info = infer_policy_department(row, source_name, source_url or (urls[0] if urls else ""))
+    return infer_policy_authority(row, department_info, source_name, source_url or (urls[0] if urls else ""))
+
+
+def policy_row_filter_reason(row: CleanPolicyRow | PolicyRow) -> str:
+    metadata = getattr(row, "metadata", {}) or {}
+    if isinstance(metadata, dict) and metadata.get("fixed_seed"):
+        return ""
+    if not is_recent_policy_row(row):
+        return "filtered_not_recent"
+    source = source_from_policy_row(row)
+    reason = national_policy_filter_reason(row.title, source)
+    if reason:
+        return reason
+    authority = policy_authority_for_row(row)
+    if not authority.get("authority_level"):
+        return str(authority.get("authority_reason") or "filtered_not_authoritative_national_policy")
+    return ""
+
+
 def is_clean_national_policy_row(row: CleanPolicyRow) -> bool:
-    return not national_policy_filter_reason(row.title, source_from_policy_row(row))
+    return not policy_row_filter_reason(row)
 
 
 def drop_reason_counts(dropped_rows: list[dict[str, Any]]) -> dict[str, int]:
@@ -1484,6 +2040,49 @@ def append_drop_stats_log(output_dir: Path, total: int, kept: int, dropped_rows:
     return line
 
 
+def policy_source_info(row: CleanPolicyRow | PolicyRow) -> tuple[str, str]:
+    marker_match = next(SOURCE_RE.finditer(row.content), None)
+    if marker_match:
+        return marker_match.group("name").strip(), marker_match.group("url").rstrip("。；;，,")
+    url = row.urls[0] if row.urls else ""
+    return (source_name_from_url(url) if url else "", url)
+
+
+def policy_focus_content(content: str, max_chars: int = 220) -> str:
+    summary = strip_policy_summary_noise(content)
+    summary = SOURCE_RE.sub("", summary)
+    summary = re.sub(r"https?://\S+", "", summary)
+    summary = re.sub(r"\s+", " ", summary).strip(" ，,。；;")
+    if len(summary) > max_chars:
+        summary = summary[:max_chars].rstrip("，；、,. ") + "。"
+    return summary
+
+
+def policy_row_to_dict(row: CleanPolicyRow) -> dict[str, Any]:
+    source_name, source_url = policy_source_info(row)
+    focus_content = policy_focus_content(row.content)
+    urls = row.urls or ([source_url] if source_url else [])
+    department_info = infer_policy_department(row, source_name, source_url or (urls[0] if urls else ""))
+    authority_info = infer_policy_authority(row, department_info, source_name, source_url or (urls[0] if urls else ""))
+    return {
+        "publishDate": row.publishDate,
+        "title": row.title,
+        "content": row.content,
+        "urls": urls,
+        "publish_time": row.publishDate,
+        "department": department_info["department"],
+        "department_source": department_info["department_source"],
+        "department_confidence": department_info["department_confidence"],
+        "authority_level": authority_info["authority_level"],
+        "authority_reason": authority_info["authority_reason"],
+        "source_name": source_name,
+        "source_url": source_url or (urls[0] if urls else ""),
+        "policy_name": row.title,
+        "focus_content": focus_content,
+        "source_content": focus_content,
+    }
+
+
 def group_tables(rows: list[CleanPolicyRow]) -> list[dict[str, Any]]:
     groups: dict[str, list[CleanPolicyRow]] = {}
     for row in rows:
@@ -1492,17 +2091,80 @@ def group_tables(rows: list[CleanPolicyRow]) -> list[dict[str, Any]]:
         {
             "title": title,
             "rows": [
-                {
-                    "publishDate": row.publishDate,
-                    "title": row.title,
-                    "content": row.content,
-                    "urls": row.urls,
-                }
+                policy_row_to_dict(row)
                 for row in sorted(group_rows, key=lambda item: policy_date_score(item.publishDate), reverse=True)
             ],
         }
         for title, group_rows in groups.items()
     ]
+
+
+def dedupe_policy_rows(rows: list[CleanPolicyRow]) -> list[CleanPolicyRow]:
+    deduped: list[CleanPolicyRow] = []
+    for row in sorted(rows, key=lambda item: policy_date_score(item.publishDate), reverse=True):
+        add_or_replace_policy_row(deduped, row)
+    return sorted(deduped, key=lambda item: policy_date_score(item.publishDate), reverse=True)
+
+
+def flatten_policy_rows(rows: list[CleanPolicyRow]) -> list[dict[str, Any]]:
+    flattened = []
+    for row in sorted(rows, key=lambda item: policy_date_score(item.publishDate), reverse=True):
+        item = policy_row_to_dict(row)
+        item["tableTitle"] = row.tableTitle
+        flattened.append(item)
+    return flattened
+
+
+def normalize_policy_store_payload(payload: dict[str, Any], display_limit: int = POLICY_DISPLAY_ROWS_PER_CATEGORY_LIMIT) -> dict[str, Any]:
+    rows = rows_from_store_payload(payload)
+    input_row_count = len(rows)
+    filter_reasons: dict[str, int] = {}
+    accepted_rows: list[CleanPolicyRow] = []
+    for row in rows:
+        reason = policy_row_filter_reason(row)
+        if reason:
+            filter_reasons[reason] = filter_reasons.get(reason, 0) + 1
+        else:
+            accepted_rows.append(row)
+    fixed_seed_rows = [
+        row
+        for row in accepted_rows
+        if isinstance(getattr(row, "metadata", {}) or {}, dict) and (getattr(row, "metadata", {}) or {}).get("fixed_seed")
+    ]
+    regular_rows = [row for row in accepted_rows if row not in fixed_seed_rows]
+    deduped_rows = [*fixed_seed_rows, *dedupe_policy_rows(regular_rows)]
+    normalized = build_macro_background_payload(deduped_rows, display_limit=display_limit)
+    normalized["storePolicyTables"] = group_tables(deduped_rows)
+    if fixed_seed_rows:
+        normalized["policyTables"] = group_tables(deduped_rows)
+    normalized["storePolicyCount"] = len(deduped_rows)
+    normalized["storeUpdatedAt"] = payload.get("storeUpdatedAt") or payload.get("generatedAt")
+    normalized["authorityFilter"] = {
+        "inputRows": input_row_count,
+        "acceptedRows": len(accepted_rows),
+        "droppedRows": input_row_count - len(accepted_rows),
+        "dropReasons": filter_reasons,
+        "rules": [
+            "state_council",
+            "national_ministry",
+            "national_plan_report",
+            "joint_ministries",
+            "exclude local/non-authority/news/site-only rows",
+        ],
+    }
+    normalized["dedupe"] = {
+        "inputRows": len(accepted_rows),
+        "outputRows": len(deduped_rows),
+        "droppedRows": max(0, len(accepted_rows) - len(deduped_rows)),
+        "rules": [
+            "global normalized URL",
+            "global normalized title",
+            "normalized title similarity >= 0.90",
+            "normalized focus content prefix",
+            "normalized focus content similarity >= 0.88",
+        ],
+    }
+    return normalized
 
 
 def rows_from_store_payload(payload: dict[str, Any]) -> list[CleanPolicyRow]:
@@ -1514,6 +2176,9 @@ def rows_from_store_payload(payload: dict[str, Any]) -> list[CleanPolicyRow]:
             urls = [str(url) for url in row_urls] if isinstance(row_urls, list) else []
             if not urls:
                 urls = [match.group("url").rstrip("。；;，,") for match in SOURCE_RE.finditer(content)]
+            if not urls:
+                urls = [match.group(0).rstrip("。；;，,") for match in SOURCE_URL_RE.finditer(content)]
+            content = repair_policy_content(content, urls)
             rows.append(
                 CleanPolicyRow(
                     publishDate=str(row.get("publishDate", "")),
@@ -1522,6 +2187,7 @@ def rows_from_store_payload(payload: dict[str, Any]) -> list[CleanPolicyRow]:
                     urls=urls,
                     tableTitle=str(table.get("title", "政策表")),
                     linkChecks=[],
+                    metadata=row if isinstance(row, dict) else {},
                 )
             )
     return rows
@@ -1532,14 +2198,16 @@ def add_or_replace_policy_row(rows: list[CleanPolicyRow], candidate: CleanPolicy
     if not candidate_keys:
         return
     matched_indexes = [
-        index for index, row in enumerate(rows) if not candidate_keys.isdisjoint(policy_row_dedupe_keys(row))
+        index
+        for index, row in enumerate(rows)
+        if not candidate_keys.isdisjoint(policy_row_dedupe_keys(row)) or policy_rows_are_similar(candidate, row)
     ]
     if not matched_indexes:
         rows.append(candidate)
         return
 
     candidates = [candidate, *(rows[index] for index in matched_indexes)]
-    keeper = max(candidates, key=lambda row: policy_date_score(row.publishDate))
+    keeper = max(candidates, key=lambda row: (policy_date_score(row.publishDate), len(policy_focus_content(row.content))))
     for index in reversed(matched_indexes):
         del rows[index]
     rows.append(keeper)
@@ -1573,6 +2241,7 @@ def merge_policy_store(
     limited_clean_rows = latest_rows_per_category(clean_rows, per_category_limit=new_rows_per_category_limit)
     for row in existing_rows + limited_clean_rows:
         add_or_replace_policy_row(merged_rows, row)
+    merged_rows = dedupe_policy_rows(merged_rows)
 
     limited_rows = latest_rows_per_category(merged_rows, per_category_limit=per_category_limit)
     payload = build_macro_background_payload(limited_rows, display_limit=POLICY_DISPLAY_ROWS_PER_CATEGORY_LIMIT)
@@ -1619,6 +2288,17 @@ export interface GeneratedPolicyRow {{
     title: string;
     content: string;
     urls: string[];
+    publish_time?: string;
+    department?: string;
+    department_source?: string;
+    department_confidence?: string;
+    authority_level?: string;
+    authority_reason?: string;
+    source_name?: string;
+    source_url?: string;
+    policy_name?: string;
+    focus_content?: string;
+    source_content?: string;
 }}
 
 export interface GeneratedPolicyTable {{
@@ -1658,9 +2338,12 @@ def limit_rows_per_category(rows: list[CleanPolicyRow], display_limit: int) -> l
 
 def build_macro_background_payload(clean_rows: list[CleanPolicyRow], display_limit: int = 10) -> dict[str, Any]:
     display_rows = limit_rows_per_category(clean_rows, display_limit=display_limit)
+    policy_tables = group_tables(display_rows)
     return {
         "paragraphs": build_macro_background_paragraphs(display_rows),
-        "policyTables": group_tables(display_rows),
+        "policyTables": policy_tables,
+        "tablePolicies": policy_tables,
+        "normalizedPolicies": flatten_policy_rows(display_rows),
         "policyCount": len(display_rows),
         "storePolicyCount": len(clean_rows),
         "generatedAt": datetime.now().isoformat(timespec="seconds"),

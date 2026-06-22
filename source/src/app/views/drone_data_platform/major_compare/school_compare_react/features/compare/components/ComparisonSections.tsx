@@ -139,6 +139,146 @@ function getSchoolFieldValue(school: School, sectionId: string, label: string) {
   return undefined;
 }
 
+function splitEmploymentItems(content: string) {
+  return content
+    .replace(/[。]+/g, '\n')
+    .split(/[\n；;]+/)
+    .flatMap((line) => {
+      const trimmed = line.trim();
+      if (!trimmed) return [];
+      return trimmed
+        .split(/[、，,]+/)
+        .map((item) => item.trim())
+        .filter(Boolean);
+    });
+}
+
+// 通用就业方向分组标题识别（词库来自数据库 ylt_claw_school_major.employment_direction 真实写法统计）：
+// 1) 岗位/方向类：就业岗位 / 工作岗位 / 就业方向 / 未来发展岗位 / 岗位群 / 发展岗位 / 岗位工种 / 岗位包括 / 职业类别
+//    （含「装配技术方向就业岗位：」「典型岗位工种：」「主要职业类别：」「主要岗位包括：」等）
+// 2) 领域/去向类：领域就业 / 就业去向 / 主要去向（「毕业生可在以下领域就业：」等）
+// 3) 单位/企业类：就业单位 / 用人单位 / 合作企业 / 实习单位（公司名独立成组，不混进岗位）
+// 通用模式：以上述词收尾、长度较短的短语 + 冒号。无标题的混杂段则不拆（见下）。
+const EMPLOYMENT_HEADING_PATTERN =
+  /([^。；;:：\n]{0,18}?(?:就业岗位|工作岗位|就业方向|未来发展岗位|岗位群|岗位（群）|岗位\(群\)|发展岗位|岗位工种|岗位包括|职业类别|职业类型|领域就业|就业领域|就业去向|主要去向|就业单位|用人单位|合作企业|实习单位|实习就业|岗位类别))[:：]/g;
+
+// 无显式冒号标题时，按一行内容的特征推断分组语义标题。
+function inferLineTitle(line: string): string {
+  // 引导/方向行：以「面向」开头，或以「等岗位群/等领域/等方向」结尾
+  if (/^面向|等岗位群|等岗位（群）|等岗位\(群\)|等领域|等方向/.test(line)) {
+    return '就业方向';
+  }
+  const items = splitEmploymentItems(line);
+  if (items.length === 0) return '工作岗位';
+  // 企业/单位行：含企业标识，且基本不含岗位词
+  const companyHits = items.filter((i) =>
+    /(有限公司|股份|集团|研究院|事务所|传播|文化|航空|科技|发展)$|公司|研究院|集团/.test(i),
+  ).length;
+  const jobHits = items.filter((i) => /工程师|技术员|分析师|师$|岗位|飞手|教员|员$|经理|负责人/.test(i)).length;
+  if (companyHits >= Math.max(1, Math.ceil(items.length * 0.5)) && jobHits < companyHits) {
+    return '就业单位';
+  }
+  // 技术研发类：工程师/技术员/分析师/设计师占多数
+  const engHits = items.filter((i) => /工程师|技术员|分析师|设计师|架构师/.test(i)).length;
+  if (engHits >= Math.max(2, Math.ceil(items.length * 0.4))) {
+    return '技术研发岗位';
+  }
+  // 操作/作业类：飞手/教员/调试/航拍/航测/操控/装配/维修/驾驶等
+  const opHits = items.filter((i) => /飞手|教员|调试|航拍|航测|操控|作业|装配|维修|驾驶|巡检|植保/.test(i)).length;
+  if (opHits >= Math.max(2, Math.ceil(items.length * 0.4))) {
+    return '操作与作业岗位';
+  }
+  return '工作岗位';
+}
+
+// 无冒号标题、但有换行分段的混杂文字：按行分组，每行推断语义标题后再拆条。
+function getEmploymentBlocksByLine(value: string) {
+  const lines = value
+    .split(/[\n。]+/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  if (lines.length <= 1) {
+    // 连换行都没有的纯长串：无法判断层级，不拆。
+    return null;
+  }
+  const usedTitles = new Map<string, number>();
+  const blocks = lines
+    .map((line) => {
+      const items = splitEmploymentItems(line);
+      if (items.length === 0) return null;
+      let title = inferLineTitle(line);
+      // 同名标题去重（出现第二次的「工作岗位」标为「工作岗位（续）」），避免 key 冲突。
+      const count = usedTitles.get(title) ?? 0;
+      usedTitles.set(title, count + 1);
+      if (count > 0) title = `${title}（续${count}）`;
+      return { title, items };
+    })
+    .filter((b): b is { title: string; items: string[] } => b !== null && b.items.length > 0);
+  return blocks.length > 0 ? blocks : null;
+}
+
+function getEmploymentBlocks(value: string) {
+  const normalized = value
+    .replace(/就业方向为/g, '就业方向：')
+    .replace(/工作岗位主要有[:：]/g, '\n工作岗位：\n')
+    .replace(/未来工作发展岗位主要有[:：]/g, '\n未来发展岗位：\n');
+  const matches = [...normalized.matchAll(EMPLOYMENT_HEADING_PATTERN)];
+
+  // 无显式冒号标题：若文字有换行分段，按行+特征推标题分组；纯单行长串则不拆（返回 null）。
+  if (matches.length === 0) {
+    return getEmploymentBlocksByLine(value);
+  }
+
+  const blocks: { title: string; items: string[] }[] = [];
+
+  // 第一个标题前若有引导文字（如「面向无人机装配调试……等岗位群」），作为「就业方向」首块。
+  const firstStart = matches[0].index ?? 0;
+  if (firstStart > 0) {
+    const leadItems = splitEmploymentItems(normalized.slice(0, firstStart));
+    if (leadItems.length > 0) {
+      blocks.push({ title: '就业方向', items: leadItems });
+    }
+  }
+
+  matches.forEach((match, index) => {
+    const start = (match.index ?? 0) + match[0].length;
+    const end = matches[index + 1]?.index ?? normalized.length;
+    const items = splitEmploymentItems(normalized.slice(start, end));
+    if (items.length > 0) {
+      blocks.push({ title: match[1].trim(), items });
+    }
+  });
+
+  return blocks.filter((block) => block.items.length > 0);
+}
+
+function renderValue(label: string, value: string) {
+  if (label === '就业方向') {
+    const blocks = getEmploymentBlocks(value);
+    if (blocks && blocks.length > 0) {
+      return (
+        <span className="comparison-sections__structured-value">
+          {blocks.map((block) => (
+            <span className="comparison-sections__structured-block" key={block.title}>
+              <span className="comparison-sections__structured-heading">{block.title}</span>
+              {block.items.map((item, index) => (
+                <span className="comparison-sections__structured-item" key={`${block.title}-${index}`}>
+                  {item}
+                </span>
+              ))}
+            </span>
+          ))}
+        </span>
+      );
+    }
+  }
+
+  const parts = value.split(/[；;]/).map((p) => p.trim()).filter(Boolean);
+  return parts.length > 1
+    ? parts.map((part, i) => <span key={i} className="comparison-sections__value-line">{part}</span>)
+    : value;
+}
+
 export function ComparisonSections({
   majorSelector,
   schools,
@@ -292,15 +432,12 @@ export function ComparisonSections({
                     );
                   }
                   const value = getSchoolFieldValue(school, schemaSec.id, label) ?? '暂无信息';
-                  const parts = value.split(/[；;]/).map((p) => p.trim()).filter(Boolean);
                   return (
                     <span
                       className={`comparison-sections__value${isLast ? ' comparison-sections__value--last' : ''}`}
                       key={`${schemaSec.id}-${label}-${school.id}-${slotIndex}`}
                     >
-                      {parts.length > 1
-                        ? parts.map((part, i) => <span key={i} style={{ display: 'block' }}>{part}</span>)
-                        : value}
+                      {renderValue(label, value)}
                     </span>
                   );
                 })}

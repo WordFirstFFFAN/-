@@ -25,6 +25,10 @@ try {
     Import-DotEnv (Join-Path $ProjectRoot ".env")
     Import-DotEnv (Join-Path $ProjectRoot "source\.env")
     if (-not $ApiKey) { $ApiKey = $env:POLICY_LLM_API_KEY }
+    if ($ApiKey) {
+        $env:POLICY_LLM_API_KEY = $ApiKey
+        $env:DEEPSEEK_API_KEY = $ApiKey
+    }
     npm --prefix source run dev:backend -- -ApiKey $ApiKey -HostName $HostName -Port $Port
 } finally {
     Pop-Location

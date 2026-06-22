@@ -29,8 +29,10 @@ function apiUrl(path: string, params: Record<string, string | number | undefined
     return url.toString()
 }
 
-export async function clawMajorSelect(params: { limit?: number } = {}): Promise<{ data: ClawMajorSelectRow[] }> {
-    const response = await fetch(apiUrl('/api/school-major-map'))
+export async function clawMajorSelect(params: { limit?: number; schoolLevel?: string } = {}): Promise<{ data: ClawMajorSelectRow[] }> {
+    const response = await fetch(apiUrl('/api/school-major-map', {
+        school_level: params.schoolLevel
+    }))
     if (!response.ok) throw new Error(`HTTP ${response.status}`)
     const payload = (await response.json()) as SchoolMajorMapResponse
     if (payload.success === false) throw new Error(payload.error || '专业列表查询失败')

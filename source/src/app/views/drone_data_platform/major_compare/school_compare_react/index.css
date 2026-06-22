@@ -834,6 +834,46 @@ textarea,
   border-right: none;
 }
 
+.comparison-sections__value-line {
+  display: block;
+}
+
+.comparison-sections__structured-value,
+.comparison-sections__structured-block,
+.comparison-sections__structured-heading,
+.comparison-sections__structured-item {
+  display: block;
+}
+
+.comparison-sections__structured-block + .comparison-sections__structured-block {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed #c8d8e8;
+}
+
+.comparison-sections__structured-heading {
+  margin-bottom: 5px;
+  color: #1a4a7a;
+  font-weight: 700;
+}
+
+.comparison-sections__structured-item {
+  position: relative;
+  padding-left: 12px;
+  line-height: 1.65;
+}
+
+.comparison-sections__structured-item::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.78em;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #8eb6dc;
+}
+
 .materials-section {
   padding: 0;
 }

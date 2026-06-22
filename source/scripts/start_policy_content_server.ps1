@@ -28,6 +28,7 @@ if (-not $ApiKey) {
 
 if ($ApiKey) {
     $env:POLICY_LLM_API_KEY = $ApiKey
+    $env:DEEPSEEK_API_KEY = $ApiKey
 } else {
     Write-Host "POLICY_LLM_API_KEY is not set. The service will start, but live generation endpoints require an API key."
 }

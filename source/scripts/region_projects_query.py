@@ -60,6 +60,12 @@ CHINA_PROVINCES = (
     "".join(chr(x) for x in [23425, 22799, 22238, 26063, 33258, 27835, 21306]),
     "".join(chr(x) for x in [26032, 30086, 32500, 21566, 23572, 33258, 27835, 21306]),
 )
+DIRECT_ADMIN_MUNICIPALITIES = (
+    "".join(chr(x) for x in [21271, 20140, 24066]),
+    "".join(chr(x) for x in [22825, 27941, 24066]),
+    "".join(chr(x) for x in [19978, 28023, 24066]),
+    "".join(chr(x) for x in [37325, 24198, 24066]),
+)
 UAV_BUSINESS_REGEXP = "".join(chr(x) for x in [26080, 20154, 26426, 124, 85, 65, 86, 124, 26080, 20154, 39550, 39542, 33322, 31354, 22120, 124, 39134, 25511, 124, 20302, 31354, 124, 36890, 29992, 33322, 31354, 124, 26893, 20445])
 
 if hasattr(sys.stdout, "reconfigure"):
@@ -158,6 +164,21 @@ def split_location(location: str | None) -> tuple[str, str, str]:
     return province, city, district
 
 
+def is_direct_admin_municipality(province: str | None) -> bool:
+    return (province or "").strip() in DIRECT_ADMIN_MUNICIPALITIES
+
+
+def same_direct_admin_city(province: str | None, city: str | None) -> bool:
+    province_text = (province or "").strip()
+    city_text = (city or "").strip()
+    return is_direct_admin_municipality(province_text) and city_text in {province_text, province_text.removesuffix("市")}
+
+
+def valid_region_option(value: str | None) -> bool:
+    text = (value or "").strip()
+    return bool(text) and text not in UNDISCLOSED_KEYWORDS
+
+
 
 def is_china_location(location: str | None) -> bool:
     province, _, _ = split_location(location)
@@ -190,7 +211,17 @@ def build_location_where(
         parts.append(china_location_condition())
     if province:
         if city:
-            if district:
+            if same_direct_admin_city(province, city):
+                if district:
+                    parts.append(
+                        "("
+                        f"Location = {sql_literal(f'{province}-{district}')} "
+                        f"OR Location = {sql_literal(f'{province}-{city}-{district}')}"
+                        ")"
+                    )
+                else:
+                    parts.append(f"(Location = {sql_literal(province)} OR Location LIKE {sql_literal(province + '-%')})")
+            elif district:
                 parts.append(f"Location = {sql_literal(f'{province}-{city}-{district}')}")
             else:
                 city_prefix = f"{province}-{city}"
@@ -360,13 +391,17 @@ def province_options(db: DbConfig, exclude_overseas: bool = True) -> list[str]:
 
 
 def city_options(db: DbConfig, province: str, exclude_overseas: bool = True) -> list[str]:
+    if is_direct_admin_municipality(province):
+        return [province]
     rows = run_mysql_query(db, build_options_query("city", province=province, exclude_overseas=exclude_overseas))
-    return sorted({split_location(row.get("Location"))[1] for row in rows if split_location(row.get("Location"))[0] == province and split_location(row.get("Location"))[1]})
+    return sorted({split_location(row.get("Location"))[1] for row in rows if split_location(row.get("Location"))[0] == province and valid_region_option(split_location(row.get("Location"))[1])})
 
 
 def district_options(db: DbConfig, province: str, city: str, exclude_overseas: bool = True) -> list[str]:
     rows = run_mysql_query(db, build_options_query("district", province=province, city=city, exclude_overseas=exclude_overseas))
-    return sorted({split_location(row.get("Location"))[2] for row in rows if split_location(row.get("Location"))[:2] == (province, city) and split_location(row.get("Location"))[2]})
+    if same_direct_admin_city(province, city):
+        return sorted({split_location(row.get("Location"))[1] for row in rows if split_location(row.get("Location"))[0] == province and valid_region_option(split_location(row.get("Location"))[1])})
+    return sorted({split_location(row.get("Location"))[2] for row in rows if split_location(row.get("Location"))[:2] == (province, city) and valid_region_option(split_location(row.get("Location"))[2])})
 
 
 

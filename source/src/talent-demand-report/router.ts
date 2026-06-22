@@ -1,6 +1,7 @@
 ﻿import { createRouter, createWebHistory } from 'vue-router'
 
 const reportPath = '/admin/drone_data_platform_talent_demand_report'
+const reportSelectPath = '/admin/drone_data_platform_talent_demand_select'
 const scriptDashboardPath = '/admin/script-dashboard'
 const scriptOutputPath = '/script-output'
 const majorComparePath = '/admin/drone_data_platform_major_compare'
@@ -36,6 +37,15 @@ const router = createRouter({
                 title: '无人机专业大数据平台',
                 view: 'drone_data_platform/home/HomePortal',
                 layout: 'fullscreen'
+            }
+        },
+        {
+            path: reportSelectPath,
+            name: 'TalentDemandSelect',
+            component: () => import('@/app/views/drone_data_platform/talent_demand_select.vue'),
+            meta: {
+                title: '人才需求调研报告参数选择',
+                view: 'drone_data_platform/talent_demand_select'
             }
         },
         {

@@ -42,8 +42,8 @@ const entries = [
     {
         title: '无人机应用技术专业人才需求',
         kicker: '报告入口',
-        description: '查看无人机应用技术专业人才需求调研报告正文。',
-        to: '/admin/drone_data_platform_talent_demand_report',
+        description: '选择专业、地区和参数后生成人才需求调研报告。',
+        to: '/admin/drone_data_platform_talent_demand_select',
         icon: '📘',
         accent: '#059669',
         soft: 'rgba(5, 150, 105, 0.12)'

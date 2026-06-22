@@ -39,7 +39,7 @@ export const generatedBasicInfoItems: GeneratedBasicInfoItem[] = [
     },
     {
         "label": "有效政策",
-        "value": "15 条"
+        "value": "16 条"
     },
     {
         "label": "报告用途",
@@ -74,7 +74,7 @@ export const generatedMacroBackgroundPolicyTables: GeneratedPolicyTable[] = [
             {
                 "publishDate": "2026年2月2日",
                 "title": "《十部门发文推动低空经济标准体系建设》",
-                "content": "报道介绍十部门发布低空经济标准体系建设指南，提出到2027年基本建立标准体系、到2030年标准超过300项。重点覆盖航空器、基础设施、空管、安全监管和场景应用，将促进无人机产业链规范发展和技能需求提升。【 来源:中国政府网@地址:https://www.gov.cn/lianbo/202602/content_7056842.htm 】",
+                "content": "十部门联合发布低空经济标准体系建设指南，提出到2027年基本建立标准体系，到2030年低空经济领域标准超过300项。指南强调安全为基、创新驱动、产业协同和国际接轨，为无人机装备、运营服务和应用场景规范化发展提供支撑。【 来源:中国政府网@地址:https://www.gov.cn/lianbo/202602/content_7056842.htm 】",
                 "urls": [
                     "https://www.gov.cn/lianbo/202602/content_7056842.htm"
                 ]
@@ -90,7 +90,7 @@ export const generatedMacroBackgroundPolicyTables: GeneratedPolicyTable[] = [
             {
                 "publishDate": "2025年12月26日",
                 "title": "《国家发展改革委关于印发〈低空经济及其核心产业统计分类（试行）〉的通知》（发改低空〔2025〕1676号）",
-                "content": "为明确低空经济概念和范畴，明晰产业边界，根据低空经济阶段性特征和重点领域、重点环节，按照统计工作相关规定，编制形成《低空经济及其核心产业统计分类（试行）》。统计分类包含低空制造业、低空运营业、低空基建与信息服务业、低空配套业等4个大类、23个中类、65个小类。为各地产业规模监测、人才需求量化评估、产业结构分析提供了统一口径，为无人机应用技术专业科学定位服务面向和人才培养方向提供了统计标准依据。【 来源：中国政府网@地址:http://big5.www.gov.cn/gate/big5/www.gov.cn/zhengce/zhengceku/202512/content_7052866.htm 】",
+                "content": "为明确低空经济概念和范畴，明晰产业边界，根据低空经济阶段性特征和重点领域、重点环节，按照统计工作相关规定，编制形成《低空经济及其核心产业统计分类（试行）》。统计分类包含低空制造业、低空运营业、低空基建与信息服务业、低空配套业等4个大类、23个中类、65个小类。为各地产业规模监测、人才需求量化评估、产业结构分析提供了统一口径，为无人机应用技术专业科学定位服务面向和人才培养方向提供了统计标准依据。【 来源:中国政府网@地址:http://big5.www.gov.cn/gate/big5/www.gov.cn/zhengce/zhengceku/202512/content_7052866.htm 】",
                 "urls": [
                     "http://big5.www.gov.cn/gate/big5/www.gov.cn/zhengce/zhengceku/202512/content_7052866.htm"
                 ]
@@ -119,7 +119,7 @@ export const generatedMacroBackgroundPolicyTables: GeneratedPolicyTable[] = [
             {
                 "publishDate": "2026年2月28日",
                 "title": "《现代职业教育体系加快“升级”》",
-                "content": "聚焦人工智能浪潮和产业升级背景下职业教育体系改革，强调优化专业布局、提升教师数字素养、完善产教融合机制。相关举措可支撑低空经济、无人机应用技术等新兴领域技能人才培养。【 来源:教育部@地址:https://www.moe.gov.cn/jyb_xwfb/xw_zt/moe_357/2026/2026_zt03/lhjy/lhsy/202603/t20260303_1429849.html 】",
+                "content": "文章梳理一年来深化现代职业教育体系建设的改革进展，强调提升职业教育适应性和吸引力，推进专业、课程、实训和产教融合改革，服务技能人才培养与产业发展需求。【 来源:教育部@地址:https://www.moe.gov.cn/jyb_xwfb/xw_zt/moe_357/2026/2026_zt03/lhjy/lhsy/202603/t20260303_1429849.html 】",
                 "urls": [
                     "https://www.moe.gov.cn/jyb_xwfb/xw_zt/moe_357/2026/2026_zt03/lhjy/lhsy/202603/t20260303_1429849.html"
                 ]
@@ -135,7 +135,7 @@ export const generatedMacroBackgroundPolicyTables: GeneratedPolicyTable[] = [
             {
                 "publishDate": "2025年12月26日",
                 "title": "《实施“新双高”打造技能型高校“国家队” 职业教育服务经济社会发展适配性显著提升》",
-                "content": "第二期“双高建设计划”确定建设学校和专业群，推动职业学校提升服务产业能力，围绕先进制造、新一代信息技术等领域深化专业、课程、教材、师资和实训改革，为低空经济和无人机相关人才培养提供职教支撑。【 来源:教育部@地址:https://www.moe.gov.cn/jyb_xwfb/xw_zt/moe_357/2026/2026_zt02/qgsdjyxw/08/202601/t20260122_1427227.html 】",
+                "content": "第二期“双高建设计划”聚焦高水平办学和高质量产教融合，布局60所学校、160个专业群，服务先进制造业和区域产业。其专业设置、课程体系、教材、师资、实训协同改革，可支撑无人机应用技术等复合型技能人才培养。【 来源:教育部@地址:https://www.moe.gov.cn/jyb_xwfb/xw_zt/moe_357/2026/2026_zt02/qgsdjyxw/08/202601/t20260122_1427227.html 】",
                 "urls": [
                     "https://www.moe.gov.cn/jyb_xwfb/xw_zt/moe_357/2026/2026_zt02/qgsdjyxw/08/202601/t20260122_1427227.html"
                 ]
@@ -167,7 +167,7 @@ export const generatedMacroBackgroundPolicyTables: GeneratedPolicyTable[] = [
             {
                 "publishDate": "2025年2月11日",
                 "title": "《[新华网]教育部发布758项新版职业教育专业教学标准》",
-                "content": "教育部印发758项新版职业教育专业教学标准，覆盖中职、高职专科和职业本科，强化职业综合素质、行动能力、数字化和人工智能赋能教学，有助于无人机应用技术等专业对接产业和技术变化。【 来源:教育部@地址:https://www.moe.gov.cn/jyb_xwfb/xw_zt/moe_357/2025/2025_zt08/mtbd/202505/t20250509_1189846.html 】",
+                "content": "教育部发布758项新版职业教育专业教学标准，覆盖职业教育专业目录1434个专业的52.9%，强化专业教学基本要求、课程体系和实践能力标准，为高职专业建设和人才培养质量提升提供依据。【 来源:教育部@地址:https://www.moe.gov.cn/jyb_xwfb/xw_zt/moe_357/2025/2025_zt08/mtbd/202505/t20250509_1189846.html 】",
                 "urls": [
                     "https://www.moe.gov.cn/jyb_xwfb/xw_zt/moe_357/2025/2025_zt08/mtbd/202505/t20250509_1189846.html"
                 ]
@@ -175,9 +175,17 @@ export const generatedMacroBackgroundPolicyTables: GeneratedPolicyTable[] = [
             {
                 "publishDate": "2025年1月19日",
                 "title": "《中共中央 国务院印发《教育强国建设规划纲要（2024－2035年）》",
-                "content": "《纲要》提出构建产教融合的职业教育体系，推动教育布局结构与经济社会发展需求更加契合。对低空经济、无人机应用技术等战略性新兴产业，可通过职业教育改革提升技术技能人才供给质量。【 来源:中国政府网@地址:https://www.gov.cn/zhengce/202501/content_6999913.htm 】",
+                "content": "《纲要》面向2035年教育强国目标，提出构建产教融合的职业教育体系，加快建设现代职业教育体系，培养大国工匠、能工巧匠和高技能人才。相关部署有利于服务低空经济、智能制造等产业对技术技能人才的需求。【 来源:中国政府网@地址:https://www.gov.cn/zhengce/202501/content_6999913.htm 】",
                 "urls": [
                     "https://www.gov.cn/zhengce/202501/content_6999913.htm"
+                ]
+            },
+            {
+                "publishDate": "2025年1月19日",
+                "title": "《中共中央、国务院印发《教育强国建设规划纲要（2024—2035年）》 加快建设中国特色社会主义教育强国》",
+                "content": "《纲要》面向2035年教育强国目标，提出构建产教融合的职业教育体系，加快建设现代职业教育体系，培养大国工匠、能工巧匠和高技能人才，服务低空经济和智能制造等产业需求。【 来源:教育部@地址:https://www.moe.gov.cn/jyb_xwfb/gzdt_gzdt/s5987/202501/t20250119_1176166.html 】",
+                "urls": [
+                    "https://www.moe.gov.cn/jyb_xwfb/gzdt_gzdt/s5987/202501/t20250119_1176166.html"
                 ]
             }
         ]

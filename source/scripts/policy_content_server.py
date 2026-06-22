@@ -9,6 +9,7 @@ model, removes dead-link rows, and returns clean policy tables as JSON.
 from __future__ import annotations
 
 import argparse
+import html
 import hashlib
 import hmac
 import json
@@ -24,9 +25,9 @@ import uuid
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 from urllib.error import HTTPError
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, quote_plus, urlparse
 from urllib.request import Request, urlopen
 
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -42,8 +43,17 @@ from policy_content_workflow import (  # noqa: E402
     POLICY_DISPLAY_ROWS_PER_CATEGORY_LIMIT,
     POLICY_STORE_ROWS_PER_CATEGORY_LIMIT,
     call_openai_compatible_chat,
+    canonical_search_url,
+    extract_page_title,
+    extract_publish_date,
+    fetch_url_text,
+    normalize_policy_store_payload,
+    policy_date_score,
     read_text,
     run_policy_generation,
+    strip_html_tags,
+    strip_nav_noise,
+    strip_policy_summary_noise,
 )
 from region_profile_query import (  # noqa: E402
     all_provinces_summary as region_profile_province_summaries,
@@ -95,6 +105,7 @@ ADMIN_SCRIPT_REGISTRY: list[dict[str, Any]] = [
     },
 ]
 ADMIN_SCRIPT_BY_KEY = {item["key"]: item for item in ADMIN_SCRIPT_REGISTRY}
+POSITION_PROFILE_TABLE = "ylt_claw_position_capability_descriptions"
 
 
 def normalize_talent_demand_province(raw_province: str, raw_city: str) -> str:
@@ -113,6 +124,30 @@ TALENT_DEMAND_UNKNOWN_TITLE = "未命名职位"
 EDUCATION_DISTRIBUTION_LEVELS = ("不限学历", "高中及以下", "大专", "本科", "硕士及上")
 EXPERIENCE_DISTRIBUTION_LEVELS = ("无经验", "1-3年", "3-5年", "5-10年", "10年以上")
 SALARY_DISTRIBUTION_LEVELS = ("2k以下", "2-4k", "4-6k", "6-8k", "8-10k", "10-15k", "15-20k", "20k以上")
+REPORT_GRADE_LABELS = {
+    "1": "本科",
+    "2": "职本",
+    "3": "高职",
+    "4": "中职",
+    "5": "技工",
+}
+KEY_ENTERPRISE_RECRUITMENT_CONFIGS = (
+    {"id": "dji", "name": "大疆创新", "aliases": ("大疆", "DJI")},
+    {"id": "jouav", "name": "成都纵横", "aliases": ("成都纵横", "纵横股份", "JOUAV")},
+    {"id": "ehang", "name": "亿航", "aliases": ("亿航智能", "亿航科技", "EHang")},
+    {"id": "xag", "name": "极飞", "aliases": ("极飞科技", "广州极飞", "XAG")},
+    {"id": "autoflight", "name": "峰飞航空", "aliases": ("峰飞", "AutoFlight")},
+)
+REPORT_MACRO_REGIONS: dict[str, tuple[str, ...]] = {
+    "华北": ("北京市", "天津市", "河北省", "山西省", "内蒙古自治区"),
+    "东北": ("辽宁省", "吉林省", "黑龙江省"),
+    "华东": ("上海市", "江苏省", "浙江省", "安徽省", "福建省", "江西省", "山东省"),
+    "华中": ("河南省", "湖北省", "湖南省"),
+    "华南": ("广东省", "广西壮族自治区", "海南省"),
+    "西南": ("重庆市", "四川省", "贵州省", "云南省", "西藏自治区"),
+    "西北": ("陕西省", "甘肃省", "青海省", "宁夏回族自治区", "新疆维吾尔自治区"),
+}
+REPORT_REGION_ALL = "全国"
 
 
 def normalize_talent_demand_city(raw_city: str) -> str:
@@ -160,7 +195,18 @@ def resolve_talent_demand_query_scope(raw_province: str, raw_city: str) -> tuple
 def rank_talent_demand_titles(title_counts: dict[str, int]) -> list[dict[str, Any]]:
     ranked = []
     for rank, (title, count) in enumerate(sorted(title_counts.items(), key=lambda item: (-item[1], item[0])), start=1):
-        ranked.append({"title": title, "count": count, "rank": rank})
+        clean_title = clean_recruitment_job_name(title) or title
+        ranked.append(
+            {
+                "title": clean_title,
+                "jobName": clean_title,
+                "cleanJobName": clean_title,
+                "rawTitle": title,
+                "rawJobName": title,
+                "count": count,
+                "rank": rank,
+            }
+        )
     return ranked
 
 
@@ -339,6 +385,28 @@ INDUSTRY_CHAIN_FORCE_LAYER: dict[str, str] = {
 }
 PROJECT_ROOT = SCRIPT_DIR.parent.parent
 SAMPLE_DB_TABLE = "lengjing.resset_lecocompinduinfo"
+
+
+def load_dotenv_defaults(path: Path) -> None:
+    if not path.exists():
+        return
+    try:
+        lines = path.read_text(encoding="utf-8-sig").splitlines()
+    except OSError:
+        return
+    for raw in lines:
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip()
+        if not key or key in os.environ:
+            continue
+        os.environ[key] = value.strip().strip('"').strip("'")
+
+
+load_dotenv_defaults(PROJECT_ROOT / ".env")
+load_dotenv_defaults(PROJECT_ROOT / "source" / ".env")
 PROVINCE_SHORT_TO_FULL: dict[str, str] = {
     "北京": "北京市",
     "天津": "天津市",
@@ -612,9 +680,595 @@ DIFY_SECTIONS: dict[str, str] = {
 DIFY_SECTIONS_CACHE_FILE = (
     PROJECT_ROOT / "source" / "generated" / "dify_sections_cache.json"
 )
+INDUSTRY_SCALE_CACHE_FILE = (
+    PROJECT_ROOT / "source" / "generated" / "industry_scale_cache.json"
+)
+TALENT_DEMAND_NATIONAL_ANALYSIS_CACHE_FILE = (
+    PROJECT_ROOT / "source" / "generated" / "talent_demand_national_analysis_cache.json"
+)
+PROVINCE_SCHOOL_DISTRIBUTION_ANALYSIS_CACHE_FILE = (
+    PROJECT_ROOT / "source" / "generated" / "province_school_distribution_analysis_cache.json"
+)
+REGIONAL_POLICY_CACHE_FILE = (
+    PROJECT_ROOT / "source" / "generated" / "policy_workflow" / "regional_policy_background_cache.json"
+)
+REGIONAL_POLICY_BACKGROUND_DATA_FILE = SCRIPT_DIR / "data" / "regional_policy_background.json"
+PROVINCE_KEY_ENTERPRISES_DATA_FILE = SCRIPT_DIR / "data" / "province_key_enterprises.json"
+PROVINCE_APPLICATION_SCENARIOS_DATA_FILE = SCRIPT_DIR / "data" / "province_application_scenarios.json"
+PROVINCE_APPLICATION_SCENARIOS_TABLE = "ylt_province_application_scenarios"
+REGIONAL_POLICY_SEARCH_RESULT_LIMIT = 6
+REGIONAL_POLICY_SOURCE_LIMIT = 4
+REGIONAL_POLICY_FORMAL_KEYWORDS = (
+    "政策",
+    "通知",
+    "意见",
+    "方案",
+    "规划",
+    "办法",
+    "措施",
+    "条例",
+    "实施方案",
+    "行动方案",
+    "若干措施",
+    "印发",
+)
+REGIONAL_POLICY_RELEVANCE_KEYWORDS = ("低空经济", "低空", "无人机", "通用航空", "航空器", "无人驾驶航空器")
+REGIONAL_POLICY_NEGATIVE_KEYWORDS = (
+    "新闻",
+    "报道",
+    "解读",
+    "图解",
+    "一图读懂",
+    "访谈",
+    "媒体",
+    "招商",
+    "签约",
+    "开工",
+    "论坛",
+    "展会",
+    "峰会",
+    "企业",
+    "公司",
+    "协会",
+    "学会",
+    "学校",
+    "学院",
+    "大学",
+    "培训",
+    "市场规模",
+    "产业基础",
+    "企业集聚",
+    "产业发展情况",
+)
+REGIONAL_POLICY_KNOWN_DISTRICTS: dict[str, tuple[str, ...]] = {
+    "上海市": (
+        "浦东新区",
+        "黄浦区",
+        "徐汇区",
+        "长宁区",
+        "静安区",
+        "普陀区",
+        "虹口区",
+        "杨浦区",
+        "闵行区",
+        "宝山区",
+        "嘉定区",
+        "金山区",
+        "松江区",
+        "青浦区",
+        "奉贤区",
+        "崇明区",
+    ),
+}
+REGIONAL_POLICY_DEPARTMENT_RE = re.compile(
+    r"(?:发布部门|发文机关|发布机构|制定部门|印发部门|主办单位|发布单位|部门)\s*[:：]\s*([^。；;\n\r]{2,80})"
+)
+REGIONAL_POLICY_TITLE_DEPARTMENT_RE = re.compile(
+    r"^([^《》]{2,60}?(?:人民政府办公厅|人民政府|发展改革委|发展改革委员会|工业和信息化厅|工业和信息化局|交通运输厅|交通运输局|财政厅|财政局|市场监管局|教育厅|教育局|民航|管委会|委员会|办公厅|办公室|厅|局|委))(?:关于|印发|发布)"
+)
+REGIONAL_POLICY_SEED_URLS: dict[str, tuple[str, ...]] = {
+    "上海市::::": (
+        "https://www.shanghai.gov.cn/nw12344/20240816/da714ee861614ef2abae9a2b7ca317b6.html",
+        "https://www.shanghai.gov.cn/nw12344/20250113/2ee66eeb1de74208a604101ab98e15f0.html",
+        "https://www.shanghai.gov.cn/nw12344/20241105/578203d59f604d799d538873ca839905.html",
+        "https://sheitc.sh.gov.cn/cyfz/20240911/da640106cf3f4c49b8f6fb01caa66347.html",
+    ),
+}
+
+
+def regional_policy_cache_key(province: str, city: str = "", district: str = "") -> str:
+    return f"province-only-v2::{province or 'missing'}"
+
+
+def normalize_regional_policy_region(raw_province: str, raw_city: str, raw_district: str = "") -> tuple[str, str, str]:
+    province = PROVINCE_SHORT_TO_FULL.get((raw_province or "").strip(), (raw_province or "").strip())
+    city = normalize_talent_demand_city(raw_city)
+    district = (raw_district or "").strip()
+    if province == "全国":
+        province = ""
+    if city and province:
+        city_province = CITY_TO_PROVINCE.get(city, "") or CITY_TO_PROVINCE.get((raw_city or "").strip(), "")
+        if city_province and city_province != province:
+            raise ValueError("city does not match the provided province")
+    return province, city, district
+
+
+def direct_admin_province_hint(raw_city: str) -> str:
+    city = normalize_talent_demand_city(raw_city)
+    province = CITY_TO_PROVINCE.get(city, "") or CITY_TO_PROVINCE.get((raw_city or "").strip(), "")
+    if province in DIRECT_ADMIN_PROVINCES:
+        return f"city={raw_city} 属于直辖市，区域背景接口仍需显式传 province={province}。"
+    return ""
+
+
+def infer_regional_policy_province(raw_city: str = "", raw_district: str = "", raw_region: str = "") -> str:
+    city = normalize_talent_demand_city(raw_city)
+    province = CITY_TO_PROVINCE.get(city, "") or CITY_TO_PROVINCE.get((raw_city or "").strip(), "")
+    if province and province in PROVINCE_SHORT_TO_FULL.values():
+        return province
+    district = (raw_district or "").strip()
+    if district:
+        for known_province, districts in REGIONAL_POLICY_KNOWN_DISTRICTS.items():
+            if district in districts:
+                return known_province
+    region_as_province = PROVINCE_SHORT_TO_FULL.get((raw_region or "").strip(), (raw_region or "").strip())
+    if region_as_province in PROVINCE_SHORT_TO_FULL.values():
+        return region_as_province
+    return ""
+
+
+def load_local_regional_policy_background_store() -> dict[str, Any]:
+    if not REGIONAL_POLICY_BACKGROUND_DATA_FILE.exists():
+        return {"count": 0, "regions": {}}
+    try:
+        payload = json.loads(REGIONAL_POLICY_BACKGROUND_DATA_FILE.read_text(encoding="utf-8-sig"))
+    except (OSError, json.JSONDecodeError):
+        return {"count": 0, "regions": {}}
+    if not isinstance(payload, dict):
+        return {"count": 0, "regions": {}}
+    regions = payload.get("regions")
+    if not isinstance(regions, dict):
+        payload["regions"] = {}
+    return payload
+
+
+def local_regional_policy_background_entry(province: str) -> dict[str, Any] | None:
+    normalized = PROVINCE_SHORT_TO_FULL.get((province or "").strip(), (province or "").strip())
+    store = load_local_regional_policy_background_store()
+    regions = store.get("regions") if isinstance(store.get("regions"), dict) else {}
+    entry = regions.get(normalized)
+    if isinstance(entry, dict):
+        return {**entry, "_store": store, "_matchedProvince": normalized}
+    for alias, full in PROVINCE_SHORT_TO_FULL.items():
+        if full != normalized:
+            continue
+        entry = regions.get(alias)
+        if isinstance(entry, dict):
+            return {**entry, "_store": store, "_matchedProvince": full}
+    return None
+
+
+def load_province_key_enterprises_store() -> dict[str, Any]:
+    if not PROVINCE_KEY_ENTERPRISES_DATA_FILE.exists():
+        return {"provinceCount": 0, "regions": {}}
+    try:
+        payload = json.loads(PROVINCE_KEY_ENTERPRISES_DATA_FILE.read_text(encoding="utf-8-sig"))
+    except (OSError, json.JSONDecodeError):
+        return {"provinceCount": 0, "regions": {}}
+    if not isinstance(payload, dict):
+        return {"provinceCount": 0, "regions": {}}
+    regions = payload.get("regions")
+    if not isinstance(regions, dict):
+        payload["regions"] = {}
+    return payload
+
+
+def province_key_enterprises_entry(province: str) -> dict[str, Any] | None:
+    normalized = PROVINCE_SHORT_TO_FULL.get((province or "").strip(), (province or "").strip())
+    store = load_province_key_enterprises_store()
+    regions = store.get("regions") if isinstance(store.get("regions"), dict) else {}
+    entry = regions.get(normalized)
+    if isinstance(entry, dict):
+        return {**entry, "_store": store, "_matchedProvince": normalized}
+    for alias, full in PROVINCE_SHORT_TO_FULL.items():
+        if full != normalized:
+            continue
+        entry = regions.get(alias)
+        if isinstance(entry, dict):
+            return {**entry, "_store": store, "_matchedProvince": full}
+    return None
+
+
+def normalize_province_key_enterprise_chain(value: Any) -> str:
+    text = str(value or "").strip()
+    if not text or text.upper() == "NULL" or text == "[NULL]":
+        return "未注明"
+    return text
+
+
+def province_key_enterprise_business_text(row: dict[str, Any]) -> str:
+    source = row.get("source") if isinstance(row.get("source"), dict) else {}
+    values = (
+        row.get("business"),
+        row.get("主营业务"),
+        row.get("businessSummary"),
+        row.get("业务摘要"),
+        source.get("business"),
+        source.get("businessSummary"),
+    )
+    return "、".join(str(value or "").strip() for value in values if str(value or "").strip())
+
+
+def infer_province_key_enterprise_chain(row: dict[str, Any]) -> str:
+    text = province_key_enterprise_business_text(row)
+    if not text:
+        return ""
+    layers: list[str] = []
+    upstream_pattern = (
+        r"芯片|传感器|雷达|导航|通信设备制造|通信系统|飞控|电池|电机|发动机|"
+        r"零部件|关键部件|复合材料|航空材料|载荷|光电吊舱|测绘.*仪器制造|气象.*仪器制造|海洋.*仪器制造|"
+        r"无线电导航设备|信号系统开发|系统开发|软件开发|技术研发|技术开发"
+    )
+    midstream_pattern = r"无人飞行器制造|无人机制造|航空器制造|飞行器制造|整机|装配|总装|智能装备制造"
+    downstream_pattern = (
+        r"销售|通用航空服务|航空运营|运营支持|测绘服务|飞行训练|驾驶员培训|签派员培训|"
+        r"巡检|植保|物流|应急|航拍|摄影|数据处理|维修|修理|租赁|教育培训|咨询服务|品牌管理"
+    )
+    if re.search(upstream_pattern, text):
+        layers.append("上游")
+    if re.search(midstream_pattern, text):
+        layers.append("中游")
+    if re.search(downstream_pattern, text):
+        layers.append("下游")
+    return "、".join(layers)
+
+
+def should_reinfer_province_key_enterprise_chain(chain: str) -> bool:
+    normalized = re.sub(r"\s+", "", chain or "")
+    return normalized in {
+        "上游、中游、下游",
+        "上游,中游,下游",
+        "上游/中游/下游",
+        "全产业链",
+    }
+
+
+def normalize_province_key_enterprise_row(row: dict[str, Any]) -> dict[str, Any]:
+    source = row.get("source") if isinstance(row.get("source"), dict) else {}
+    chain = normalize_province_key_enterprise_chain(
+        row.get("chain")
+        or row.get("产业链环节")
+        or row.get("产业链")
+        or source.get("chain")
+    )
+    inferred_chain = infer_province_key_enterprise_chain(row)
+    if should_reinfer_province_key_enterprise_chain(chain) and inferred_chain:
+        chain = inferred_chain
+    elif chain == "未注明" and inferred_chain:
+        chain = inferred_chain
+    normalized = {**row}
+    normalized.pop("产业链", None)
+    normalized.pop("产业链环节", None)
+    normalized.pop("企业规模", None)
+    normalized["Chain"] = chain
+    normalized["chain"] = chain
+    normalized["企业所处产业链环节"] = chain
+    normalized["scale"] = chain
+    normalized["source"] = {**source, "chain": chain}
+    return normalized
+
+
+def load_province_application_scenarios_store() -> dict[str, Any]:
+    if not PROVINCE_APPLICATION_SCENARIOS_DATA_FILE.exists():
+        return {"provinceCount": 0, "regions": {}}
+    try:
+        payload = json.loads(PROVINCE_APPLICATION_SCENARIOS_DATA_FILE.read_text(encoding="utf-8-sig"))
+    except (OSError, json.JSONDecodeError):
+        return {"provinceCount": 0, "regions": {}}
+    if not isinstance(payload, dict):
+        return {"provinceCount": 0, "regions": {}}
+    regions = payload.get("regions")
+    if not isinstance(regions, dict):
+        payload["regions"] = {}
+    return payload
+
+
+def province_application_scenarios_entry(province: str) -> dict[str, Any] | None:
+    normalized = PROVINCE_SHORT_TO_FULL.get((province or "").strip(), (province or "").strip())
+    store = load_province_application_scenarios_store()
+    regions = store.get("regions") if isinstance(store.get("regions"), dict) else {}
+    entry = regions.get(normalized)
+    if isinstance(entry, dict):
+        return {**entry, "_store": store, "_matchedProvince": normalized}
+    for alias, full in PROVINCE_SHORT_TO_FULL.items():
+        if full != normalized:
+            continue
+        entry = regions.get(alias)
+        if isinstance(entry, dict):
+            return {**entry, "_store": store, "_matchedProvince": full}
+    return None
+
+
+def regional_policy_region_aliases(province: str, city: str, district: str = "") -> tuple[set[str], set[str], set[str]]:
+    province_aliases = {province} if province else set()
+    province_aliases.update(alias for alias, full in PROVINCE_SHORT_TO_FULL.items() if full == province)
+    short_province = re.sub(r"(省|市|壮族自治区|回族自治区|维吾尔自治区|自治区|特别行政区)$", "", province)
+    if short_province:
+        province_aliases.add(short_province)
+    city_aliases = {city, format_talent_demand_city_scope(city)} if city else set()
+    city_aliases.update(alias for alias, full in CITY_TO_PROVINCE.items() if city and normalize_talent_demand_city(alias) == city and full == province)
+    district_aliases = {district} if district else set()
+    district_short = re.sub(r"(区|县|市)$", "", district)
+    if district_short:
+        district_aliases.add(district_short)
+    return {item for item in province_aliases if item}, {item for item in city_aliases if item}, {item for item in district_aliases if item}
+
+
+def regional_policy_mentions_other_subregion(text: str, province: str, city: str, district: str = "") -> bool:
+    if not district:
+        return False
+    district_aliases = regional_policy_region_aliases(province, city, district)[2]
+    known_districts = REGIONAL_POLICY_KNOWN_DISTRICTS.get(province, ())
+    for known in known_districts:
+        if known == district or known in district_aliases:
+            continue
+        known_short = re.sub(r"(区|县|市)$", "", known)
+        if known in text or (known_short and known_short in text):
+            return True
+    return False
+
+
+def is_regional_government_url(url: str) -> bool:
+    parsed = urlparse(url)
+    host = parsed.netloc.lower()
+    path = parsed.path.lower()
+    if not parsed.scheme.startswith("http") or not host.endswith(".gov.cn"):
+        return False
+    if any(part in path for part in ("/search", "/sousuo", "/index", "/node_", "/col/", "/hdjl/", "/zmhd/")):
+        return False
+    return len([part for part in path.split("/") if part]) >= 2
+
+
+def regional_search_result_urls(query: str, timeout: int, limit: int = REGIONAL_POLICY_SEARCH_RESULT_LIMIT) -> list[str]:
+    search_urls = [
+        "https://www.bing.com/search?format=rss&q=" + quote_plus(query),
+        "https://www.bing.com/search?q=" + quote_plus(query),
+    ]
+    urls: list[str] = []
+    for search_url in search_urls:
+        try:
+            html_text = fetch_url_text(search_url, timeout=timeout, max_bytes=350000)
+        except Exception:
+            continue
+        for match in re.finditer(r"(?is)<link>(?P<url>https?://.*?)</link>", html_text):
+            urls.append(canonical_search_url(match.group("url")))
+        for match in re.finditer(r"""href=(["'])(?P<url>.*?)(\1)""", html_text, re.I):
+            raw_url = html.unescape(match.group("url"))
+            if raw_url.startswith("/ck/a"):
+                raw_url = "https://www.bing.com" + raw_url
+            if raw_url.startswith(("http://", "https://")):
+                urls.append(canonical_search_url(raw_url))
+    deduped: list[str] = []
+    seen: set[str] = set()
+    for url in urls:
+        url = html.unescape(url).rstrip(".,;，。；")
+        key = re.sub(r"[?#].*$", "", url).rstrip("/").lower()
+        if key in seen or not is_regional_government_url(url):
+            continue
+        seen.add(key)
+        deduped.append(url)
+        if len(deduped) >= limit:
+            break
+    return deduped
+
+
+def regional_policy_seed_urls(province: str, city: str, district: str = "") -> list[str]:
+    keys = [
+        regional_policy_cache_key(province),
+        f"{province}::::",
+    ]
+    urls: list[str] = []
+    seen: set[str] = set()
+    for key in keys:
+        for url in REGIONAL_POLICY_SEED_URLS.get(key, ()):
+            normalized = re.sub(r"[?#].*$", "", url).rstrip("/").lower()
+            if normalized not in seen:
+                seen.add(normalized)
+                urls.append(url)
+    return urls
+
+
+def extract_regional_policy_department(title: str, text: str, province: str, city: str) -> tuple[str, str, str]:
+    field_match = REGIONAL_POLICY_DEPARTMENT_RE.search(text)
+    if field_match:
+        department = re.sub(r"\s+", "", field_match.group(1)).strip("，,。；;：:")
+        if department:
+            return department[:80], "content", "medium"
+    title_text = re.sub(r"\s+", "", title).strip("《》")
+    title_match = REGIONAL_POLICY_TITLE_DEPARTMENT_RE.search(title_text)
+    if title_match:
+        return title_match.group(1)[:80], "title", "high"
+    if city and city in title_text:
+        return f"{format_talent_demand_city_scope(city)}人民政府", "region_fallback", "low"
+    if province:
+        return f"{province}人民政府", "region_fallback", "low"
+    return "地方政府", "region_fallback", "low"
+
+
+def regional_policy_level_for(title: str, text: str, province: str, city: str) -> str:
+    if city:
+        city_scope = format_talent_demand_city_scope(city)
+        if city in title or city_scope in title or city in text[:1200] or city_scope in text[:1200]:
+            return "city"
+    return "province"
+
+
+def is_municipal_regional_policy_source(title: str, department: str, province: str) -> bool:
+    if province in DIRECT_ADMIN_PROVINCES:
+        return False
+    combined = re.sub(r"\s+", "", f"{title}\n{department}")
+    return bool(
+        re.search(
+            r"[\u4e00-\u9fa5]{2,}市(?:人民政府|发展改革|发展和改革|工业和信息化|交通运输|财政|市场监管|教育|商务|科技|办公厅|办公室|委员会|管委会|局|委)",
+            combined,
+        )
+    )
+
+
+def is_valid_regional_policy_candidate(title: str, text: str, province: str, city: str, url: str, district: str = "") -> bool:
+    combined = f"{title}\n{text[:4000]}"
+    province_aliases, city_aliases, district_aliases = regional_policy_region_aliases(province, city, district)
+    if regional_policy_mentions_other_subregion(combined, province, city, district):
+        return False
+    has_region = any(alias and alias in combined for alias in province_aliases)
+    if city and not has_region:
+        has_region = any(alias and alias in combined for alias in city_aliases)
+    if district and not has_region:
+        has_region = any(alias and alias in combined for alias in district_aliases)
+    if province and not has_region:
+        return False
+    if not any(keyword in combined for keyword in REGIONAL_POLICY_RELEVANCE_KEYWORDS):
+        return False
+    normalized_title = re.sub(r"\s+", "", title)
+    if not any(keyword in normalized_title for keyword in REGIONAL_POLICY_FORMAL_KEYWORDS):
+        return False
+    if any(keyword in normalized_title for keyword in REGIONAL_POLICY_NEGATIVE_KEYWORDS):
+        return False
+    if any(keyword in combined[:1200] for keyword in ("登录", "Languages English", "网站地图")) and len(text) < 500:
+        return False
+    if not is_regional_government_url(url):
+        return False
+    if city:
+        level = regional_policy_level_for(title, combined, province, city)
+        if level == "city" and not any(alias and alias in combined for alias in city_aliases):
+            return False
+    return True
+
+
+def regional_policy_focus_content(text: str, max_chars: int = 150) -> str:
+    cleaned = strip_policy_summary_noise(text)
+    cleaned = re.sub(r"https?://\S+", "", cleaned)
+    cleaned = re.sub(r"[ \t\r\f\v]+", " ", cleaned).strip(" ，,。；;")
+    body_start = re.search(r"(?:^|\s)(一\s*[、.．]|第一条|总体要求|发展目标|重点任务|主要任务|支持方向|征集重点项目领域|保障措施)", cleaned)
+    if body_start and body_start.start() > 0:
+        cleaned = cleaned[body_start.start():].strip()
+    cleaned = re.sub(r"^.*?(?:字号[:：]?\s*大\s*中\s*小)\s*", "", cleaned, flags=re.S)
+    lines = [
+        re.sub(r"\s+", " ", line).strip(" ，,。；;")
+        for line in cleaned.splitlines()
+        if line.strip()
+    ]
+    useful: list[str] = []
+    skip_tokens = ("政务公开", "近期信息公开", "印发日期", "发布日期", "字号", "附件", "联系方式", "联系人", "电话")
+    development_tokens = ("主要目标", "发展目标", "产业规模", "产业集聚", "创新高地", "商业应用高地", "领军企业", "集聚", "投资超", "产业链")
+    for line in lines:
+        if any(token in line for token in skip_tokens):
+            continue
+        if any(token in line for token in development_tokens):
+            continue
+        if line.startswith(("关于印发", "上海市人民政府", "杨浦区人民政府", "青浦区")) and len(line) < 80:
+            continue
+        if any(keyword in line for keyword in ("支持", "场景", "任务", "保障", "资金", "开放", "试点", "培育", "应用", "项目", "通用航空", "无人机")):
+            if not any(bad in line for bad in ("新闻", "报道", "解读", "招商", "签约", "论坛", "展会")):
+                useful.append(line)
+    if not useful:
+        sentences = re.split(r"(?<=[。！？；;])", re.sub(r"\s+", " ", cleaned))
+        useful = [
+            sentence.strip()
+            for sentence in sentences
+            if any(keyword in sentence for keyword in ("支持", "场景", "任务", "保障", "资金", "开放", "试点", "培育", "应用", "项目", "通用航空", "无人机"))
+            and not any(token in sentence for token in development_tokens)
+            and not any(bad in sentence for bad in ("新闻", "报道", "解读", "招商", "签约", "论坛", "展会"))
+        ]
+    summary = "".join(useful[:2]) or cleaned[:max_chars]
+    summary = re.split(r"(?:联系方式|联系人|联系电话|附件|申报材料)", summary, maxsplit=1)[0].strip(" ，,。；;")
+    if len(summary) > max_chars:
+        summary = summary[:max_chars].rstrip("，；、,. ") + "。"
+    return summary
+
+
+def regional_policy_title_from_text(html_title: str, text: str) -> str:
+    title_candidates: list[str] = []
+    for line in text.splitlines()[:80]:
+        line = re.sub(r"\s+", "", line).strip("《》")
+        if 8 <= len(line) <= 90 and any(keyword in line for keyword in REGIONAL_POLICY_FORMAL_KEYWORDS):
+            if any(keyword in line for keyword in REGIONAL_POLICY_RELEVANCE_KEYWORDS):
+                title_candidates.append(line)
+    title = title_candidates[0] if title_candidates else html_title
+    title = re.sub(r"\s+", "", title).strip("《》 -_—政务公开")
+    return title[:90]
+
+
+def build_regional_policy_paragraph(province: str, city: str, sources: list[dict[str, Any]], district: str = "") -> str:
+    region_name = province or "当前区域"
+    if not sources:
+        return f"暂未检索到{region_name or '当前区域'}低空经济相关的足够公开政策材料，区域背景不使用全国概述、产业发展现状或其他地区材料。"
+
+    source_years = [
+        int(match.group(1))
+        for source in sources
+        for match in [re.search(r"(\d{4})\s*年", str(source.get("publish_time") or ""))]
+        if match
+    ]
+    start_year = min(source_years) if source_years else 2025
+    facts: list[str] = [f"{start_year}年以来，{region_name}在低空经济领域持续推出相关支持政策。"]
+    for source in sources[:3]:
+        title = str(source.get("title") or "").strip("《》")
+        department = str(source.get("department") or "").strip()
+        focus = str(source.get("focus_content") or "").strip()
+        publish_time = str(source.get("publish_time") or "").strip()
+        time_prefix = ""
+        year_match = re.search(r"(\d{4})\s*年", publish_time)
+        if year_match:
+            month_match = re.search(r"\d{4}\s*年\s*(\d{1,2})\s*月", publish_time)
+            time_prefix = f"{year_match.group(1)}年{month_match.group(1)}月，" if month_match else f"{year_match.group(1)}年，"
+        if title and department and focus:
+            facts.append(f"{time_prefix}{department}发布《{title}》，提出{focus.strip('。')}。")
+        elif title and department:
+            facts.append(f"{time_prefix}{department}发布《{title}》，对低空经济相关任务作出部署。")
+    if len(facts) == 1:
+        return f"暂未检索到{region_name or '当前区域'}低空经济相关的足够公开政策材料，区域背景不使用全国概述、产业发展现状或其他地区材料。"
+    first_paragraph = "".join(facts)
+    second_paragraph = (
+        f"因此，开展{region_name}低空产业人才需求调研，系统掌握产业规模、岗位结构、用人标准、人才缺口等第一手数据，"
+        "对于优化院校专业布局、调整人才培养方案、完善产教融合机制具有重要的现实意义。"
+    )
+    return f"{first_paragraph}\n{second_paragraph}"
+
+
+def survey_purpose_region_label(province: str, city: str, district: str, legacy_region: str = "") -> str:
+    parts: list[str] = []
+    for value in (province, city, district):
+        item = (value or "").strip()
+        if not item or item == "全国" or item in parts:
+            continue
+        parts.append(item)
+    if parts:
+        return "".join(parts)
+    legacy = (legacy_region or "").strip()
+    if legacy and legacy != "全国":
+        return legacy
+    return "所选区域"
+
+
+def build_fixed_survey_purpose_text(region_label: str, grade_label: str, major_title: str) -> str:
+    region = (region_label or "").strip() or "所选区域"
+    grade = (grade_label or "").strip() or "相关层次"
+    major = (major_title or "").strip() or "相关专业"
+    return (
+        "本次调研的核心目的在于，立足全国低空产业快速发展的宏观背景，"
+        f"系统摸清{region}低空产业链相关企业的用人需求总量、紧缺岗位结构以及人才能力要求，"
+        f"同时全面了解省内{grade}院校{major}的布局设置、课程体系与实训条件、就业去向等人才供给现状。"
+        "从而摸清行业现状、精准定位岗位需求、科学构建人才培养方案，"
+        "为专业增设、人才培养方案调整等提供客观、量化的数据支撑和决策参考。"
+    )
+
 
 def sample_db_port() -> str:
     return os.getenv("SAMPLE_DB_PORT", os.getenv("LENGJING_DB_PORT", "3307"))
+
+def sample_db_host() -> str:
+    return os.getenv("SAMPLE_DB_HOST", os.getenv("LENGJING_DB_HOST", "127.0.0.1"))
 
 def sample_db_user() -> str:
     return os.getenv("SAMPLE_DB_USER", os.getenv("LENGJING_DB_USER", "root"))
@@ -626,7 +1280,7 @@ def build_mysql_command(mysql_client: Path | str, query: str) -> list[str]:
     command = [
         str(mysql_client),
         "--protocol=tcp",
-        "--host=127.0.0.1",
+        f"--host={sample_db_host()}",
         f"--port={sample_db_port()}",
         f"--user={sample_db_user()}",
         "--default-character-set=utf8mb4",
@@ -692,8 +1346,832 @@ def query_optional_int(query: dict[str, list[str]], name: str, default: int | No
     return int(raw)
 
 
+def query_position_ids(query: dict[str, list[str]]) -> str:
+    for name in ("position_ids", "position_l3_ids", "ids", "id"):
+        raw = query.get(name, [""])[0].strip()
+        if raw:
+            return raw
+    return ""
+
+
+INDUSTRY_SCALE_PROVINCE_ALIASES = {
+    "jiangsu province": "江苏省",
+    "jiangsu": "江苏省",
+    "shaanxi province": "陕西省",
+    "shaanxi": "陕西省",
+    "shanxi province": "山西省",
+    "national": "全国",
+    "china": "全国",
+    "nationwide": "全国",
+}
+
+INDUSTRY_SCALE_CITY_ALIASES = {
+    "nantong city": "南通市",
+    "nantong": "南通市",
+    "xian city": "西安市",
+    "xi'an city": "西安市",
+    "xian": "西安市",
+    "xi'an": "西安市",
+}
+
+INDUSTRY_SCALE_MAJOR_ALIASES = {
+    "low-altitude technology and engineering": "低空技术与工程",
+    "low altitude technology and engineering": "低空技术与工程",
+    "uav application technology": "无人机应用技术",
+    "drone application technology": "无人机应用技术",
+}
+
+
+def normalize_industry_scale_alias(raw: str, aliases: dict[str, str]) -> str:
+    value = (raw or "").strip()
+    if not value:
+        return ""
+    key = re.sub(r"\s+", " ", value.lower()).strip()
+    return aliases.get(key, value)
+
+
+def _safe_int(value: Any, default: int = 0) -> int:
+    if value is None:
+        return default
+    text = str(value).strip()
+    if not text or text.lower() in {"null", "none", "nan"}:
+        return default
+    try:
+        return int(float(text))
+    except (TypeError, ValueError):
+        return default
+
+
 def mysql_string_literal(value: str) -> str:
     return "'" + value.replace("\\", "\\\\").replace("'", "''") + "'"
+
+
+SECTION_UAV_BUS_SCOPE_RULE = (
+    "BusScop REGEXP '无人机|UAV|低空|通用航空|航空器|飞行器|飞控|植保飞防|无人驾驶航空器'"
+)
+DIRECT_ADMIN_PROVINCES = {"北京市", "上海市", "天津市", "重庆市"}
+MACRO_REGION_PROVINCES: dict[str, tuple[str, ...]] = {
+    "华北": ("北京市", "天津市", "河北省", "山西省", "内蒙古自治区"),
+    "东北": ("辽宁省", "吉林省", "黑龙江省"),
+    "华东": ("上海市", "江苏省", "浙江省", "安徽省", "福建省", "江西省", "山东省"),
+    "华中": ("河南省", "湖北省", "湖南省"),
+    "华南": ("广东省", "广西壮族自治区", "海南省"),
+    "西南": ("重庆市", "四川省", "贵州省", "云南省", "西藏自治区"),
+    "西北": ("陕西省", "甘肃省", "青海省", "宁夏回族自治区", "新疆维吾尔自治区"),
+}
+SECTION_CERTIFICATE_KEYWORDS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("CAAC", ("CAAC", "民航局", "民用无人机驾驶员")),
+    ("AOPA", ("AOPA",)),
+    ("UTC", ("UTC",)),
+    ("1+X", ("1+X", "1+x")),
+    ("ASFC", ("ASFC",)),
+    ("驾驶员执照", ("驾驶员执照", "无人机驾驶证", "无人机证", "执照")),
+    ("操作证/合格证", ("操作证", "合格证", "飞行证", "机长证", "操控员执照")),
+)
+SECTION_FRONTIER_COURSES: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("集群控制", ("集群控制", "集群", "蜂群")),
+    ("AI识别", ("AI识别", "人工智能识别", "图像识别", "智能识别", "目标识别")),
+    ("5G", ("5G", "第五代移动通信")),
+)
+SECTION_MAJOR_JOB_KEYWORDS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("无人驾驶航空器", ("无人机", "飞手", "驾驶", "操控", "飞控", "系统", "测试", "结构", "工程师", "教员")),
+    ("系统工程", ("无人机", "飞控", "系统", "研发", "测试", "结构", "硬件", "嵌入式", "工程师")),
+    ("测绘", ("测绘", "航测", "遥感", "GIS", "地理信息", "三维建模")),
+    ("操控", ("飞手", "操控", "驾驶员", "飞行", "机长", "教员", "教练")),
+    ("维护", ("维护", "维修", "装调", "检修", "技术支持", "售后")),
+    ("装备", ("装配", "结构", "测试", "飞控", "硬件", "嵌入式")),
+    ("智联网", ("智联网", "通信", "组网", "平台运维", "调度", "监管平台")),
+    ("物流", ("物流", "配送", "航线运营", "仓配", "投送", "货运", "运输", "末端配送")),
+    ("安全", ("安全", "空域", "合规", "监管", "适航", "风控")),
+    ("经济", ("产品经理", "运营", "销售", "市场", "项目经理", "低空经济")),
+)
+
+
+def strip_html_text(value: str) -> str:
+    text = re.sub(r"<[^>]+>", " ", value or "")
+    text = re.sub(r"&nbsp;|&#160;", " ", text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def clean_recruitment_job_name(value: str) -> str:
+    text = str(value or "")
+    previous = None
+    while previous != text:
+        previous = text
+        text = re.sub(r"（[^（）]*）", "", text)
+        text = re.sub(r"\([^()]*\)", "", text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def section_course_terms(text: str) -> list[str]:
+    cleaned = strip_html_text(text)
+    cleaned = re.sub(r"(主要包括|包括|核心课程|基础课程|拓展课程|主干课程|专业课程|课程设置|领域的内容|具体课程由学校根据实际情况.*)", " ", cleaned)
+    terms: list[str] = []
+    seen: set[str] = set()
+    for raw in re.split(r"[、,，;；。:：\n\r]+", cleaned):
+        item = raw.strip(" .:-—（）()[]【】")
+        item = re.sub(r"^(专业|课程|和|及|与)", "", item).strip()
+        if not (2 <= len(item) <= 32):
+            continue
+        if not re.search(r"无人机|低空|航空|飞行|飞控|导航|测绘|遥感|数据|智能|识别|控制|系统|电子|机械|植保|巡检|安全|维修|装调|实训|5G|AI", item, re.IGNORECASE):
+            continue
+        if item not in seen:
+            seen.add(item)
+            terms.append(item)
+    return terms
+
+
+def section_collect_texts(value: Any) -> list[tuple[str, str]]:
+    texts: list[tuple[str, str]] = []
+    if isinstance(value, dict):
+        title = str(value.get("title") or value.get("chapter_title") or "")
+        content = str(value.get("content") or value.get("chapter_content") or "")
+        if content:
+            texts.append((title, content))
+        for child_key in ("sections", "children", "items"):
+            child = value.get(child_key)
+            if isinstance(child, list):
+                for item in child:
+                    texts.extend(section_collect_texts(item))
+    elif isinstance(value, list):
+        for item in value:
+            texts.extend(section_collect_texts(item))
+    elif isinstance(value, str):
+        texts.append(("", value))
+    return texts
+
+
+def section_course_module(title: str) -> str:
+    if "基础" in title or "公共" in title:
+        return "基础"
+    if "核心" in title:
+        return "核心"
+    if "拓展" in title or "扩展" in title:
+        return "拓展"
+    return "未分组"
+
+
+def section_major_job_keywords(major: str) -> list[str]:
+    title = (major or "").strip()
+    keywords: set[str] = set()
+    for marker, items in SECTION_MAJOR_JOB_KEYWORDS:
+        if marker in title:
+            keywords.update(items)
+    if not title or title in {"全专业", "全部专业"}:
+        return []
+    keywords.add(title)
+    for token in ("技术", "工程", "应用", "专业", "与", "及"):
+        title = title.replace(token, "")
+    if len(title) >= 2:
+        keywords.add(title)
+    return sorted(keywords)
+
+
+def report_scope_label(province: str = "", city: str = "", district: str = "", region: str = "") -> str:
+    for value in (district, city, province, region):
+        text = (value or "").strip()
+        if text and text != "全国":
+            return text
+    return "全国"
+
+
+def normalize_macro_region(raw_region: str | None) -> str:
+    region = (raw_region or "").strip()
+    if not region or region == "全国":
+        return ""
+    if region not in MACRO_REGION_PROVINCES:
+        raise ValueError("invalid region")
+    return region
+
+
+def resolve_region_alias_scope(raw_region: str | None, raw_province: str | None) -> tuple[str, str]:
+    region = (raw_region or "").strip()
+    province = (raw_province or "").strip()
+    if region and region not in MACRO_REGION_PROVINCES and region != "全国":
+        region_as_province = PROVINCE_SHORT_TO_FULL.get(region, region)
+        if region_as_province in TALENT_DEMAND_PROVINCE_WHITELIST:
+            return "", province or region_as_province
+        if province:
+            return "", province
+    return region, province
+
+
+def macro_region_province_aliases(provinces: tuple[str, ...]) -> set[str]:
+    aliases: set[str] = set()
+    for province in provinces:
+        aliases.add(province)
+        aliases.update(alias for alias, full in PROVINCE_SHORT_TO_FULL.items() if full == province)
+    return aliases
+
+
+def macro_region_for_province(province: str) -> tuple[str, tuple[str, ...]]:
+    normalized = PROVINCE_SHORT_TO_FULL.get((province or "").strip(), (province or "").strip())
+    for region, provinces in MACRO_REGION_PROVINCES.items():
+        if normalized in provinces:
+            return region, provinces
+    return "", ()
+
+
+def normalize_report_scope(
+    raw_region: str | None = None,
+    raw_province: str | None = None,
+    raw_city: str | None = None,
+    raw_district: str | None = None,
+) -> dict[str, Any]:
+    region = normalize_macro_region(raw_region)
+    province, city, district = normalize_sample_scope(raw_province, raw_city, raw_district)
+    region_provinces: tuple[str, ...] = ()
+    if not province and region:
+        region_provinces = MACRO_REGION_PROVINCES[region]
+    return {
+        "region": region or ("全国" if not province else ""),
+        "province": province,
+        "city": city,
+        "district": district,
+        "regionProvinces": region_provinces,
+        "scopeLabel": report_scope_label(
+            province,
+            format_talent_demand_city_scope(city) if city else "",
+            district,
+            region or "全国",
+        ),
+    }
+
+
+def normalize_talent_demand_scope(
+    raw_region: str | None = None,
+    raw_province: str | None = None,
+    raw_city: str | None = None,
+    raw_district: str | None = None,
+) -> dict[str, Any]:
+    raw_region_text = (raw_region or "").strip()
+    region = raw_region_text if raw_region_text in MACRO_REGION_PROVINCES else ""
+    if region:
+        return {
+            "region": region,
+            "province": "",
+            "city": "",
+            "district": "",
+            "regionProvinces": MACRO_REGION_PROVINCES[region],
+            "scopeLabel": report_scope_label("", "", "", region),
+        }
+    raw_province_text = (raw_province or "").strip()
+    province = PROVINCE_SHORT_TO_FULL.get(raw_province_text, raw_province_text)
+    if province == "全国" or province not in TALENT_DEMAND_PROVINCE_WHITELIST:
+        province = ""
+    city = normalize_talent_demand_city(raw_city or "")
+    district = (raw_district or "").strip()
+
+    city_inferred_province = CITY_TO_PROVINCE.get(city, "") or CITY_TO_PROVINCE.get((raw_city or "").strip(), "")
+    if city and not province:
+        if city_inferred_province in TALENT_DEMAND_PROVINCE_WHITELIST:
+            province = city_inferred_province
+        else:
+            city = ""
+            district = ""
+    elif province and city and city_inferred_province and city_inferred_province != province:
+        city = ""
+        district = ""
+    if district and not province:
+        district = ""
+
+    region_provinces: tuple[str, ...] = ()
+    if not province and region:
+        region_provinces = MACRO_REGION_PROVINCES[region]
+    return {
+        "region": region or ("全国" if not province else ""),
+        "province": province,
+        "city": city,
+        "district": district,
+        "regionProvinces": region_provinces,
+        "scopeLabel": report_scope_label(
+            province,
+            format_talent_demand_city_scope(city) if city else "",
+            district,
+            region or "全国",
+        ),
+    }
+
+
+def normalize_sample_scope(raw_province: str | None, raw_city: str | None, raw_district: str | None = None) -> tuple[str, str, str]:
+    province = PROVINCE_SHORT_TO_FULL.get((raw_province or "").strip(), (raw_province or "").strip())
+    if province == "全国":
+        province = ""
+    city = normalize_talent_demand_city(raw_city or "")
+    district = (raw_district or "").strip()
+    if city and not province:
+        raise ValueError("city requires province")
+    if district and not province:
+        raise ValueError("district requires province")
+    if province and city:
+        inferred = CITY_TO_PROVINCE.get(city, "") or CITY_TO_PROVINCE.get((raw_city or "").strip(), "")
+        if inferred and inferred != province:
+            raise ValueError("city does not match the provided province")
+    return province, city, district
+
+
+def enterprise_region_where(
+    province: str = "",
+    city: str = "",
+    district: str = "",
+    region_provinces: tuple[str, ...] = (),
+) -> str:
+    clauses: list[str] = []
+    if province:
+        aliases = {province}
+        aliases.update(alias for alias, full in PROVINCE_SHORT_TO_FULL.items() if full == province)
+        clauses.append("(" + " OR ".join(f"ProvNm = {mysql_string_literal(alias)}" for alias in sorted(aliases)) + ")")
+    elif region_provinces:
+        aliases = macro_region_province_aliases(region_provinces)
+        clauses.append("(" + " OR ".join(f"ProvNm = {mysql_string_literal(alias)}" for alias in sorted(aliases)) + ")")
+    if city:
+        city_scope = format_talent_demand_city_scope(city)
+        if province in DIRECT_ADMIN_PROVINCES:
+            if district:
+                clauses.append(
+                    "("
+                    f"CityNm = {mysql_string_literal(district)} OR Area = {mysql_string_literal(province + district)} OR Area LIKE {mysql_string_literal('%' + district + '%')}"
+                    ")"
+                )
+        else:
+            clauses.append("(" + " OR ".join(
+                f"CityNm = {mysql_string_literal(value)}"
+                for value in sorted({city, city_scope})
+                if value
+            ) + ")")
+            if district:
+                clauses.append(f"(Area LIKE {mysql_string_literal('%' + district + '%')})")
+    elif district:
+        clauses.append(f"(Area LIKE {mysql_string_literal('%' + district + '%')} OR CityNm = {mysql_string_literal(district)})")
+    return "WHERE " + " AND ".join(clauses) if clauses else ""
+
+
+def enterprise_count_path_specs(scope: dict[str, Any]) -> list[dict[str, Any]]:
+    specs: list[dict[str, Any]] = [
+        {"label": "全国", "scopeType": "national", "province": "", "city": "", "district": "", "regionProvinces": ()}
+    ]
+    region = str(scope.get("region") or "")
+    province = str(scope.get("province") or "")
+    city = str(scope.get("city") or "")
+    district = str(scope.get("district") or "")
+    region_provinces = tuple(scope.get("regionProvinces") or ())
+    if region and region != "全国":
+        macro_provinces = region_provinces or MACRO_REGION_PROVINCES.get(region, ())
+        if not macro_provinces:
+            return specs
+        specs.append(
+            {
+                "label": f"{region}大区",
+                "scopeType": "macro_region",
+                "province": "",
+                "city": "",
+                "district": "",
+                "regionProvinces": macro_provinces,
+            }
+        )
+    elif province:
+        region_name, macro_provinces = macro_region_for_province(province)
+        if region_name and macro_provinces:
+            specs.append(
+                {
+                    "label": f"{region_name}大区",
+                    "scopeType": "macro_region",
+                    "province": "",
+                    "city": "",
+                    "district": "",
+                    "regionProvinces": macro_provinces,
+                }
+            )
+    if province:
+        specs.append(
+            {"label": province, "scopeType": "province", "province": province, "city": "", "district": "", "regionProvinces": ()}
+        )
+    if city:
+        specs.append(
+            {
+                "label": city,
+                "scopeType": "city",
+                "province": province,
+                "city": city,
+                "district": "",
+                "regionProvinces": (),
+            }
+        )
+    if district:
+        specs.append(
+            {
+                "label": district,
+                "scopeType": "district",
+                "province": province,
+                "city": city,
+                "district": district,
+                "regionProvinces": (),
+            }
+        )
+    return specs
+
+
+def empty_sample_distribution_payload(scope: dict[str, Any], warning: str) -> dict[str, Any]:
+    path_rows = [
+        {"label": str(spec["label"]), "count": 0, "scopeType": str(spec["scopeType"]), "percent": 0}
+        for spec in enterprise_count_path_specs(scope)
+    ]
+    return {
+        "generatedAt": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime()),
+        "scope": {
+            "region": scope["region"],
+            "province": scope["province"] or None,
+            "city": format_talent_demand_city_scope(str(scope["city"])) if scope["city"] else None,
+            "district": scope["district"] or None,
+            "regionProvinces": list(scope["regionProvinces"]),
+        },
+        "scopeLabel": scope["scopeLabel"],
+        "source": {
+            "database": "lengjing",
+            "table": "resset_lecocompinduinfo",
+            "warning": warning,
+        },
+        "total": 0,
+        "enterpriseTotal": 0,
+        "enterpriseTypeTotal": 0,
+        "enterpriseTypeMatchesTotal": True,
+        "chainDistributionTotal": 0,
+        "chainTotal": 0,
+        "chainUnclassifiedTotal": 0,
+        "unknownChainCount": 0,
+        "chainClassifiedTotal": 0,
+        "chainMatchesEnterpriseTotal": True,
+        "jobSampleCount": 0,
+        "chartRows": path_rows,
+        "detailRows": [],
+        "chainDistribution": [],
+        "industryChainRows": [],
+        "chainIndustryRows": [],
+        "categoryRows": [],
+        "provinces": [],
+        "enterpriseTypes": [],
+        "warning": warning,
+    }
+
+
+def empty_regional_industry_map_payload(scope: dict[str, Any], warning: str) -> dict[str, Any]:
+    path_rows = [
+        {"label": str(spec["label"]), "count": 0, "scopeType": str(spec["scopeType"]), "percent": 0}
+        for spec in enterprise_count_path_specs(scope)
+    ]
+    return {
+        "generatedAt": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime()),
+        "scope": {
+            "region": scope["region"],
+            "province": scope["province"] or None,
+            "city": format_talent_demand_city_scope(str(scope["city"])) if scope["city"] else None,
+            "district": scope["district"] or None,
+            "regionProvinces": list(scope["regionProvinces"]),
+        },
+        "scopeLabel": scope["scopeLabel"],
+        "source": {
+            "database": "lengjing",
+            "table": "resset_lecocompinduinfo",
+            "warning": warning,
+        },
+        "total": 0,
+        "enterpriseTotal": 0,
+        "chartRows": path_rows,
+        "selectionPathRows": path_rows,
+        "provinces": [],
+        "warning": warning,
+    }
+
+
+def job_row_matches_scope(
+    row: dict[str, str],
+    province: str = "",
+    city: str = "",
+    district: str = "",
+    region_provinces: tuple[str, ...] = (),
+) -> bool:
+    if not province and not city and not district and not region_provinces:
+        return True
+    raw_province = row.get("raw_province", "")
+    raw_city = row.get("raw_city", "")
+    row_province = resolve_talent_demand_row_province(raw_province, raw_city)
+    if province and row_province != province:
+        return False
+    if not province and region_provinces and row_province not in set(region_provinces):
+        return False
+    row_city = normalize_talent_demand_city(raw_city)
+    if city and row_city != city:
+        return False
+    row_county = (row.get("raw_county") or "").strip()
+    if district and row_county not in _region_aliases(district):
+        return False
+    return True
+
+
+def talent_demand_scope_where_sql(
+    table_alias: str,
+    *,
+    province: str = "",
+    city: str = "",
+    district: str = "",
+    region_provinces: tuple[str, ...] = (),
+) -> str:
+    """Push the report region scope into SQL before Python fallback aggregation."""
+    clauses: list[str] = []
+    if province:
+        province_aliases = sorted(_region_aliases(province))
+        province_sql = [f"TRIM({table_alias}.province) IN ({', '.join(mysql_string_literal(item) for item in province_aliases)})"]
+        province_city_aliases = sorted({
+            city_name
+            for city_name, mapped_province in CITY_TO_PROVINCE.items()
+            if mapped_province == province and city_name
+        })
+        if province_city_aliases:
+            province_sql.append(f"TRIM({table_alias}.city) IN ({', '.join(mysql_string_literal(item) for item in province_city_aliases)})")
+        clauses.append("(" + " OR ".join(province_sql) + ")")
+    elif region_provinces:
+        region_aliases = sorted({
+            alias
+            for item in region_provinces
+            for alias in _region_aliases(item)
+        })
+        region_city_aliases = sorted({
+            city_name
+            for city_name, mapped_province in CITY_TO_PROVINCE.items()
+            if mapped_province in region_provinces and city_name
+        })
+        region_sql = []
+        if region_aliases:
+            region_sql.append(f"TRIM({table_alias}.province) IN ({', '.join(mysql_string_literal(item) for item in region_aliases)})")
+        if region_city_aliases:
+            region_sql.append(f"TRIM({table_alias}.city) IN ({', '.join(mysql_string_literal(item) for item in region_city_aliases)})")
+        if region_sql:
+            clauses.append("(" + " OR ".join(region_sql) + ")")
+    if city:
+        city_aliases = sorted(_region_aliases(format_talent_demand_city_scope(city)) | _region_aliases(city) | {normalize_talent_demand_city(city)})
+        clauses.append(f"TRIM({table_alias}.city) IN ({', '.join(mysql_string_literal(item) for item in city_aliases if item)})")
+    if district:
+        district_aliases = sorted(_region_aliases(district))
+        clauses.append(f"TRIM({table_alias}.county) IN ({', '.join(mysql_string_literal(item) for item in district_aliases if item)})")
+    return (" AND " + " AND ".join(clauses)) if clauses else ""
+
+
+def section_job_keyword_where(major: str, fields_sql: str) -> str:
+    keywords = section_major_job_keywords(major)
+    if not keywords:
+        return ""
+    clauses = [f"{fields_sql} LIKE {mysql_string_literal('%' + keyword + '%')}" for keyword in keywords]
+    return " AND (" + " OR ".join(clauses) + ")"
+
+
+def split_query_list(value: str | None) -> list[str]:
+    items: list[str] = []
+    seen: set[str] = set()
+    for raw in re.split(r"[,，、;；\n\r]+", value or ""):
+        item = raw.strip()
+        if item and item not in seen:
+            seen.add(item)
+            items.append(item)
+    return items
+
+
+def split_query_ints(value: str | None) -> list[int]:
+    ids: list[int] = []
+    seen: set[int] = set()
+    for item in split_query_list(value):
+        try:
+            number = int(item)
+        except ValueError:
+            continue
+        if number > 0 and number not in seen:
+            seen.add(number)
+            ids.append(number)
+    return ids
+
+
+def sql_int_list(values: list[int]) -> str:
+    return ", ".join(str(int(value)) for value in values if int(value) > 0)
+
+
+def position_relation_filter_sql(
+    position_ids: list[int] | None = None,
+    l1_ids: list[int] | None = None,
+    l2_ids: list[int] | None = None,
+    l3_ids: list[int] | None = None,
+) -> str:
+    clauses: list[str] = ["match_confidence > 0"]
+    all_position_ids = [*list(position_ids or ()), *list(l3_ids or ())]
+    if all_position_ids:
+        clauses.append(f"l3_position_id IN ({sql_int_list(all_position_ids)})")
+    if l1_ids:
+        clauses.append(f"l1_position_id IN ({sql_int_list(l1_ids)})")
+    if l2_ids:
+        clauses.append(f"l2_position_id IN ({sql_int_list(l2_ids)})")
+    return " AND ".join(clauses)
+
+
+def job_title_selection_filter_sql(raw_position_titles: str | None, field_sql: str) -> str:
+    titles = [clean_recruitment_job_name(item) or item for item in split_query_list(raw_position_titles)]
+    titles = [item for item in titles if item]
+    if not titles:
+        return ""
+    clauses: list[str] = []
+    for title in titles:
+        literal = mysql_string_literal(title)
+        like_literal = mysql_string_literal(f"%{title}%")
+        clauses.append(f"(TRIM({field_sql}) = {literal} OR {field_sql} LIKE {like_literal})")
+    return " AND (" + " OR ".join(clauses) + ")"
+
+
+def has_structured_position_filter(
+    position_ids: list[int] | None = None,
+    l1_ids: list[int] | None = None,
+    l2_ids: list[int] | None = None,
+    l3_ids: list[int] | None = None,
+) -> bool:
+    return bool(position_ids or l1_ids or l2_ids or l3_ids)
+
+
+def section_job_title_match_score(title: str, major: str) -> int:
+    if not major:
+        return 0
+    title_text = (title or "").strip()
+    if not title_text:
+        return 0
+    score = 0
+    for keyword in section_major_job_keywords(major):
+        if keyword and keyword in title_text:
+            score += 10 + min(len(keyword), 6)
+    if "物流" in major and re.search(r"物流|配送|投送|货运|运输|仓配|末端", title_text):
+        score += 100
+    if "测绘" in major and re.search(r"测绘|航测|遥感|GIS|地理信息|三维建模", title_text, re.IGNORECASE):
+        score += 100
+    if "安全" in major and re.search(r"安全|应急|救援|消防|监管|反制|适航|空域", title_text):
+        score += 100
+    if "智联网" in major and re.search(r"智联网|通信|组网|平台|调度|机库|运维", title_text):
+        score += 100
+    if ("装备" in major or "飞行器工程" in major or "工程技术" in major) and re.search(r"装配|装调|结构|测试|维修|维护|飞控|硬件|工程师", title_text):
+        score += 100
+    if ("操控" in major or "应用" in major) and re.search(r"飞手|驾驶|操控|教员|培训|植保|巡检|航拍|作业", title_text):
+        score += 100
+    if ("经济" in major or "管理" in major) and re.search(r"运营|产品|项目|市场|销售|园区|招商|低空经济", title_text):
+        score += 100
+    return score
+
+
+def rank_talent_demand_titles_for_major(title_counts: dict[str, int], major: str) -> list[dict[str, Any]]:
+    if not major:
+        return rank_talent_demand_titles(title_counts)
+    ranked = []
+    matched_items = [
+        (title, count, section_job_title_match_score(title, major))
+        for title, count in title_counts.items()
+    ]
+    sorted_items = sorted(
+        (item for item in matched_items if item[2] > 0),
+        key=lambda item: (-item[1], item[0]),
+    )
+    for rank, (title, count, score) in enumerate(sorted_items, start=1):
+        ranked.append(
+            {
+                "title": title,
+                "jobName": title,
+                "cleanJobName": title,
+                "rawTitle": title,
+                "rawJobName": title,
+                "count": count,
+                "rank": len(ranked) + 1,
+                "score": score,
+                "match_score": score,
+            }
+        )
+    return ranked
+
+
+def filter_zero_match_job_counts(title_counts: dict[str, int], major: str) -> dict[str, int]:
+    if not (major or "").strip():
+        return title_counts
+    return {
+        title: count
+        for title, count in title_counts.items()
+        if section_job_title_match_score(title, major) > 0
+    }
+
+
+def talent_rank_responsibility_from_title(title: str) -> str:
+    text = (title or "").strip()
+    if not text:
+        return "负责岗位相关业务执行、过程协同与结果交付。"
+    if re.search(r"飞手|驾驶|操控|飞行员|驾驶员", text):
+        return "负责无人机飞行作业、航线执行、现场安全检查与飞行数据回收。"
+    if re.search(r"教员|教练|教师|培训|老师", text):
+        return "负责无人机课程教学、实操训练、学员考核与训练安全管理。"
+    if re.search(r"测试|质检|检验|试验", text):
+        return "负责无人机系统测试、故障复现、质量验证与测试报告输出。"
+    if re.search(r"运维|维护|维修|售后|保障", text):
+        return "负责设备巡检维护、故障处理、现场保障与运行记录整理。"
+    if re.search(r"算法|视觉|感知|导航|控制|飞控", text):
+        return "负责低空智能算法、飞控导航或感知模型研发、调试与性能优化。"
+    if re.search(r"产品|经理|方案|售前", text):
+        return "负责低空业务需求分析、产品方案设计、客户沟通与项目落地支持。"
+    if re.search(r"销售|市场|商务|客户", text):
+        return "负责客户拓展、低空业务商机跟进、方案推介与合同转化支持。"
+    if re.search(r"研发|工程师|开发|架构|系统", text):
+        return "负责低空相关系统研发、功能实现、技术联调与工程交付。"
+    if re.search(r"测绘|遥感|巡检|航测|建模", text):
+        return "负责无人机测绘巡检任务执行、数据采集处理与成果交付。"
+    if re.search(r"运营|调度|指挥|服务中心", text):
+        return "负责低空运营组织、任务调度、资源协调与运行数据跟踪。"
+    return "负责岗位相关业务执行、过程协同与结果交付。"
+
+
+def parse_position_profile_points(value: Any) -> list[str]:
+    text = str(value or "").strip()
+    if not text or text.upper() == "NULL":
+        return []
+    try:
+        payload = json.loads(text)
+        if isinstance(payload, list):
+            return [str(item).strip() for item in payload if str(item or "").strip()]
+    except Exception:
+        pass
+    return [item.strip() for item in re.split(r"[;\n；]+", text) if item.strip()]
+
+
+def normalize_position_profile_title(title: str) -> str:
+    return re.sub(r"\s+", "", clean_recruitment_job_name(title) or title or "").strip()
+
+
+def position_profile_from_row(row: dict[str, str]) -> dict[str, Any]:
+    return {
+        "positionId": _safe_int(row.get("position_id")),
+        "positionTitle": row.get("position_title") or row.get("title") or "",
+        "positionType": row.get("position_type") or row.get("category") or "",
+        "jobDutyShort": row.get("job_duty_short") or row.get("responsibility") or "",
+        "jobDutyPoints": parse_position_profile_points(row.get("job_duty_points")),
+        "knowledgePoints": parse_position_profile_points(row.get("knowledge_points")),
+        "skillFlightPoints": parse_position_profile_points(row.get("skill_flight_points")),
+        "skillMaintenancePoints": parse_position_profile_points(row.get("skill_maintenance_points")),
+        "skillDataPoints": parse_position_profile_points(row.get("skill_data_points")),
+        "skillApplicationPoints": parse_position_profile_points(row.get("skill_application_points")),
+        "skillSoftPoints": parse_position_profile_points(row.get("skill_soft_points")),
+        "qualitySafetyPoints": parse_position_profile_points(row.get("quality_safety_points")),
+        "qualityResponsibilityPoints": parse_position_profile_points(row.get("quality_responsibility_points")),
+        "qualityRigorPoints": parse_position_profile_points(row.get("quality_rigor_points")),
+        "qualityResiliencePoints": parse_position_profile_points(row.get("quality_resilience_points")),
+        "qualityTeamworkPoints": parse_position_profile_points(row.get("quality_teamwork_points")),
+        "certificateText": row.get("certificate_text") or "",
+        "sourceNotes": row.get("source_notes") or "",
+        "updatedAt": row.get("updated_at") or "",
+    }
+
+
+def ensure_talent_demand_rank_totals(payload: dict[str, Any]) -> dict[str, Any]:
+    if isinstance(payload.get("total"), dict):
+        return payload
+    national_total = sum(int(item.get("count") or 0) for item in payload.get("national", []) if isinstance(item, dict))
+    national_total += sum(int(item.get("nationalCount") or 0) for item in payload.get("otherTitles", []) if isinstance(item, dict))
+    regional_total = sum(int(item.get("count") or 0) for item in payload.get("regional", []) if isinstance(item, dict))
+    payload["total"] = {
+        "nationalJobCount": national_total,
+        "regionalJobCount": regional_total,
+    }
+    return payload
+
+
+def section_amount_display(amount: str | None, unit: str | None) -> str | None:
+    amount_text = (amount or "").strip()
+    unit_text = (unit or "").strip()
+    if not amount_text or amount_text.upper() == "NULL":
+        return None
+    if "未披露" in amount_text:
+        return "未披露"
+    if unit_text and unit_text.upper() != "NULL" and unit_text not in amount_text:
+        return f"{amount_text} {unit_text}"
+    return amount_text
+
+
+def section_null_if_blank(value: str | None) -> str | None:
+    text = (value or "").strip()
+    if not text or text.upper() == "NULL":
+        return None
+    return text
+
+
+def section_sample_limit(value: str | None, limit: int = 500) -> str | None:
+    text = section_null_if_blank(value)
+    if text is None:
+        return None
+    return text if len(text) <= limit else text[:limit] + "..."
+
+
+def clean_school_sample_field(value: str) -> str:
+    text = (value or "").strip()
+    if not text or text.upper() == "NULL":
+        return ""
+    text = re.sub(r"【\s*来源[:：].*?】", "", text)
+    text = re.sub(r"\s+", " ", text).strip(" ，,；;。")
+    return text
 
 
 def talent_demand_province_where_clause(province: str) -> str:
@@ -708,6 +2186,35 @@ def talent_demand_province_where_clause(province: str) -> str:
         city_literals = ", ".join(mysql_string_literal(alias) for alias in sorted(city_aliases))
         clauses.append(f"COALESCE(NULLIF(TRIM(city), ''), '') IN ({city_literals})")
     return " AND (" + " OR ".join(clauses) + ")"
+
+
+def selected_region_scope_label(province: str = "", city: str = "", district: str = "") -> str:
+    parts: list[str] = []
+    for value in (province, city, district):
+        item = (value or "").strip()
+        if not item or item == "全国" or item in parts:
+            continue
+        parts.append(item)
+    return "".join(parts) if parts else "全国"
+
+
+def _region_aliases(value: str) -> set[str]:
+    text = (value or "").strip()
+    if not text:
+        return set()
+    aliases = {text}
+    short = re.sub(r"(省|市|壮族自治区|回族自治区|维吾尔自治区|自治区|特别行政区|区|县)$", "", text)
+    if short:
+        aliases.add(short)
+        if text.endswith(("区", "县")):
+            aliases.add(short + text[-1])
+        else:
+            aliases.add(short + "市")
+    full = PROVINCE_SHORT_TO_FULL.get(text)
+    if full:
+        aliases.add(full)
+    aliases.update(alias for alias, full_name in PROVINCE_SHORT_TO_FULL.items() if full_name == text)
+    return {alias for alias in aliases if alias}
 
 
 def _resolve_salary_province(raw_province: str | None) -> str:
@@ -796,6 +2303,15 @@ def _dify_image_public_url(filename: str) -> str:
     return f"{base}/api/dify/image/{filename}"
 
 
+def _dify_file_url(url: str) -> str:
+    if not url.startswith("/"):
+        return url
+    api_base = DIFY_API_BASE.rstrip("/")
+    if api_base.endswith("/v1"):
+        api_base = api_base[:-3]
+    return f"{api_base}{url}"
+
+
 def _ascii_safe_url(url: str) -> str:
     """Percent-encode non-ASCII characters in URL path/query so urllib can send it."""
     from urllib.parse import quote, urlsplit, urlunsplit
@@ -814,6 +2330,7 @@ def _localize_image(url: str, timeout: float = 30.0) -> str | None:
     import hashlib
     import urllib.request
 
+    url = _dify_file_url(url)
     if not url.startswith(("http://", "https://")):
         return None
     digest = hashlib.sha1(url.encode("utf-8")).hexdigest()[:24]
@@ -843,11 +2360,30 @@ def localize_markdown_images(markdown: str) -> str:
         alt, url, title = match.group(1), match.group(2), match.group(3)
         local = _localize_image(url)
         if not local:
+            if "117.33.247.196:5300/files/" in url or url.startswith("/files/"):
+                caption = (alt or title or "图片").strip()
+                return f"*图片说明：{caption}（原图链接已失效）*"
             return match.group(0)
         title_part = f' "{title}"' if title else ""
         return f"![{alt}]({local}{title_part})"
 
     return _MARKDOWN_IMAGE_RE.sub(repl, markdown)
+
+
+def ensure_cached_markdown_images(cache: dict[str, str], save_cache: Any) -> dict[str, str]:
+    changed = False
+    normalized: dict[str, str] = {}
+    for key, value in cache.items():
+        localized = localize_markdown_images(value)
+        normalized[key] = localized
+        if localized != value:
+            changed = True
+    if changed:
+        try:
+            save_cache(normalized)
+        except OSError:
+            traceback.print_exc()
+    return normalized
 
 
 def call_dify_chat(query: str, timeout: float = 180.0) -> str:
@@ -905,6 +2441,24 @@ SURVEY_PURPOSE_PROMPT_TEMPLATE = """你是一名职业教育专业设置可行�
 5. 如果 {{school_name}} 为空、null 或未提供，不要出现院校名称，也不要出现“某校”“本校”“该校”等占位表述；如果提供院校名称，可自然写作“结合{{school_name}}专业建设实际”。
 6. 避免使用“赋能”“引领”“打造高地”“标杆”等宣传化表达。
 """
+
+
+def build_survey_purpose_region_label(province: str = "", city: str = "", district: str = "", legacy_region: str = "") -> str:
+    return survey_purpose_region_label(province, city, district, legacy_region)
+
+
+def build_survey_purpose_text(region_label: str, grade_label: str, major_title: str) -> str:
+    region = (region_label or "").strip() or "所选区域"
+    grade = (grade_label or "").strip() or "相关层次"
+    major = (major_title or "").strip() or "相关专业"
+    return (
+        "本次调研的核心目的在于，立足全国低空产业快速发展的宏观背景，"
+        f"系统摸清{region}低空产业链相关企业的用人需求总量、紧缺岗位结构以及人才能力要求，"
+        f"同时全面了解省内{grade}院校{major}的布局设置、课程体系与实训条件、就业去向等人才供给现状。"
+        "从而摸清行业现状、精准定位岗位需求、科学构建人才培养方案，"
+        "为专业增设、人才培养方案调整等提供客观、量化的数据支撑和决策参考。"
+    )
+
 
 ADMIN_HTML = r"""<!doctype html>
 <html lang="zh-CN">
@@ -1176,6 +2730,16 @@ class PolicyContentState:
     def survey_purpose_cache_path(self) -> Path:
         return Path(self.args.output_dir) / SURVEY_PURPOSE_CACHE
 
+    def regional_policy_cache_path(self) -> Path:
+        output_dir = Path(self.args.output_dir)
+        return output_dir / REGIONAL_POLICY_CACHE_FILE.name
+
+    def industry_scale_cache_path(self) -> Path:
+        return Path(self.args.output_dir) / INDUSTRY_SCALE_CACHE_FILE.name
+
+    def talent_demand_national_analysis_cache_path(self) -> Path:
+        return Path(self.args.output_dir) / TALENT_DEMAND_NATIONAL_ANALYSIS_CACHE_FILE.name
+
     def script_log_path(self, script_key: str) -> Path:
         return Path(self.args.output_dir) / f"script-{script_key}.log"
 
@@ -1291,7 +2855,7 @@ class PolicyContentState:
             result = subprocess.run(command, capture_output=True, timeout=sample_db_query_timeout(), check=True)
         except subprocess.CalledProcessError as exc:
             detail = decode_mysql_output(exc.stderr or exc.stdout or b"").strip()
-            raise RuntimeError(f"数据库查询失败：{detail}") from exc
+            raise RuntimeError(f"数据库查询失败：{detail}") from None
         stdout = decode_mysql_output(result.stdout)
         lines = [line for line in stdout.splitlines() if line.strip()]
         if not lines:
@@ -1303,125 +2867,1420 @@ class PolicyContentState:
             rows.append({header: values[index] if index < len(values) else "" for index, header in enumerate(headers)})
         return rows
 
-    def get_sample_distribution(self) -> dict[str, Any]:
-        total_rows = self.run_lengjing_query(f"SELECT COUNT(*) AS total FROM {SAMPLE_DB_TABLE};")
-        total = int(total_rows[0].get("total", "0")) if total_rows else 0
-        province_rows = self.run_lengjing_query(
-            f"""
-            SELECT COALESCE(NULLIF(TRIM(ProvNm), ''), '未知') AS province,
-                   COUNT(*) AS count
-            FROM {SAMPLE_DB_TABLE}
-            GROUP BY province
-            ORDER BY count DESC;
-            """
-        )
-        type_rows = self.run_lengjing_query(
-            f"""
-            SELECT category,
-                   COUNT(*) AS count,
-                   ROUND(COUNT(*) * 100 / (SELECT COUNT(*) FROM {SAMPLE_DB_TABLE}), 2) AS percent
-            FROM (
-                SELECT {ENTERPRISE_TYPE_CASE_SQL} AS category
-                FROM {SAMPLE_DB_TABLE}
-            ) t
-            GROUP BY category
-            ORDER BY count DESC;
-            """
+    def get_position_profile_map(self, titles: list[str]) -> dict[str, dict[str, Any]]:
+        unique_titles = []
+        seen: set[str] = set()
+        for title in titles:
+            clean_title = (clean_recruitment_job_name(title) or title or "").strip()
+            if not clean_title or clean_title in seen:
+                continue
+            seen.add(clean_title)
+            unique_titles.append(clean_title)
+        if not unique_titles:
+            return {}
+        title_sql = ", ".join(mysql_string_literal(title) for title in unique_titles)
+        try:
+            rows = self.run_lengjing_query(
+                f"""
+                SELECT *
+                FROM lengjing.{POSITION_PROFILE_TABLE}
+                WHERE position_title IN ({title_sql})
+                """
+            )
+        except RuntimeError:
+            return {}
+        profile_map: dict[str, dict[str, Any]] = {}
+        for row in rows:
+            profile = position_profile_from_row(row)
+            title = str(profile.get("positionTitle") or "").strip()
+            if not title:
+                continue
+            profile_map[title] = profile
+            profile_map[normalize_position_profile_title(title)] = profile
+        return profile_map
+
+    def enrich_rank_items_with_position_profiles(
+        self,
+        items: list[dict[str, Any]],
+        profile_map: dict[str, dict[str, Any]],
+    ) -> None:
+        for item in items:
+            title = str(item.get("title") or "").strip()
+            profile = profile_map.get(title) or profile_map.get(normalize_position_profile_title(title))
+            if not profile:
+                continue
+            duty_short = str(profile.get("jobDutyShort") or "").strip()
+            duty_points = profile.get("jobDutyPoints") if isinstance(profile.get("jobDutyPoints"), list) else []
+            if duty_short:
+                item["responsibility"] = duty_short
+                item["jobDuty"] = duty_short
+                item["responsibilityRequirement"] = duty_short
+            if duty_points:
+                item["responsibilities"] = duty_points
+            item["positionProfile"] = profile
+
+    def key_enterprise_requirement_text(self, row: dict[str, str]) -> str:
+        parts: list[str] = []
+        qualification = section_null_if_blank(row.get("qualification"))
+        experience = section_null_if_blank(row.get("experience"))
+        if qualification:
+            parts.append(f"学历：{qualification}")
+        if experience:
+            parts.append(f"经验：{experience}")
+        requirement = section_sample_limit(strip_html_text(row.get("requirement_text") or ""), 90)
+        if requirement:
+            parts.append(f"要求：{requirement}")
+        return "；".join(parts) or "以岗位详情为准"
+
+    def parse_recruitment_requirement_parts(
+        self,
+        qualification: str = "",
+        experience: str = "",
+        requirement_text: str = "",
+    ) -> dict[str, str]:
+        clean_requirement = section_sample_limit(strip_html_text(requirement_text or ""), 180) or ""
+
+        def extract(labels: tuple[str, ...]) -> str:
+            for label in labels:
+                pattern = rf"(?:^|[；;。\n\r\s]){re.escape(label)}\s*[:：]\s*(.*?)(?=[；;。\n\r]\s*(?:学历|学历要求|经验|经验要求|要求|岗位要求|招聘要求|岗位职责|职责)\s*[:：]|$)"
+                match = re.search(pattern, clean_requirement)
+                if match:
+                    return match.group(1).strip(" ；;。")
+            return ""
+
+        education = section_null_if_blank(qualification) or extract(("学历", "学历要求", "教育背景"))
+        exp = section_null_if_blank(experience) or extract(("经验", "经验要求", "工作经验"))
+        responsibility = (
+            extract(("要求", "岗位要求", "招聘要求", "岗位职责", "职责"))
+            or clean_requirement
         )
         return {
-            "generatedAt": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime()),
-            "source": {
-                "host": "127.0.0.1",
-                "port": int(sample_db_port()),
-                "database": "lengjing",
-                "table": "resset_lecocompinduinfo",
-            },
-            "total": total,
-            "provinces": [
-                {"province": row.get("province") or "未知", "count": int(row.get("count", "0"))}
-                for row in province_rows
-            ],
-            "enterpriseTypes": [
-                {
-                    "category": row.get("category") or "未知/未标注",
-                    "count": int(row.get("count", "0")),
-                    "percent": float(row.get("percent", "0") or 0),
-                    "color": ENTERPRISE_TYPE_COLORS.get(row.get("category") or "", "#9aa7b6"),
-                }
-                for row in type_rows
-            ],
+            "educationRequirement": education or "",
+            "experienceRequirement": exp or "",
+            "responsibilityRequirement": responsibility or "",
         }
 
-    def get_regional_industry_map(self) -> dict[str, Any]:
-        category_total_sql = ",\n                   ".join(
-            f"SUM(CASE WHEN ({rule}) THEN 1 ELSE 0 END) AS `{label}`"
-            for label, rule in UAV_INDUSTRY_CATEGORY_RULES
-        )
-        metric_rows = self.run_lengjing_query(
-            f"""
-            SELECT COALESCE(NULLIF(TRIM(ProvNm), ''), '未知') AS province,
-                   COUNT(*) AS province_total,
-                   {category_total_sql}
-            FROM {SAMPLE_DB_TABLE}
-            GROUP BY province
-            ORDER BY province_total DESC;
-            """
-        )
-        total = sum(int(row.get("province_total", "0") or 0) for row in metric_rows)
-        type_map: dict[str, list[dict[str, Any]]] = {}
-        for row in metric_rows:
-            province = row.get("province") or "未知"
-            province_total = int(row.get("province_total", "0") or 0)
-            categories = []
-            for category, _rule in UAV_INDUSTRY_CATEGORY_RULES:
-                count = int(row.get(category, "0") or 0)
-                if count <= 0:
-                    continue
-                categories.append(
-                    {
-                        "category": category,
-                        "count": count,
-                        "percent": round(count * 100 / province_total, 2) if province_total else 0,
-                        "color": UAV_INDUSTRY_CATEGORY_COLORS.get(category, "#9aa7b6"),
-                    }
-                )
-            type_map[province] = sorted(categories, key=lambda item: item["count"], reverse=True)
-
-        provinces = []
-        for row in metric_rows:
-            province = row.get("province") or "未知"
-            count = int(row.get("province_total", "0") or 0)
-            provinces.append(
+    def get_key_enterprise_recruitment(self, limit: int = 6) -> dict[str, Any]:
+        row_limit = max(1, min(int(limit or 6), 12))
+        enterprises: list[dict[str, Any]] = []
+        for config in KEY_ENTERPRISE_RECRUITMENT_CONFIGS:
+            aliases = tuple(str(alias) for alias in config["aliases"])
+            alias_clauses = " OR ".join(
+                f"j.company LIKE {mysql_string_literal('%' + alias + '%')}"
+                for alias in aliases
+            )
+            rows = self.run_lengjing_query(
+                f"""
+                SELECT HEX(COALESCE(NULLIF(TRIM(j.company), ''), '未知企业')) AS company_hex,
+                       HEX(COALESCE(NULLIF(TRIM(j.title), ''), '未命名职位')) AS title_hex,
+                       COUNT(*) AS count,
+                       MAX(rel.match_score) AS match_score,
+                       HEX(COALESCE(NULLIF(MAX(j.salary_raw), ''), '面议')) AS salary_hex,
+                       HEX(COALESCE(NULLIF(MAX(j.qualification), ''), '')) AS qualification_hex,
+                       HEX(COALESCE(NULLIF(MAX(j.experience), ''), '')) AS experience_hex,
+                       HEX(LEFT(
+                           REPLACE(
+                               REPLACE(
+                                   REPLACE(COALESCE(NULLIF(MAX(j.job_requirements), ''), NULLIF(MAX(j.description), ''), ''), CHAR(13), ' '),
+                                   CHAR(10),
+                                   ' '
+                               ),
+                               CHAR(9),
+                               ' '
+                           ),
+                           180
+                       )) AS requirement_text_hex,
+                       HEX(COALESCE(NULLIF(MAX(j.source), ''), '')) AS source_hex
+                FROM lengjing.ylt_claw_jobs j
+                JOIN (
+                    SELECT job_id, MAX(match_confidence) AS match_score
+                    FROM lengjing.ylt_claw_job_position_relation
+                    WHERE match_confidence > 0
+                    GROUP BY job_id
+                ) rel ON rel.job_id = j.id
+                WHERE j.status = 1
+                  AND j.delete_time = 0
+                  AND ({alias_clauses})
+                GROUP BY j.company, j.title
+                ORDER BY count DESC, j.company ASC, j.title ASC
+                LIMIT {row_limit};
+                """
+            )
+            enterprises.append(
                 {
-                    "province": province,
-                    "count": count,
-                    "percent": round(count * 100 / total, 2) if total else 0,
-                    "enterpriseTypes": sorted(type_map.get(province, []), key=lambda item: item["count"], reverse=True),
+                    "id": config["id"],
+                    "name": config["name"],
+                    "aliases": list(aliases),
+                    "rows": [
+                        self.build_key_enterprise_recruitment_row(row, str(config["name"]))
+                        for row in rows
+                    ],
                 }
             )
         return {
             "generatedAt": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime()),
             "source": {
                 "database": "lengjing",
-                "table": "resset_lecocompinduinfo",
-                "provinceField": "ProvNm",
-                "categoryFields": ["BusScop", "Industry"],
-                "categoryRule": "无人机强相关产业关键词，可重叠计数",
+                "table": "ylt_claw_jobs",
+                "matchTable": "ylt_claw_job_position_relation",
+                "scoreField": "match_confidence",
+                "scoreFilter": "match_confidence > 0",
+                "matchFields": [
+                    "company",
+                    "title",
+                    "salary_raw",
+                    "qualification",
+                    "experience",
+                    "job_requirements",
+                    "description",
+                ],
             },
-            "total": total,
-            "provinces": provinces,
+            "enterprises": enterprises,
         }
 
-    def get_talent_demand_map(self) -> dict[str, Any]:
-        rows = self.run_lengjing_query(
+    def get_province_key_enterprises(self, raw_province: str, raw_city: str = "", raw_district: str = "") -> dict[str, Any]:
+        province = PROVINCE_SHORT_TO_FULL.get((raw_province or "").strip(), (raw_province or "").strip())
+        if province == "全国":
+            province = ""
+        city = normalize_talent_demand_city(raw_city)
+        district = (raw_district or "").strip()
+        if not province and raw_city:
+            province = CITY_TO_PROVINCE.get(city, "") or CITY_TO_PROVINCE.get((raw_city or "").strip(), "")
+        if not province:
+            return {
+                "province": None,
+                "total": 0,
+                "rows": [],
+                "missingProvince": True,
+                "message": "重点企业未返回：请传入 province，或传入可识别的 city/district；后端不会回退其他地区。",
+                "dataPath": str(PROVINCE_KEY_ENTERPRISES_DATA_FILE),
+            }
+        entry = province_key_enterprises_entry(province)
+        store = load_province_key_enterprises_store()
+        if not entry:
+            return {
+                "province": province,
+                "total": 0,
+                "rows": [],
+                "missingProvince": province,
+                "message": f"重点企业未返回：本地重点企业数据未包含{province}，后端不会回退其他省份。",
+                "dataPath": str(PROVINCE_KEY_ENTERPRISES_DATA_FILE),
+                "source": {
+                    "type": "local_json",
+                    "path": str(PROVINCE_KEY_ENTERPRISES_DATA_FILE),
+                    "sourceTable": store.get("sourceTable"),
+                    "provinceCount": len(store.get("regions") or {}),
+                },
+            }
+        matched_province = str(entry.get("_matchedProvince") or province)
+        rows = entry.get("rows") if isinstance(entry.get("rows"), list) else []
+        clean_rows = [normalize_province_key_enterprise_row(row) for row in rows if isinstance(row, dict)]
+        message = None
+        if city or district:
+            message = "重点企业按省份固定返回 20 条；city/district 仅用于筛选上下文回显，不截断省级重点企业样本。"
+        return {
+            "province": matched_province,
+            "city": format_talent_demand_city_scope(city) if city else None,
+            "district": district or None,
+            "total": len(clean_rows),
+            "rows": clean_rows,
+            "message": message,
+            "dataPath": str(PROVINCE_KEY_ENTERPRISES_DATA_FILE),
+            "source": {
+                "type": "local_json",
+                "path": str(PROVINCE_KEY_ENTERPRISES_DATA_FILE),
+                "sourceTable": store.get("sourceTable"),
+                "selectionRule": store.get("selectionRule"),
+                "demandJobRule": store.get("demandJobRule"),
+                "provinceCount": len(store.get("regions") or {}),
+                "rowsPerProvince": store.get("rowsPerProvince"),
+                "runtimeCallsModel": False,
+                "runtimeReadsDatabase": False,
+            },
+            "filter": {
+                "province": matched_province,
+                "city": format_talent_demand_city_scope(city) if city else None,
+                "district": district or None,
+                "scope": "province-only",
+            },
+        }
+
+    def get_province_application_scenarios(self, raw_province: str, raw_city: str = "", raw_district: str = "") -> dict[str, Any]:
+        province = PROVINCE_SHORT_TO_FULL.get((raw_province or "").strip(), (raw_province or "").strip())
+        if province == "全国":
+            province = ""
+        city = normalize_talent_demand_city(raw_city)
+        district = (raw_district or "").strip()
+        if not province and raw_city:
+            province = CITY_TO_PROVINCE.get(city, "") or CITY_TO_PROVINCE.get((raw_city or "").strip(), "")
+        store = load_province_application_scenarios_store()
+        if not province:
+            return {
+                "province": None,
+                "content": "",
+                "summary": "",
+                "text": "",
+                "paragraphs": [],
+                "items": [],
+                "scenarios": [],
+                "rows": [],
+                "total": 0,
+                "missingProvince": True,
+                "message": "应用场景未返回：请传入 province，city/district 仅作为上下文，不用于市县级筛选。",
+                "source": {
+                    "type": "local_json",
+                    "path": str(PROVINCE_APPLICATION_SCENARIOS_DATA_FILE),
+                    "sourceTextFile": store.get("sourceTextFile") or store.get("sourceText"),
+                    "sourceText": store.get("sourceText") or store.get("sourceTextFile"),
+                    "provinceCount": len(store.get("regions") or {}),
+                },
+                "filter": {"scope": "province-only", "province": None, "cityContext": format_talent_demand_city_scope(city) if city else None, "districtContext": district or None},
+            }
+        aliases = {province}
+        aliases.update(alias for alias, full in PROVINCE_SHORT_TO_FULL.items() if full == province)
+        alias_sql = ", ".join(mysql_string_literal(alias) for alias in sorted(aliases))
+        try:
+            db_rows = self.run_lengjing_query(
+                f"""
+                SELECT province, content, paragraphs_json, rows_json, row_count, source_pdf, generated_at
+                FROM lengjing.{PROVINCE_APPLICATION_SCENARIOS_TABLE}
+                WHERE province IN ({alias_sql})
+                LIMIT 1;
+                """
+            )
+        except RuntimeError:
+            db_rows = []
+        if db_rows:
+            row = db_rows[0]
+            matched_province = str(row.get("province") or province)
+            content = str(row.get("content") or "").strip()
+            try:
+                paragraphs_payload = json.loads(row.get("paragraphs_json") or "[]")
+            except ValueError:
+                paragraphs_payload = []
+            try:
+                scenario_rows_payload = json.loads(row.get("rows_json") or "[]")
+            except ValueError:
+                scenario_rows_payload = []
+            paragraphs = [str(item).strip() for item in paragraphs_payload if str(item or "").strip()] if isinstance(paragraphs_payload, list) else []
+            scenario_rows = [item for item in scenario_rows_payload if isinstance(item, dict)] if isinstance(scenario_rows_payload, list) else []
+            message = None
+            if city or district:
+                message = "应用场景按省级内容返回；city/district 仅作为选择上下文回显，不做市县级截断。"
+            return {
+                "province": matched_province,
+                "cityContext": format_talent_demand_city_scope(city) if city else None,
+                "districtContext": district or None,
+                "content": content,
+                "summary": content,
+                "text": content,
+                "paragraphs": paragraphs or ([content] if content else []),
+                "items": scenario_rows,
+                "scenarios": scenario_rows,
+                "rows": scenario_rows,
+                "total": len(scenario_rows),
+                "missingProvince": False,
+                "message": message,
+                "source": {
+                    "type": "mysql",
+                    "database": "lengjing",
+                    "table": PROVINCE_APPLICATION_SCENARIOS_TABLE,
+                    "sourcePdf": row.get("source_pdf") or "",
+                    "generatedAt": row.get("generated_at") or "",
+                    "runtimeReadsDatabase": True,
+                    "runtimeCallsModel": False,
+                },
+                "filter": {
+                    "scope": "province-only",
+                    "province": matched_province,
+                    "cityContext": format_talent_demand_city_scope(city) if city else None,
+                    "districtContext": district or None,
+                },
+            }
+        entry = province_application_scenarios_entry(province)
+        if not entry:
+            return {
+                "province": province,
+                "content": "",
+                "summary": "",
+                "text": "",
+                "paragraphs": [],
+                "items": [],
+                "scenarios": [],
+                "rows": [],
+                "total": 0,
+                "missingProvince": province,
+                "message": f"应用场景未返回：本地应用场景数据未包含{province}，后端不会回退其他省份。",
+                "source": {
+                    "type": "local_json",
+                    "path": str(PROVINCE_APPLICATION_SCENARIOS_DATA_FILE),
+                    "sourceTextFile": store.get("sourceTextFile") or store.get("sourceText"),
+                    "sourceText": store.get("sourceText") or store.get("sourceTextFile"),
+                    "provinceCount": len(store.get("regions") or {}),
+                },
+                "filter": {"scope": "province-only", "province": province, "cityContext": format_talent_demand_city_scope(city) if city else None, "districtContext": district or None},
+            }
+        matched_province = str(entry.get("_matchedProvince") or province)
+        items = [item for item in entry.get("items", []) if isinstance(item, dict)] if isinstance(entry.get("items"), list) else []
+        scenarios = [item for item in entry.get("scenarios", []) if isinstance(item, dict)] if isinstance(entry.get("scenarios"), list) else items
+        rows = [item for item in entry.get("rows", []) if isinstance(item, dict)] if isinstance(entry.get("rows"), list) else scenarios
+        paragraphs = [str(item) for item in entry.get("paragraphs", []) if str(item).strip()] if isinstance(entry.get("paragraphs"), list) else []
+        content = str(entry.get("content") or (paragraphs[0] if paragraphs else "")).strip()
+        summary = str(entry.get("summary") or content).strip()
+        text = str(entry.get("text") or content).strip()
+        message = None
+        if city or district:
+            message = "应用场景按省级内容返回；city/district 仅作为选择上下文回显，不做市县级截断。"
+        return {
+            "province": matched_province,
+            "cityContext": format_talent_demand_city_scope(city) if city else None,
+            "districtContext": district or None,
+            "content": content,
+            "summary": summary,
+            "text": text,
+            "paragraphs": paragraphs or ([content] if content else []),
+            "items": items,
+            "scenarios": scenarios,
+            "rows": rows,
+            "total": len(rows),
+            "missingProvince": False,
+            "message": message,
+            "source": {
+                "type": "local_json",
+                "path": str(PROVINCE_APPLICATION_SCENARIOS_DATA_FILE),
+                "sourceTextFile": store.get("sourceTextFile") or store.get("sourceText"),
+                "sourceText": store.get("sourceText") or store.get("sourceTextFile"),
+                "generatedAt": store.get("generatedAt"),
+                "provinceCount": len(store.get("regions") or {}),
+                "expectedProvinceCount": store.get("expectedProvinceCount"),
+                "cleaningRule": store.get("cleaningRule"),
+                "runtimeReadsDatabase": False,
+                "runtimeCallsModel": False,
+            },
+            "filter": {
+                "scope": "province-only",
+                "province": matched_province,
+                "cityContext": format_talent_demand_city_scope(city) if city else None,
+                "districtContext": district or None,
+            },
+        }
+
+    def industry_scale_cache_key(self, province: str, city: str, major: str) -> str:
+        if province:
+            return "||".join(("province-v2", province or "-", major or "-"))
+        return "||".join(("national-v1", major or "-"))
+
+    def industry_scale_filter_payload(self, province: str, city: str, major: str) -> dict[str, Any]:
+        city_label = format_talent_demand_city_scope(city) if city else ""
+        return {
+            "scope": "province" if province else "national",
+            "province": province or "全国",
+            "cityContext": city_label or None,
+            "city": None,
+            "major": major or None,
+            "scopeLabel": " / ".join(part for part in ((province or "全国"), major) if part),
+        }
+
+    def load_industry_scale_cache(self) -> dict[str, Any]:
+        path = self.industry_scale_cache_path()
+        if not path.exists():
+            return {"templateVersion": "industry-scale-web-v1", "items": {}}
+        try:
+            payload = json.loads(read_text(path))
+        except (OSError, json.JSONDecodeError):
+            return {"templateVersion": "industry-scale-web-v1", "items": {}}
+        if not isinstance(payload, dict):
+            return {"templateVersion": "industry-scale-web-v1", "items": {}}
+        if not isinstance(payload.get("items"), dict):
+            payload["items"] = {}
+        payload.setdefault("templateVersion", "industry-scale-web-v1")
+        return payload
+
+    def save_industry_scale_cache(self, payload: dict[str, Any]) -> None:
+        path = self.industry_scale_cache_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    def prune_industry_scale_stale_city_cache(self, cache: dict[str, Any], province: str, major: str) -> int:
+        items = cache.get("items")
+        if not isinstance(items, dict) or not province:
+            return 0
+        removed = 0
+        for key in list(items.keys()):
+            parts = str(key).split("||")
+            if len(parts) == 3 and parts[0] == province and parts[1] not in {"", "-"}:
+                items.pop(key, None)
+                removed += 1
+        return removed
+
+    def industry_scale_fallback_payload(
+        self,
+        province: str,
+        city: str,
+        major: str,
+        reason: str,
+        cached: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        scope_label = " / ".join(part for part in (province or "全国", major) if part)
+        if cached:
+            return {
+                **cached,
+                "fallback": True,
+                "fallbackReason": reason,
+                "cachePath": str(self.industry_scale_cache_path()),
+                "filter": self.industry_scale_filter_payload(province, city, major),
+            }
+        return {
+            "content": (
+                f"暂未生成{scope_label or '所选区域与专业'}的产业规模数据段。"
+                "后端已预留 DeepSeek + SearXNG 联网生成入口；当前因联网生成依赖不可用，返回 200 空态。"
+            ),
+            "analysis": (
+                "推荐实现路径：启动本地 SearXNG JSON 服务 `source/scripts/searxng/start_searxng.ps1`，"
+                "配置 `DEEPSEEK_API_KEY`，再以 `refresh=1` 调用本接口生成并写入缓存。"
+                "前端只读取本接口返回的 content、analysis、sources、generatedAt、fallback 字段。"
+            ),
+            "sources": [],
+            "generatedAt": datetime.now().astimezone().isoformat(timespec="seconds"),
+            "fallback": True,
+            "fallbackReason": reason,
+            "cachePath": str(self.industry_scale_cache_path()),
+            "filter": self.industry_scale_filter_payload(province, city, major),
+        }
+
+    def national_industry_scale_payload(self, major: str = "") -> dict[str, Any]:
+        major_label = major or "低空经济相关专业"
+        generated_at = datetime.now().astimezone().isoformat(timespec="seconds")
+        content = (
+            "全国低空经济已进入规模化发展阶段。赛迪顾问预估，2025 年我国低空经济整体市场规模将达到 "
+            "8591.7 亿元，并有望在 2026 年突破万亿元[1]；国家发展改革委官网刊载的国家信息中心专家观点称，"
+            "2023 年我国低空经济市场规模达到 5059.5 亿元，预计 2026 年将超过 1 万亿元，至 2035 年有望达到 "
+            "3.5 万亿元[2]。从无人机运行基础看，中国民用航空局《2025 年民航行业发展统计公报》显示，"
+            "截至 2025 年底，全行业注册无人机共 328.7 万架，无人机拥有者注册用户 237.8 万个，全年无人机累计飞行小时 "
+            "4530.29 万小时，低空飞行活动和应用场景持续扩容[3]。"
+        )
+        analysis = (
+            f"全国口径下，{major_label}对应的人才需求不只来自单一飞手岗位，而是由低空制造、低空运营、低空基建与信息服务、"
+            "低空配套等环节共同拉动。市场规模从千亿级向万亿级扩张，叠加注册无人机、运行小时和运营主体快速增长，"
+            "意味着院校专业建设需要同步强化飞控通信、装调维护、航线规划、数据处理、运行安全和行业应用交付等复合能力。"
+        )
+        return {
+            "content": content,
+            "analysis": analysis,
+            "sources": [
+                {
+                    "index": 1,
+                    "title": "新华网：《低空经济”乘势起飞催生万亿级市场》",
+                    "url": "https://www.news.cn/tech/20241225/efddb8558640408483208b52eb168628/c.html",
+                },
+                {
+                    "index": 2,
+                    "title": "国家发展改革委官网：《【专家观点】我国低空经济发展面临的问题与政策建议》",
+                    "url": "https://www.ndrc.gov.cn/wsdwhfz/202412/t20241230_1395328.html",
+                },
+                {
+                    "index": 3,
+                    "title": "中国民用航空局：《民航局发布〈2025年民航行业发展统计公报〉》",
+                    "url": "https://www.caac.gov.cn/XWZX/MHYW/202604/t20260417_230603.html",
+                },
+            ],
+            "generatedAt": generated_at,
+            "fallback": False,
+            "cached": False,
+            "cachePath": str(self.industry_scale_cache_path()),
+            "filter": self.industry_scale_filter_payload("", "", major),
+            "scope": "national-fixed",
+        }
+
+    def parse_industry_scale_answer(self, answer: str) -> tuple[str, str]:
+        text = (answer or "").strip()
+        stripped = re.sub(r"^```(?:json)?\s*|\s*```$", "", text, flags=re.I | re.S).strip()
+        json_candidates = [stripped]
+        fenced = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", text, flags=re.I | re.S)
+        if fenced:
+            json_candidates.insert(0, fenced.group(1).strip())
+        brace_start = stripped.find("{")
+        brace_end = stripped.rfind("}")
+        if brace_start != -1 and brace_end > brace_start:
+            json_candidates.append(stripped[brace_start : brace_end + 1])
+        for candidate in json_candidates:
+            if not (candidate.startswith("{") and candidate.endswith("}")):
+                continue
+            try:
+                payload = json.loads(candidate)
+                content = str(payload.get("content") or "").strip()
+                analysis = str(payload.get("analysis") or "").strip()
+                if content or analysis:
+                    return content or analysis, analysis or content
+            except (TypeError, json.JSONDecodeError):
+                pass
+        parts = re.split(r"\n\s*(?:分析总结|分析|总结)[:：]\s*", text, maxsplit=1)
+        if len(parts) == 2:
+            return parts[0].strip(), parts[1].strip()
+        paragraphs = [part.strip() for part in re.split(r"\n{2,}", text) if part.strip()]
+        if len(paragraphs) >= 2:
+            return paragraphs[0], "\n\n".join(paragraphs[1:])
+        return text, text
+
+    def build_industry_scale_question(self, province: str, city: str, major: str) -> str:
+        city_label = format_talent_demand_city_scope(city) if city else ""
+        major_label = major or "低空经济相关专业"
+        city_context = f"用户选择城市上下文：{city_label}；城市只能作为省内核心城市或案例补充，不能作为主标题或主口径。" if city_label else ""
+        return (
+            f"请检索并生成“1.产业规模”报告段落，主口径必须是省级：{province}，专业/人才方向：{major_label}。"
+            f"{city_context}"
+            "必须写省级产业规模，不要以城市级表述开头，不要写成“某某市低空经济产业规模”。"
+            "城市数据仅可作为省内核心城市或典型案例补充一句，不能替代省级结论。"
+            "要求只使用公开资料中的省级产业规模、企业数量、产业链产值、政策定位、产量/增长率等事实；"
+            "输出 JSON：{\"content\":\"数据段，含关键数字与引用编号\",\"analysis\":\"面向人才需求报告的分析总结\",\"confidence\":\"高/中/低\"}。"
+            "不要使用全国数据替代地方数据；资料不足时说明不足。"
+        )
+
+    def industry_scale_seed_facts(self, province: str, city: str) -> str:
+        if "陕西" in province:
+            return (
+                "张总指定的陕西省产业规模口径，生成时必须作为陕西省口径优先纳入并与来源材料对齐："
+                "无人机产业是陕西省34条重点产业链之一；2025年民用无人机产量同比增长50.1%。"
+                "西安是陕西省无人机产业核心城市，可作为省内案例补充：西安市无人机产业规模2019年33.4亿元、2023年332.6亿元；"
+                "西安低空经济相关企业超650家；无人机产业链产值突破300亿元。"
+            )
+        return ""
+
+    def industry_scale_search_queries(self, province: str, city: str, major: str) -> list[str]:
+        base_parts = [province, major]
+        base = " ".join(part for part in base_parts if part)
+        if "陕西" in province:
+            return [
+                f"{base} 低空经济 产业规模 企业数量 无人机产业链",
+                f"{province} 无人机产业链 34条重点产业链 民用无人机产量 同比增长50.1%",
+                f"{province} 西安 无人机产业规模 2019 33.4 2023 332.6 省级",
+            ]
+        return [
+            f"{base} 低空经济 产业规模 企业数量 产业链产值",
+            f"{base} 无人机 产值 产量 同比增长 政策",
+        ]
+
+    def industry_scale_source_allowed(self, source: Any, province: str, city: str) -> bool:
+        url = str(getattr(source, "url", "") or "")
+        title = str(getattr(source, "title", "") or "")
+        text = str(getattr(source, "text", "") or "")
+        combined = f"{title}\n{url}\n{text[:1800]}"
+        lowered_url = url.lower()
+        if lowered_url.endswith(".pdf") or ".pdf" in lowered_url:
+            return False
+        blocked_hosts = (
+            "zhihu.com",
+            "hkexnews.hk",
+            "gaokao.chsi.com.cn",
+            "sneac.com",
+            "szfla.org",
+        )
+        if any(host in lowered_url for host in blocked_hosts):
+            return False
+        if re.search(r"单位换算|换算器|股票|股吧|行情|港交所|阳光高考|知乎|招生考试|首页$|^时间轴$", title):
+            return False
+        if lowered_url.rstrip("/") in {"https://www.lowaltitude.cn", "https://www.shaanxi.gov.cn"}:
+            return False
+        province_short = province
+        for suffix in ("壮族自治区", "回族自治区", "维吾尔自治区", "自治区", "省", "市"):
+            if province_short.endswith(suffix):
+                province_short = province_short[: -len(suffix)]
+                break
+        province_terms = [term for term in (province, province_short) if term]
+        if province_terms and not any(term in combined for term in province_terms):
+            return False
+        if not re.search(r"低空|无人机|航空器|飞行器", combined):
+            return False
+        if not re.search(r"产业规模|规模|产值|企业|产业链|产量|同比|重点产业链|政策|方案|行动计划", combined):
+            return False
+        return True
+
+    def industry_scale_sources_payload(self, sources: list[Any]) -> list[dict[str, Any]]:
+        return [
+            {
+                "index": index,
+                "title": str(getattr(source, "title", "") or ""),
+                "url": str(getattr(source, "url", "") or ""),
+            }
+            for index, source in enumerate(sources, start=1)
+        ]
+
+    def dedupe_industry_scale_sources(self, sources: list[Any]) -> list[Any]:
+        deduped: list[Any] = []
+        seen: set[str] = set()
+        for source in sources:
+            url_key = re.sub(r"[?#].*$", "", str(getattr(source, "url", "") or "")).rstrip("/").lower()
+            title_key = re.sub(r"\s+", "", str(getattr(source, "title", "") or "")).lower()
+            key = url_key or title_key
+            if title_key and title_key in seen:
+                continue
+            if key and key in seen:
+                continue
+            if key:
+                seen.add(key)
+            if title_key:
+                seen.add(title_key)
+            deduped.append(source)
+        return deduped
+
+    def build_industry_scale_messages(self, question: str, seed_facts: str, sources_block: str) -> list[dict[str, str]]:
+        return [
+            {
+                "role": "system",
+                "content": (
+                    "你是人才需求报告的数据分析师。只输出一个 JSON 对象，不要输出 Markdown 代码块。"
+                    "content 写产业规模数据段，必须包含关键数字和引用编号；analysis 写分析总结，解释产业规模对人才需求的含义。"
+                    "content 中每一个关键数字或政策定位句末都必须标注来源编号，如 [1][2]。"
+                    "本任务主口径是省级。即使用户传入 city，也不得以城市作为产业规模主语或开头；城市只能作为省内案例。"
+                    "analysis 不得重复 content 中已经出现的产业规模、企业数量、政策名称、城市布局和引用编号；"
+                    "analysis 只写对岗位需求、能力结构、课程实训和专业建设的影响。"
+                    "不要把无关网页、股市信息、单位换算、招生网页作为依据。"
+                ),
+            },
+            {
+                "role": "user",
+                "content": (
+                    f"{question}\n\n"
+                    f"{seed_facts}\n\n"
+                    "以下为已过滤的联网资料，请优先使用与产业规模、企业数量、产业链产值、政策定位、产量增长直接相关的信息：\n\n"
+                    f"{sources_block}\n\n"
+                    "请输出严格 JSON：{\"content\":\"...\",\"analysis\":\"...\",\"confidence\":\"高/中/低\"}。"
+                ),
+            },
+        ]
+
+    def deterministic_industry_scale_talent_analysis(self, province: str, city: str, major: str) -> str:
+        major_label = major or "低空经济相关专业"
+        city_label = format_talent_demand_city_scope(city) if city else ""
+        city_clause = f"{city_label}等省内节点城市" if city_label else "省内重点城市"
+        return (
+            f"从人才需求看，上述产业基础会把{major_label}相关岗位需求从单一飞行操控延伸到整机与关键部件研发、"
+            "测试验证、低空基础设施建设、运营服务和场景交付等环节。"
+            f"对于{city_clause}，院校专业建设应围绕工程设计、系统集成、通信导航、运维保障、数据处理和安全管理配置课程与实训，"
+            "提升学生对制造端、运营端和行业应用端的复合适配能力。"
+        )
+
+    def sanitize_industry_scale_analysis(self, content: str, analysis: str, province: str, city: str, major: str) -> str:
+        text = re.sub(r"\[\d+(?:\]\[\d+)*\]", "", str(analysis or "")).strip()
+        if not text:
+            return self.deterministic_industry_scale_talent_analysis(province, city, major)
+        repeated_fact_patterns = (
+            r"\d",
+            r"产业规模",
+            r"企业数量",
+            r"集聚",
+            r"综合实力",
+            r"全国前列",
+            r"政策支持力度",
+            r"政策层面",
+            r"产业链完整",
+            r"完整产业链",
+            r"布局",
+            r"近\d+",
+        )
+        talent_patterns = r"人才|岗位|专业|院校|培养|课程|实训|能力|需求|就业"
+        sentences = [
+            item.strip()
+            for item in re.split(r"(?<=[。！？；])", text)
+            if item.strip()
+        ]
+        kept: list[str] = []
+        for sentence in sentences:
+            has_talent_signal = re.search(talent_patterns, sentence)
+            repeats_fact = any(re.search(pattern, sentence) for pattern in repeated_fact_patterns)
+            if has_talent_signal and not repeats_fact:
+                kept.append(sentence)
+        cleaned = "".join(kept).strip()
+        if len(cleaned) >= 45:
+            return cleaned
+        return self.deterministic_industry_scale_talent_analysis(province, city, major)
+
+    def sanitize_industry_scale_payload(self, payload: dict[str, Any], province: str, city: str, major: str) -> dict[str, Any]:
+        content = str(payload.get("content") or "")
+        analysis = str(payload.get("analysis") or "")
+        cleaned = self.sanitize_industry_scale_analysis(content, analysis, province, city, major)
+        if cleaned == analysis:
+            return payload
+        return {**payload, "analysis": cleaned}
+
+    def get_industry_scale(self, raw_province: str, raw_city: str = "", raw_major: str = "", refresh: bool = False) -> dict[str, Any]:
+        normalized_raw_province = normalize_industry_scale_alias(raw_province or "", INDUSTRY_SCALE_PROVINCE_ALIASES)
+        normalized_raw_city = normalize_industry_scale_alias(raw_city or "", INDUSTRY_SCALE_CITY_ALIASES)
+        normalized_raw_major = normalize_industry_scale_alias(raw_major or "", INDUSTRY_SCALE_MAJOR_ALIASES)
+        province = PROVINCE_SHORT_TO_FULL.get((normalized_raw_province or "").strip(), (normalized_raw_province or "").strip())
+        if province == "全国":
+            province = ""
+        city = normalize_talent_demand_city(normalized_raw_city)
+        if not province and city:
+            province = CITY_TO_PROVINCE.get(city, "") or CITY_TO_PROVINCE.get((normalized_raw_city or "").strip(), "")
+        major = (normalized_raw_major or "").strip()
+        if not province and not city:
+            return self.national_industry_scale_payload(major)
+        cache = self.load_industry_scale_cache()
+        key = self.industry_scale_cache_key(province, city, major)
+        stale_removed = self.prune_industry_scale_stale_city_cache(cache, province, major)
+        if stale_removed:
+            self.save_industry_scale_cache(cache)
+        cached = cache.get("items", {}).get(key) if isinstance(cache.get("items"), dict) else None
+        if cached and not refresh:
+            sanitized_cached = self.sanitize_industry_scale_payload(cached, province, city, major) if isinstance(cached, dict) else cached
+            if isinstance(sanitized_cached, dict) and sanitized_cached != cached:
+                cache.setdefault("items", {})[key] = sanitized_cached
+                cache["updatedAt"] = datetime.now().astimezone().isoformat(timespec="seconds")
+                self.save_industry_scale_cache(cache)
+            return {
+                **sanitized_cached,
+                "cached": True,
+                "fallback": bool(sanitized_cached.get("fallback", False)),
+                "filter": self.industry_scale_filter_payload(province, city, major),
+                "scope": "province",
+                "cacheKey": key,
+            }
+
+        api_key = os.getenv("DEEPSEEK_API_KEY", "")
+        if not api_key:
+            return self.industry_scale_fallback_payload(province, city, major, "missing DEEPSEEK_API_KEY", cached if isinstance(cached, dict) else None)
+
+        try:
+            from deepseek_web_chat import DEFAULT_BASE_URL as DEEPSEEK_BASE_URL
+            from deepseek_web_chat import DEFAULT_MODEL as DEEPSEEK_MODEL
+            from deepseek_web_chat import DEFAULT_SEARXNG_URL
+            from deepseek_web_chat import call_deepseek_chat
+            from deepseek_web_chat import collect_web_sources
+            from deepseek_web_chat import format_sources_block
+        except Exception as exc:  # noqa: BLE001
+            return self.industry_scale_fallback_payload(province, city, major, f"deepseek_web_chat import failed: {exc}", cached if isinstance(cached, dict) else None)
+
+        question = self.build_industry_scale_question(province, city, major)
+        try:
+            raw_sources = collect_web_sources(
+                self.industry_scale_search_queries(province, city, major),
+                search_backend=os.getenv("DEEPSEEK_SEARCH_BACKEND", "searxng"),
+                searxng_url=os.getenv("SEARXNG_URL", DEFAULT_SEARXNG_URL),
+                timeout=20,
+                results_per_query=8,
+                max_sources=18,
+                per_source_chars=3200,
+                fetch_workers=8,
+                verbose=False,
+            )
+            filtered_sources = [
+                source for source in raw_sources
+                if self.industry_scale_source_allowed(source, province, city)
+            ]
+            filtered_sources = self.dedupe_industry_scale_sources(filtered_sources)[:8]
+            if not filtered_sources:
+                raise RuntimeError("产业规模检索未获得通过过滤的相关来源")
+            answer = call_deepseek_chat(
+                self.build_industry_scale_messages(
+                    question,
+                    self.industry_scale_seed_facts(province, city),
+                    format_sources_block(filtered_sources),
+                ),
+                base_url=os.getenv("DEEPSEEK_BASE_URL", DEEPSEEK_BASE_URL),
+                api_key=api_key,
+                model=os.getenv("DEEPSEEK_MODEL", DEEPSEEK_MODEL),
+                timeout=120,
+                temperature=0.2,
+            )
+        except Exception as exc:  # noqa: BLE001
+            return self.industry_scale_fallback_payload(province, city, major, f"DeepSeek/SearXNG generation failed: {exc}", cached if isinstance(cached, dict) else None)
+
+        content, analysis = self.parse_industry_scale_answer(str(answer or ""))
+        analysis = self.sanitize_industry_scale_analysis(content, analysis, province, city, major)
+        payload = {
+            "content": content,
+            "analysis": analysis,
+            "sources": self.industry_scale_sources_payload(filtered_sources),
+            "generatedAt": datetime.now().astimezone().isoformat(timespec="seconds"),
+            "fallback": False,
+            "cached": False,
+            "cachePath": str(self.industry_scale_cache_path()),
+            "filter": self.industry_scale_filter_payload(province, city, major),
+            "scope": "province",
+            "cacheKey": key,
+            "staleCacheRemoved": stale_removed,
+        }
+        cache.setdefault("items", {})[key] = payload
+        cache["updatedAt"] = payload["generatedAt"]
+        self.save_industry_scale_cache(cache)
+        return payload
+
+    def build_key_enterprise_recruitment_row(self, row: dict[str, str], fallback_company: str) -> dict[str, Any]:
+        qualification = decode_mysql_hex_utf8(row.get("qualification_hex", ""))
+        experience = decode_mysql_hex_utf8(row.get("experience_hex", ""))
+        requirement_text = decode_mysql_hex_utf8(row.get("requirement_text_hex", ""))
+        derived = self.parse_recruitment_requirement_parts(qualification, experience, requirement_text)
+        raw_title = decode_mysql_hex_utf8(row.get("title_hex", "")) or "未命名职位"
+        clean_title = clean_recruitment_job_name(raw_title) or raw_title
+        match_score = row.get("match_score", "")
+        return {
+            "company": decode_mysql_hex_utf8(row.get("company_hex", "")) or fallback_company,
+            "post": clean_title,
+            "jobTitle": clean_title,
+            "jobName": clean_title,
+            "cleanJobName": clean_title,
+            "rawPost": raw_title,
+            "rawTitle": raw_title,
+            "rawJobName": raw_title,
+            "requirement": self.key_enterprise_requirement_text(
+                {
+                    "qualification": qualification,
+                    "experience": experience,
+                    "requirement_text": requirement_text,
+                }
+            ),
+            "rawRequirement": requirement_text,
+            "educationRequirement": derived["educationRequirement"],
+            "experienceRequirement": derived["experienceRequirement"],
+            "responsibilityRequirement": derived["responsibilityRequirement"],
+            "salary": decode_mysql_hex_utf8(row.get("salary_hex", "")) or "面议",
+            "match_score": float(match_score) if match_score else None,
+            "score": float(match_score) if match_score else None,
+            "count": int(row.get("count", "0") or 0),
+            "source": decode_mysql_hex_utf8(row.get("source_hex", "")),
+        }
+
+    def get_sample_distribution(
+        self,
+        raw_province: str | None = None,
+        raw_city: str | None = None,
+        raw_district: str | None = None,
+        raw_region: str | None = None,
+    ) -> dict[str, Any]:
+        scope = normalize_report_scope(raw_region, raw_province, raw_city, raw_district)
+        scope_province = str(scope["province"])
+        city = str(scope["city"])
+        district = str(scope["district"])
+        region_provinces = tuple(scope["regionProvinces"])
+        scope_label = str(scope["scopeLabel"])
+        where_clause = enterprise_region_where(scope_province, city, district, region_provinces)
+        total_rows = self.run_lengjing_query(f"SELECT COUNT(*) AS total FROM {SAMPLE_DB_TABLE} {where_clause};")
+        total = int(total_rows[0].get("total", "0")) if total_rows else 0
+        if district:
+            chart_select = "COALESCE(NULLIF(TRIM(Area), ''), COALESCE(NULLIF(TRIM(CityNm), ''), '未知')) AS label"
+            chart_group = "label"
+            chart_order = "count DESC, label ASC"
+        elif scope_province:
+            chart_select = "COALESCE(NULLIF(TRIM(CityNm), ''), '未知') AS label"
+            chart_group = "label"
+            chart_order = "count DESC, label ASC"
+        else:
+            chart_select = "COALESCE(NULLIF(TRIM(ProvNm), ''), '未知') AS label"
+            chart_group = "label"
+            chart_order = "count DESC, label ASC"
+        province_rows = self.run_lengjing_query(
+            f"""
+            SELECT {chart_select},
+                   COUNT(*) AS count
+            FROM {SAMPLE_DB_TABLE}
+            {where_clause}
+            GROUP BY {chart_group}
+            ORDER BY {chart_order};
+            """
+        )
+        type_rows = self.run_lengjing_query(
+            f"""
+            SELECT category,
+                   COUNT(*) AS count,
+                   ROUND(COUNT(*) * 100 / {max(total, 1)}, 2) AS percent
+            FROM (
+                SELECT {ENTERPRISE_TYPE_CASE_SQL} AS category
+                FROM {SAMPLE_DB_TABLE}
+                {where_clause}
+            ) t
+            GROUP BY category
+            ORDER BY count DESC;
+            """
+        )
+        scoped_enterprises_sql = f"""
+            SELECT Chain, Industry, CompNm
+            FROM {SAMPLE_DB_TABLE}
+            {where_clause}
+        """
+        chain_layers_sql = f"""
+            SELECT '上游' AS layer, Industry, CompNm FROM ({scoped_enterprises_sql}) scoped WHERE Chain LIKE '%上游%'
+            UNION ALL SELECT '中游' AS layer, Industry, CompNm FROM ({scoped_enterprises_sql}) scoped WHERE Chain LIKE '%中游%'
+            UNION ALL SELECT '下游' AS layer, Industry, CompNm FROM ({scoped_enterprises_sql}) scoped WHERE Chain LIKE '%下游%'
+            UNION ALL SELECT '未标注' AS layer, Industry, CompNm FROM ({scoped_enterprises_sql}) scoped WHERE Chain IS NULL OR TRIM(Chain) = ''
+        """
+        chain_rows = self.run_lengjing_query(
+            f"""
+            SELECT layer, COUNT(*) AS count
+            FROM ({chain_layers_sql}) t
+            GROUP BY layer
+            ORDER BY FIELD(layer, '上游', '中游', '下游', '未标注'), layer;
+            """
+        )
+        chain_item_rows = self.run_lengjing_query(
+            f"""
+            SELECT layer,
+                   COALESCE(NULLIF(TRIM(Industry), ''), '未标注品类') AS industry,
+                   COUNT(*) AS count
+            FROM ({chain_layers_sql}) t
+            GROUP BY layer, industry
+            ORDER BY FIELD(layer, '上游', '中游', '下游', '未标注'), count DESC, industry ASC;
+            """
+        )
+        chain_sample_rows = self.run_lengjing_query(
+            f"""
+            SELECT layer, industry, company
+            FROM (
+                SELECT layer,
+                       COALESCE(NULLIF(TRIM(Industry), ''), '未标注品类') AS industry,
+                       COALESCE(NULLIF(TRIM(CompNm), ''), '未命名企业') AS company,
+                       ROW_NUMBER() OVER (
+                           PARTITION BY layer, COALESCE(NULLIF(TRIM(Industry), ''), '未标注品类')
+                           ORDER BY CompNm
+                       ) AS rn
+                FROM ({chain_layers_sql}) t
+                WHERE CompNm IS NOT NULL AND TRIM(CompNm) <> ''
+            ) ranked
+            WHERE rn <= {INDUSTRY_CHAIN_RANDOM_COMPANY_LIMIT}
+            ORDER BY FIELD(layer, '上游', '中游', '下游', '未标注'), industry, rn;
+            """
+        )
+        job_rows = self.run_lengjing_query(
             """
             SELECT COALESCE(NULLIF(TRIM(province), ''), '') AS raw_province,
                    COALESCE(NULLIF(TRIM(city), ''), '') AS raw_city,
-                   TRIM(title) AS title,
+                   COALESCE(NULLIF(TRIM(county), ''), '') AS raw_county,
                    COUNT(*) AS cnt
             FROM lengjing.ylt_claw_jobs
             WHERE status = 1 AND delete_time = 0
-            GROUP BY raw_province, raw_city, title;
+            GROUP BY raw_province, raw_city, raw_county;
+            """
+        )
+        job_sample_count = sum(
+            int(row.get("cnt", "0") or 0)
+            for row in job_rows
+            if job_row_matches_scope(row, scope_province, city, district, region_provinces)
+        )
+        chart_rows = [
+            {
+                "label": row.get("label") or "未知",
+                "region": row.get("label") or "未知",
+                "count": int(row.get("count", "0") or 0),
+                "percent": round(int(row.get("count", "0") or 0) * 100 / total, 2) if total else 0,
+            }
+            for row in province_rows
+        ]
+        path_rows: list[dict[str, Any]] = []
+        for spec in enterprise_count_path_specs(scope):
+            spec_where = enterprise_region_where(
+                str(spec.get("province") or ""),
+                str(spec.get("city") or ""),
+                str(spec.get("district") or ""),
+                tuple(spec.get("regionProvinces") or ()),
+            )
+            count_rows = self.run_lengjing_query(f"SELECT COUNT(*) AS total FROM {SAMPLE_DB_TABLE} {spec_where};")
+            count = int(count_rows[0].get("total", "0") or 0) if count_rows else 0
+            path_rows.append(
+                {
+                    "label": spec["label"],
+                    "count": count,
+                    "scopeType": spec["scopeType"],
+                    "percent": round(count * 100 / path_rows[0]["count"], 2) if path_rows and path_rows[0].get("count") else 100.0,
+                }
+            )
+        chain_total = sum(_safe_int(row.get("count")) for row in chain_rows)
+        chain_unclassified_total = sum(
+            _safe_int(row.get("count"))
+            for row in chain_rows
+            if (row.get("layer") or "") == "未标注"
+        )
+        chain_samples: dict[tuple[str, str], list[str]] = {}
+        for row in chain_sample_rows:
+            layer = row.get("layer") or "未标注"
+            industry = row.get("industry") or "未标注品类"
+            company = (row.get("company") or "").strip()
+            if not company:
+                continue
+            bucket = chain_samples.setdefault((layer, industry), [])
+            if company not in bucket and len(bucket) < INDUSTRY_CHAIN_RANDOM_COMPANY_LIMIT:
+                bucket.append(company)
+
+        chain_items_by_layer: dict[str, list[dict[str, Any]]] = {}
+        for row in chain_item_rows:
+            layer = row.get("layer") or "未标注"
+            industry = row.get("industry") or "未标注品类"
+            chain_items_by_layer.setdefault(layer, []).append(
+                {
+                    "name": decorate_industry_name(industry) if industry != "未标注品类" else industry,
+                    "industry": industry,
+                    "count": _safe_int(row.get("count")),
+                    "companies": chain_samples.get((layer, industry), []),
+                }
+            )
+
+        chain_distribution = []
+        for row in chain_rows:
+            layer = row.get("layer") or "未标注"
+            count = _safe_int(row.get("count"))
+            chain_distribution.append(
+                {
+                    "layer": layer,
+                    "count": count,
+                    "percent": round(count * 100 / chain_total, 2) if chain_total else 0,
+                    "items": chain_items_by_layer.get(layer, [])[:12],
+                }
+            )
+        chain_industry_rows = [
+            {
+                "layer": layer,
+                "industry": item["industry"],
+                "name": item["name"],
+                "count": item["count"],
+                "companies": item["companies"],
+            }
+            for layer, items in chain_items_by_layer.items()
+            for item in items
+            if layer != "未标注"
+        ]
+        enterprise_types = [
+            {
+                "category": row.get("category") or "未知/未标注",
+                "count": _safe_int(row.get("count")),
+                "percent": float(row.get("percent", "0") or 0),
+                "color": ENTERPRISE_TYPE_COLORS.get(row.get("category") or "", "#9aa7b6"),
+            }
+            for row in type_rows
+        ]
+        enterprise_type_total = sum(item["count"] for item in enterprise_types)
+        return {
+            "generatedAt": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime()),
+            "scope": {
+                "region": scope["region"],
+                "province": scope_province or None,
+                "city": format_talent_demand_city_scope(city) if city else None,
+                "district": district or None,
+                "regionProvinces": list(region_provinces),
+            },
+            "scopeLabel": scope_label,
+            "source": {
+                "host": "127.0.0.1",
+                "port": int(sample_db_port()),
+                "database": "lengjing",
+                "table": "resset_lecocompinduinfo",
+                "enterpriseFilter": where_clause or "national",
+                "jobTable": "ylt_claw_jobs",
+                "jobFilter": "status=1 AND delete_time=0 plus province/city/county scope in service",
+            },
+            "total": total,
+            "enterpriseTotal": total,
+            "enterpriseTypeTotal": enterprise_type_total,
+            "enterpriseTypeMatchesTotal": enterprise_type_total == total,
+            "chainDistributionTotal": chain_total,
+            "chainTotal": chain_total,
+            "chainUnclassifiedTotal": chain_unclassified_total,
+            "unknownChainCount": chain_unclassified_total,
+            "chainClassifiedTotal": chain_total - chain_unclassified_total,
+            "chainMatchesEnterpriseTotal": chain_total == total,
+            "jobSampleCount": job_sample_count,
+            "chartRows": path_rows,
+            "selectionPathRows": path_rows,
+            "detailRows": chart_rows,
+            "chainDistribution": chain_distribution,
+            "industryChainRows": chain_distribution,
+            "chainIndustryRows": chain_industry_rows,
+            "categoryRows": chain_industry_rows,
+            "provinces": [
+                {"province": row["label"], "label": row["label"], "count": row["count"], "percent": row["percent"]}
+                for row in chart_rows
+            ],
+            "enterpriseTypes": enterprise_types,
+        }
+
+    def parse_sample_situation_answer(self, answer: str) -> str:
+        text = (answer or "").strip()
+        if not text:
+            return ""
+        fenced = re.search(r"```(?:json)?\s*(.*?)```", text, flags=re.S | re.I)
+        if fenced:
+            text = fenced.group(1).strip()
+        try:
+            payload = json.loads(text)
+            if isinstance(payload, dict):
+                return str(payload.get("analysis") or payload.get("content") or "").strip()
+        except ValueError:
+            pass
+        return text.strip().strip('"').strip()
+
+    def build_sample_situation_fallback_analysis(
+        self,
+        sample_data: dict[str, Any],
+        major: str = "",
+        fallback_reason: str = "",
+    ) -> str:
+        scope_label = str(sample_data.get("scopeLabel") or "").strip() or "当前选择区域"
+        total = int(float(sample_data.get("enterpriseTotal", sample_data.get("total", 0)) or 0))
+        chart_rows = [
+            row for row in (sample_data.get("chartRows") or [])
+            if isinstance(row, dict) and str(row.get("label") or "").strip()
+        ]
+        path_rows = [
+            {
+                "label": str(row.get("label") or "").strip(),
+                "count": int(float(row.get("count") or 0)),
+            }
+            for row in chart_rows
+        ]
+        visible_rows = [row for row in path_rows if row["count"] > 0]
+        selected_row = visible_rows[-1] if visible_rows else (path_rows[-1] if path_rows else {"label": scope_label, "count": total})
+        selected_count = int(selected_row.get("count") or total or 0)
+
+        def percent_text(numerator: int, denominator: int) -> str:
+            if denominator <= 0:
+                return "0.00%"
+            return f"{(numerator * 100 / denominator):.2f}%"
+
+        if total > 0:
+            base_rows = [row for row in visible_rows[:-1] if int(row.get("count") or 0) > 0]
+            comparison_text = "".join(
+                f"在{row['label']}{int(row['count']):,}家企业中占比{percent_text(selected_count, int(row['count']))}，"
+                for row in base_rows
+            ).rstrip("，")
+            comparison_sentence = f"{comparison_text}。" if comparison_text else ""
+            major_sentence = f"筛选专业为{major}。" if major else ""
+            return (
+                f"当前选择范围为{scope_label}，企业样本量为{selected_count:,}家。"
+                f"{comparison_sentence}"
+                f"{major_sentence}"
+            )
+        return (
+            f"当前选择范围为{scope_label}，暂未查询到有效企业样本。"
+            f"{f'筛选专业为{major}。' if major else ''}"
+        )
+
+    def get_sample_situation_analysis(
+        self,
+        raw_province: str | None = None,
+        raw_city: str | None = None,
+        raw_district: str | None = None,
+        raw_region: str | None = None,
+        raw_major: str | None = None,
+        sample_distribution: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        sample_data = sample_distribution if isinstance(sample_distribution, dict) and sample_distribution else self.get_sample_distribution(raw_province, raw_city, raw_district, raw_region)
+        generated_at = datetime.now().astimezone().isoformat(timespec="seconds")
+        major = (raw_major or "").strip()
+        prompt_data = {
+            "selectedScope": sample_data.get("scope") or {},
+            "scopeLabel": sample_data.get("scopeLabel") or "",
+            "majorTitle": major or None,
+            "source": {
+                "database": "lengjing",
+                "table": "resset_lecocompinduinfo",
+                "generatedAt": sample_data.get("generatedAt"),
+            },
+            "enterpriseTotal": sample_data.get("enterpriseTotal", sample_data.get("total", 0)),
+            "chartRows": sample_data.get("chartRows") or [],
+            "detailRows": (sample_data.get("detailRows") or [])[:20],
+        }
+        analysis = self.build_sample_situation_fallback_analysis(sample_data, major)
+        return {
+            "content": analysis,
+            "analysis": analysis,
+            "generatedAt": generated_at,
+            "fallback": False,
+            "fallbackReason": None,
+            "data": sample_data,
+            "chartRows": sample_data.get("chartRows") or [],
+            "filter": {
+                "region": (sample_data.get("scope") or {}).get("region"),
+                "province": (sample_data.get("scope") or {}).get("province"),
+                "city": (sample_data.get("scope") or {}).get("city"),
+                "district": (sample_data.get("scope") or {}).get("district"),
+                "majorTitle": major or None,
+            },
+            "source": prompt_data["source"],
+        }
+
+    def get_regional_industry_map(
+        self,
+        raw_province: str | None = None,
+        raw_city: str | None = None,
+        raw_district: str | None = None,
+        raw_region: str | None = None,
+    ) -> dict[str, Any]:
+        scope = normalize_report_scope(raw_region, raw_province, raw_city, raw_district)
+        province = str(scope["province"])
+        city = str(scope["city"])
+        district = str(scope["district"])
+        region_provinces = tuple(scope["regionProvinces"])
+        scope_label = str(scope["scopeLabel"])
+        where_clause = enterprise_region_where(province, city, district, region_provinces)
+        label_sql = (
+            "COALESCE(NULLIF(TRIM(Area), ''), NULLIF(TRIM(CityNm), ''), NULLIF(TRIM(ProvNm), ''), '未知')"
+            if city or district
+            else "COALESCE(NULLIF(TRIM(CityNm), ''), NULLIF(TRIM(ProvNm), ''), '未知')"
+            if province
+            else "COALESCE(NULLIF(TRIM(ProvNm), ''), '未知')"
+        )
+        if not where_clause:
+            metric_rows = self.run_lengjing_query(
+                f"""
+                SELECT {label_sql} AS label,
+                       COUNT(*) AS province_total
+                FROM {SAMPLE_DB_TABLE}
+                GROUP BY label
+                ORDER BY province_total DESC;
+                """
+            )
+            include_category_metrics = False
+        else:
+            category_total_sql = ",\n                   ".join(
+                f"SUM(CASE WHEN ({rule}) THEN 1 ELSE 0 END) AS `{label}`"
+                for label, rule in UAV_INDUSTRY_CATEGORY_RULES
+            )
+            metric_rows = self.run_lengjing_query(
+                f"""
+                SELECT {label_sql} AS label,
+                       COUNT(*) AS province_total,
+                       {category_total_sql}
+                FROM {SAMPLE_DB_TABLE}
+                {where_clause}
+                GROUP BY label
+                ORDER BY province_total DESC;
+                """
+            )
+            include_category_metrics = True
+        total = sum(int(row.get("province_total", "0") or 0) for row in metric_rows)
+        type_map: dict[str, list[dict[str, Any]]] = {}
+        if include_category_metrics:
+            for row in metric_rows:
+                row_label = row.get("label") or "未知"
+                province_total = int(row.get("province_total", "0") or 0)
+                categories = []
+                for category, _rule in UAV_INDUSTRY_CATEGORY_RULES:
+                    count = int(row.get(category, "0") or 0)
+                    if count <= 0:
+                        continue
+                    categories.append(
+                        {
+                            "category": category,
+                            "name": category,
+                            "label": category,
+                            "type": category,
+                            "count": count,
+                            "percent": round(count * 100 / province_total, 2) if province_total else 0,
+                            "color": UAV_INDUSTRY_CATEGORY_COLORS.get(category, "#9aa7b6"),
+                        }
+                    )
+                type_map[row_label] = sorted(categories, key=lambda item: item["count"], reverse=True)
+
+        provinces = []
+        for row in metric_rows:
+            row_label = row.get("label") or "未知"
+            count = int(row.get("province_total", "0") or 0)
+            row_province = province or row_label
+            row_city = format_talent_demand_city_scope(city) if city else (row_label if province else None)
+            row_district = row_label if city or district else None
+            provinces.append(
+                {
+                    "label": row_label,
+                    "region": row_label,
+                    "province": row_province,
+                    "city": row_city,
+                    "district": row_district,
+                    "count": count,
+                    "percent": round(count * 100 / total, 2) if total else 0,
+                    "enterpriseTypes": sorted(type_map.get(row_label, []), key=lambda item: item["count"], reverse=True),
+                }
+            )
+        selection_path_rows: list[dict[str, Any]] = []
+        for spec in enterprise_count_path_specs(scope):
+            spec_where = enterprise_region_where(
+                str(spec.get("province") or ""),
+                str(spec.get("city") or ""),
+                str(spec.get("district") or ""),
+                tuple(spec.get("regionProvinces") or ()),
+            )
+            count_rows = self.run_lengjing_query(f"SELECT COUNT(*) AS total FROM {SAMPLE_DB_TABLE} {spec_where};")
+            count = int(count_rows[0].get("total", "0") or 0) if count_rows else 0
+            selection_path_rows.append(
+                {
+                    "label": spec["label"],
+                    "count": count,
+                    "scopeType": spec["scopeType"],
+                    "percent": round(count * 100 / selection_path_rows[0]["count"], 2) if selection_path_rows and selection_path_rows[0].get("count") else 100.0,
+                }
+            )
+        return {
+            "generatedAt": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime()),
+            "scope": {
+                "region": scope["region"],
+                "province": province or None,
+                "city": format_talent_demand_city_scope(city) if city else None,
+                "district": district or None,
+                "regionProvinces": list(region_provinces),
+            },
+            "scopeLabel": scope_label,
+            "source": {
+                "database": "lengjing",
+                "table": "resset_lecocompinduinfo",
+                "provinceField": "ProvNm",
+                "cityField": "CityNm",
+                "districtFields": ["Area", "RegLoca"],
+                "categoryFields": ["BusScop", "Industry"],
+                "categoryRule": "无人机强相关产业关键词，可重叠计数" if include_category_metrics else "national lightweight counts only",
+                "enterpriseFilter": where_clause or "national",
+                "groupBy": "district" if city or district else "city" if province else "province",
+            },
+            "total": total,
+            "enterpriseTotal": total,
+            "chartRows": provinces,
+            "selectionPathRows": selection_path_rows,
+            "provinces": provinces,
+        }
+
+    def get_talent_demand_map(
+        self,
+        raw_province: str | None = None,
+        raw_city: str | None = None,
+        raw_district: str | None = None,
+        raw_region: str | None = None,
+        raw_major: str | None = None,
+        raw_position_titles: str | None = None,
+        raw_position_ids: str | None = None,
+        raw_l1_ids: str | None = None,
+        raw_l2_ids: str | None = None,
+        raw_l3_ids: str | None = None,
+    ) -> dict[str, Any]:
+        major = (raw_major or "").strip()
+        scope = normalize_report_scope(raw_region, raw_province, raw_city, raw_district)
+        province = str(scope["province"])
+        city = str(scope["city"])
+        district = str(scope["district"])
+        region_provinces = tuple(scope["regionProvinces"])
+        scope_label = str(scope["scopeLabel"])
+        position_ids = split_query_ints(raw_position_ids)
+        l1_ids = split_query_ints(raw_l1_ids)
+        l2_ids = split_query_ints(raw_l2_ids)
+        l3_ids = split_query_ints(raw_l3_ids)
+        rel_filter = position_relation_filter_sql(position_ids, l1_ids, l2_ids, l3_ids)
+        fields_sql = "CONCAT_WS(' ', j.title, j.description, j.job_requirements, j.job_tags)"
+        major_filter = section_job_keyword_where(major, fields_sql)
+        title_filter_applied = not has_structured_position_filter(position_ids, l1_ids, l2_ids, l3_ids)
+        title_filter = job_title_selection_filter_sql(raw_position_titles, "j.title") if title_filter_applied else ""
+        rows = self.run_lengjing_query(
+            f"""
+            SELECT COALESCE(NULLIF(TRIM(j.province), ''), '') AS raw_province,
+                   COALESCE(NULLIF(TRIM(j.city), ''), '') AS raw_city,
+                   COALESCE(NULLIF(TRIM(j.county), ''), '') AS raw_county,
+                   TRIM(REPLACE(REPLACE(j.title, CHAR(13), ' '), CHAR(10), ' ')) AS title,
+                   COUNT(*) AS cnt
+            FROM lengjing.ylt_claw_jobs j
+            JOIN (
+                SELECT job_id, MAX(match_confidence) AS match_score
+                FROM lengjing.ylt_claw_job_position_relation
+                WHERE {rel_filter}
+                GROUP BY job_id
+            ) rel ON rel.job_id = j.id
+            WHERE j.status = 1 AND j.delete_time = 0
+              {major_filter}
+              {title_filter}
+            GROUP BY raw_province, raw_city, raw_county, title;
             """
         )
         total = 0
@@ -1429,22 +4288,32 @@ class PolicyContentState:
         province_counts: dict[str, int] = {}
         province_title_counts: dict[str, dict[str, int]] = {}
         for row in rows:
+            if not job_row_matches_scope(row, province, city, district, region_provinces):
+                continue
             count = int(row.get("cnt", "0") or 0)
             total += count
             raw_province = (row.get("raw_province") or "").strip()
             raw_city = (row.get("raw_city") or "").strip()
+            raw_county = (row.get("raw_county") or "").strip()
             title = (row.get("title") or "").strip() or "未命名职位"
-            province = normalize_talent_demand_province(raw_province, raw_city)
-            if not province:
+            row_province = normalize_talent_demand_province(raw_province, raw_city)
+            if not row_province:
                 unmapped_count += count
                 continue
-            province_counts[province] = province_counts.get(province, 0) + count
-            title_counts = province_title_counts.setdefault(province, {})
+            label = row_province
+            if district:
+                label = raw_county or district
+            elif city:
+                label = raw_county or format_talent_demand_city_scope(city)
+            elif province:
+                label = format_talent_demand_city_scope(raw_city) if raw_city else row_province
+            province_counts[label] = province_counts.get(label, 0) + count
+            title_counts = province_title_counts.setdefault(label, {})
             title_counts[title] = title_counts.get(title, 0) + count
 
         provinces = []
-        for province, count in sorted(province_counts.items(), key=lambda item: (-item[1], item[0])):
-            title_counts = province_title_counts.get(province, {})
+        for label, count in sorted(province_counts.items(), key=lambda item: (-item[1], item[0])):
+            title_counts = province_title_counts.get(label, {})
             top_titles = [
                 {
                     "title": title,
@@ -1455,7 +4324,8 @@ class PolicyContentState:
             ]
             provinces.append(
                 {
-                    "province": province,
+                    "province": label,
+                    "label": label,
                     "count": count,
                     "percent": round(count * 100 / total, 2) if total else 0,
                     "topTitles": top_titles,
@@ -1463,94 +4333,1511 @@ class PolicyContentState:
             )
         return {
             "generatedAt": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime()),
+            "scope": {
+                "region": scope["region"],
+                "province": province or None,
+                "city": format_talent_demand_city_scope(city) if city else None,
+                "district": district or None,
+                "regionProvinces": list(region_provinces),
+            },
+            "scopeLabel": scope_label,
             "source": {
                 "database": "lengjing",
                 "table": "ylt_claw_jobs",
-                "filter": "status=1 AND delete_time=0",
+                "matchTable": "ylt_claw_job_position_relation",
+                "scoreField": "match_confidence",
+                "scoreFilter": "match_confidence > 0",
+                "filter": "status=1 AND delete_time=0 AND match_confidence>0",
+                "majorFilter": major or None,
+                "positionFilter": {
+                    "titles": split_query_list(raw_position_titles),
+                    "positionIds": position_ids,
+                    "l1Ids": l1_ids,
+                    "l2Ids": l2_ids,
+                    "l3Ids": l3_ids,
+                },
+                "pipelineVersion": "matched-jobs-v2",
                 "provinceRule": "province 先映射到 34 省级行政区全称白名单；province 失配时按 city 反推；仍失配记为未知",
                 "unmappedCount": unmapped_count,
                 "note": f"{unmapped_count} 条记录无法映射到省份，已计入 total 但不进入 provinces 数组",
             },
             "total": total,
+            "jobSampleCount": total,
+            "chartRows": provinces,
             "provinces": provinces,
         }
 
-    def get_talent_demand_rank(self, raw_province: str | None, raw_city: str | None, limit: int = 8) -> dict[str, Any]:
-        limit = max(1, limit)
-        province, city = resolve_talent_demand_query_scope(raw_province or "", raw_city or "")
-        if raw_city and not (raw_province or "").strip():
-            raise ValueError("city requires province")
-        if (raw_province or "").strip() and not province:
-            raise ValueError("invalid province")
-        if raw_city and not province:
-            raise ValueError("city requires a valid province")
+    def build_talent_demand_national_source_data(self) -> dict[str, Any]:
+        map_payload = self.get_talent_demand_map("", "", "", "")
+        provinces = [
+            {
+                "province": str(item.get("province") or item.get("label") or ""),
+                "count": int(item.get("count") or 0),
+                "percent": float(item.get("percent") or 0),
+                "topTitles": item.get("topTitles", [])[:3] if isinstance(item.get("topTitles"), list) else [],
+            }
+            for item in map_payload.get("provinces", [])
+            if isinstance(item, dict) and int(item.get("count") or 0) > 0
+        ]
+        province_to_region = {
+            province_name: region_name
+            for region_name, province_names in REPORT_MACRO_REGIONS.items()
+            for province_name in province_names
+        }
+        region_counts: dict[str, int] = {}
+        for item in provinces:
+            region_name = province_to_region.get(item["province"], "其他")
+            region_counts[region_name] = region_counts.get(region_name, 0) + item["count"]
+        total = int(map_payload.get("total") or 0)
+        regions = [
+            {
+                "region": region_name,
+                "count": count,
+                "percent": round(count * 100 / total, 2) if total else 0,
+            }
+            for region_name, count in sorted(region_counts.items(), key=lambda pair: (-pair[1], pair[0]))
+        ]
+        return {
+            "total": total,
+            "mappedTotal": sum(item["count"] for item in provinces),
+            "unmappedCount": int((map_payload.get("source") or {}).get("unmappedCount") or 0),
+            "topProvinces": provinces[:10],
+            "firstTier": provinces[:3],
+            "secondTier": provinces[3:8],
+            "regions": regions,
+            "generatedAt": map_payload.get("generatedAt"),
+            "source": {
+                "endpoint": "/api/talent-demand-map",
+                "database": (map_payload.get("source") or {}).get("database"),
+                "table": (map_payload.get("source") or {}).get("table"),
+                "filter": (map_payload.get("source") or {}).get("filter"),
+                "provinceRule": (map_payload.get("source") or {}).get("provinceRule"),
+            },
+        }
+
+    def talent_demand_national_analysis_cache_key(self, source_data: dict[str, Any]) -> str:
+        stable = {
+            "total": source_data.get("total"),
+            "mappedTotal": source_data.get("mappedTotal"),
+            "unmappedCount": source_data.get("unmappedCount"),
+            "topProvinces": source_data.get("topProvinces"),
+            "regions": source_data.get("regions"),
+        }
+        raw = json.dumps(stable, ensure_ascii=False, sort_keys=True)
+        return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+    def load_talent_demand_national_analysis_cache(self) -> dict[str, Any]:
+        path = self.talent_demand_national_analysis_cache_path()
+        if not path.exists():
+            return {"templateVersion": "talent-demand-national-analysis-v2", "items": {}}
+        try:
+            payload = json.loads(read_text(path))
+        except (OSError, json.JSONDecodeError):
+            return {"templateVersion": "talent-demand-national-analysis-v2", "items": {}}
+        if not isinstance(payload, dict):
+            return {"templateVersion": "talent-demand-national-analysis-v2", "items": {}}
+        if not isinstance(payload.get("items"), dict):
+            payload["items"] = {}
+        if payload.get("templateVersion") != "talent-demand-national-analysis-v2":
+            return {"templateVersion": "talent-demand-national-analysis-v2", "items": {}}
+        return payload
+
+    def save_talent_demand_national_analysis_cache(self, payload: dict[str, Any]) -> None:
+        path = self.talent_demand_national_analysis_cache_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    def deterministic_talent_demand_national_analysis(self, source_data: dict[str, Any]) -> str:
+        total = int(source_data.get("total") or 0)
+        first_tier = source_data.get("firstTier") or []
+        second_tier = source_data.get("secondTier") or []
+        regions = source_data.get("regions") or []
+        province_industry_examples = {
+            "广东省": "广东的智能制造与低空应用服务",
+            "江苏省": "江苏的航空装备制造与低空基础设施",
+            "浙江省": "浙江的数字经济与低空物流场景",
+            "山东省": "山东的通用航空装备",
+            "四川省": "四川的无人机试飞基地",
+            "河北省": "河北的低空制造配套",
+            "河南省": "河南的航空港经济与物流应用",
+            "陕西省": "陕西的航空军工衍生",
+            "北京": "北京的科技创新与低空监管平台",
+            "北京市": "北京的科技创新与低空监管平台",
+            "湖北省": "湖北的光电子信息与应急应用",
+            "安徽省": "安徽的新能源与智能网联产业",
+            "福建省": "福建的海洋巡检与应急救援应用",
+            "上海市": "上海的高端制造与城市空中交通场景",
+            "湖南省": "湖南的通航制造和应急救援应用",
+            "重庆市": "重庆的山地物流和低空交通场景",
+        }
+
+        def format_count(value: Any) -> str:
+            try:
+                return f"{int(value):,}"
+            except (TypeError, ValueError):
+                return "0"
+
+        def display_province(name: Any) -> str:
+            text = str(name or "").strip()
+            return re.sub(r"(省|市|自治区|壮族自治区|回族自治区|维吾尔自治区)$", "", text)
+
+        def format_region(item: dict[str, Any]) -> str:
+            return f"{item.get('region')}地区以{format_count(item.get('count'))}个（占{float(item.get('percent') or 0):.2f}%）"
+
+        first_text = "、".join(
+            f"{display_province(item.get('province'))}（{format_count(item.get('count'))}个）"
+            for item in first_tier
+            if isinstance(item, dict)
+        )
+        second_text = "、".join(
+            f"{display_province(item.get('province'))}（{format_count(item.get('count'))}个）"
+            for item in second_tier
+            if isinstance(item, dict)
+        )
+        region_leaders = [item for item in regions[:3] if isinstance(item, dict)]
+        region_text = "，".join(format_region(item) for item in region_leaders)
+        example_text = "、".join(
+            province_industry_examples.get(str(item.get("province") or "").strip(), f"{display_province(item.get('province'))}的地方低空经济应用")
+            for item in second_tier[:3]
+            if isinstance(item, dict)
+        )
+        if total <= 0 or not first_text:
+            return "全国低空经济与无人机相关岗位样本暂未形成可分析的省级分布，当前地图数据为空，建议先检查岗位采集、清洗和省份映射结果后再生成区域需求判断。"
+        region_sentence = f"从地理分区看，{region_text}构成主要需求承接带。" if region_text else ""
+        second_sentence = (
+            f"第二梯队包括{second_text}，凭借特色产业集群"
+            f"{f'（如{example_text}）' if example_text else ''}及地方政策倾斜，主要释放运维保障、应用服务及区域销售支持类岗位需求。"
+            if second_text
+            else ""
+        )
+        return (
+            f"全国低空产业岗位需求总计{format_count(total)}个，空间分布呈“东部沿海高密度集聚、中西部重点省份局部突出”的格局，区域异质性显著。"
+            f"{region_sentence}"
+            f"省级层面，第一梯队为{first_text}，依托其雄厚的制造业基础、活跃的民营经济与完善的数字基础设施，对研发设计、智能制造及系统集成类岗位需求旺盛；"
+            f"{second_sentence}"
+            "总体而言，需求分布与区域经济发展水平及产业政策导向高度耦合：发达地区以技术创新驱动高附加值岗位，内陆地区则依托特色资源禀赋和政策试点形成差异化岗位需求。"
+        )
+
+    def parse_talent_demand_national_analysis_answer(self, answer: str) -> str:
+        text = (answer or "").strip()
+        stripped = re.sub(r"^```(?:json)?\s*|\s*```$", "", text, flags=re.I | re.S).strip()
+        candidates = [stripped]
+        fenced = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", text, flags=re.I | re.S)
+        if fenced:
+            candidates.insert(0, fenced.group(1).strip())
+        brace_start = stripped.find("{")
+        brace_end = stripped.rfind("}")
+        if brace_start != -1 and brace_end > brace_start:
+            candidates.append(stripped[brace_start : brace_end + 1])
+        for candidate in candidates:
+            if not (candidate.startswith("{") and candidate.endswith("}")):
+                continue
+            try:
+                payload = json.loads(candidate)
+            except (TypeError, json.JSONDecodeError):
+                continue
+            content = str(payload.get("content") or payload.get("paragraph") or "").strip()
+            if content:
+                return re.sub(r"\s+", "", content)
+        lines = [re.sub(r"^\s*[-*•\d.、]+", "", line).strip() for line in text.splitlines()]
+        return re.sub(r"\s+", "", "".join(line for line in lines if line))
+
+    def fit_talent_demand_national_analysis_content(self, content: str) -> str:
+        text = re.sub(r"\s+", "", (content or "").strip())
+        if len(text) <= 700:
+            return text
+        sentences = [part for part in re.split(r"(?<=[。！？；])", text) if part]
+        if not sentences:
+            return text[:300].rstrip("，、；") + "。"
+        selected: list[str] = []
+        if sentences:
+            selected.append(sentences[0])
+        for pattern in (r"第一梯队|首位|位居", r"第二梯队", r"区域|华东|华南|华北|东部|中西部"):
+            for sentence in sentences:
+                if sentence in selected:
+                    continue
+                if re.search(pattern, sentence):
+                    candidate = "".join(selected + [sentence])
+                    if len(candidate) <= 650:
+                        selected.append(sentence)
+                    break
+        fitted = "".join(selected).strip()
+        if 120 <= len(fitted) <= 700:
+            return fitted
+        fitted = ""
+        for sentence in sentences:
+            if len(fitted + sentence) > 650:
+                break
+            fitted += sentence
+        return fitted or (text[:650].rstrip("，、；") + "。")
+
+    def get_talent_demand_national_analysis(self, refresh: bool = False) -> dict[str, Any]:
+        source_data = self.build_talent_demand_national_source_data()
+        cache_key = self.talent_demand_national_analysis_cache_key(source_data)
+        cache = self.load_talent_demand_national_analysis_cache()
+        cached = cache.get("items", {}).get(cache_key) if isinstance(cache.get("items"), dict) else None
+        if cached and not refresh:
+            return {**cached, "cached": True, "sourceData": source_data}
+
+        content = self.deterministic_talent_demand_national_analysis(source_data)
+        content = self.fit_talent_demand_national_analysis_content(content)
+        payload = {
+            "content": content,
+            "generatedAt": datetime.now().astimezone().isoformat(timespec="seconds"),
+            "fallback": False,
+            "fallbackReason": None,
+            "sourceData": source_data,
+            "filter": {"scope": "national", "province": None, "city": None, "district": None},
+            "source": source_data["source"],
+            "cachePath": str(self.talent_demand_national_analysis_cache_path()),
+        }
+        cache.setdefault("items", {})[cache_key] = payload
+        cache["templateVersion"] = "talent-demand-national-analysis-v2"
+        cache["updatedAt"] = payload["generatedAt"]
+        self.save_talent_demand_national_analysis_cache(cache)
+        return payload
+
+    def get_talent_demand_rank(
+        self,
+        raw_province: str | None,
+        raw_city: str | None,
+        limit: int = 20,
+        raw_major: str | None = None,
+        raw_district: str | None = None,
+        raw_region: str | None = None,
+        raw_position_titles: str | None = None,
+        raw_position_ids: str | None = None,
+        raw_l1_ids: str | None = None,
+        raw_l2_ids: str | None = None,
+        raw_l3_ids: str | None = None,
+    ) -> dict[str, Any]:
+        limit = max(20, limit)
+        major = (raw_major or "").strip()
+        scope_warning = ""
+        scope = normalize_talent_demand_scope(raw_region, raw_province, raw_city, raw_district)
+        province = str(scope["province"])
+        city = str(scope["city"])
+        district = str(scope["district"])
+        region_provinces = tuple(scope["regionProvinces"])
+        regional_rank_city = city
+        regional_rank_district = district
+        position_ids = split_query_ints(raw_position_ids)
+        l1_ids = split_query_ints(raw_l1_ids)
+        l2_ids = split_query_ints(raw_l2_ids)
+        l3_ids = split_query_ints(raw_l3_ids)
+        position_titles = split_query_list(raw_position_titles)
+        has_position_filter = has_structured_position_filter(position_ids, l1_ids, l2_ids, l3_ids)
+        has_position_title_filter = bool(position_titles)
+        applied_major = "" if (has_position_filter or has_position_title_filter) else major
+        fields_sql = "CONCAT_WS(' ', j.title, j.description, j.job_requirements, j.job_tags)"
+        major_filter = section_job_keyword_where(applied_major, fields_sql)
+        title_filter_applied = False
+        title_filter = ""
+        if has_position_filter:
+            rel_filter = position_relation_filter_sql(position_ids, l1_ids, l2_ids, l3_ids)
+            relation_subquery = f"""
+                SELECT job_id, l3_position_id, MAX(match_confidence) AS match_score
+                FROM lengjing.ylt_claw_job_position_relation
+                WHERE {rel_filter}
+                  AND l3_position_id > 0
+                GROUP BY job_id, l3_position_id
+            """
+            position_filter_mode = "structured"
+        elif has_position_title_filter:
+            title_clauses: list[str] = []
+            for item in position_titles:
+                clean_item = clean_recruitment_job_name(item) or item
+                literal = mysql_string_literal(clean_item)
+                like_literal = mysql_string_literal(f"%{clean_item}%")
+                title_clauses.append(
+                    f"(TRIM(p.title) = {literal} OR p.title LIKE {like_literal} "
+                    f"OR TRIM(jp.title) = {literal} OR jp.title LIKE {like_literal})"
+                )
+            position_title_filter = " OR ".join(title_clauses) if title_clauses else "1=1"
+            relation_subquery = f"""
+                SELECT rel.job_id, rel.l3_position_id, MAX(rel.match_confidence) AS match_score
+                FROM lengjing.ylt_claw_job_position_relation rel
+                LEFT JOIN lengjing.ylt_claw_positions p
+                  ON p.id IN (rel.l1_position_id, rel.l2_position_id, rel.l3_position_id)
+                 AND COALESCE(p.delete_time, 0) = 0
+                JOIN lengjing.ylt_claw_jobs jp
+                  ON jp.id = rel.job_id
+                WHERE rel.match_confidence > 0
+                  AND rel.l3_position_id > 0
+                  AND ({position_title_filter})
+                GROUP BY rel.job_id, rel.l3_position_id
+            """
+            position_filter_mode = "positionTitle"
+        else:
+            relation_subquery = """
+                SELECT job_id, l3_position_id, MAX(match_confidence) AS match_score
+                FROM lengjing.ylt_claw_job_position_relation
+                WHERE match_confidence > 0
+                  AND l3_position_id > 0
+                GROUP BY job_id, l3_position_id
+            """
+            position_filter_mode = "none"
 
         rows = self.run_lengjing_query(
-            """
-            SELECT COALESCE(NULLIF(TRIM(province), ''), '') AS raw_province,
-                   COALESCE(NULLIF(TRIM(city), ''), '') AS raw_city,
-                   COALESCE(NULLIF(TRIM(title), ''), '') AS title,
-                   COUNT(*) AS cnt
-            FROM lengjing.ylt_claw_jobs
-            WHERE status = 1 AND delete_time = 0
-            GROUP BY raw_province, raw_city, title;
+            f"""
+            SELECT COALESCE(NULLIF(TRIM(j.province), ''), '') AS raw_province,
+                   COALESCE(NULLIF(TRIM(j.city), ''), '') AS raw_city,
+                   COALESCE(NULLIF(TRIM(j.county), ''), '') AS raw_county,
+                   rel.l3_position_id AS l3_position_id,
+                   COALESCE(NULLIF(TRIM(p3.title), ''), NULLIF(TRIM(REPLACE(REPLACE(j.title, CHAR(13), ' '), CHAR(10), ' ')), ''), '') AS title,
+                   COUNT(DISTINCT j.id) AS cnt
+            FROM lengjing.ylt_claw_jobs j
+            JOIN (
+                {relation_subquery}
+            ) rel ON rel.job_id = j.id
+            LEFT JOIN lengjing.ylt_claw_positions p3
+              ON p3.id = rel.l3_position_id
+             AND COALESCE(p3.delete_time, 0) = 0
+            WHERE j.status = 1 AND j.delete_time = 0
+              {major_filter}
+              {title_filter}
+            GROUP BY raw_province, raw_city, raw_county, rel.l3_position_id, title;
             """
         )
 
         national_counts: dict[str, int] = {}
         regional_counts: dict[str, int] = {}
+
         for row in rows:
-            title = (row.get("title") or "").strip() or TALENT_DEMAND_UNKNOWN_TITLE
+            raw_title = (row.get("title") or "").strip() or TALENT_DEMAND_UNKNOWN_TITLE
+            title = clean_recruitment_job_name(raw_title) or raw_title
             count = int(row.get("cnt", "0") or 0)
             national_counts[title] = national_counts.get(title, 0) + count
 
-            if not province:
+            if not province and not regional_rank_district and not region_provinces:
                 regional_counts[title] = regional_counts.get(title, 0) + count
                 continue
-
-            row_province = resolve_talent_demand_row_province(row.get("raw_province", ""), row.get("raw_city", ""))
-            if row_province != province:
-                continue
-            if city and normalize_talent_demand_city(row.get("raw_city", "")) != city:
+            if not job_row_matches_scope(row, province, regional_rank_city, regional_rank_district, region_provinces):
                 continue
             regional_counts[title] = regional_counts.get(title, 0) + count
 
-        national_ranked = rank_talent_demand_titles(national_counts)
-        regional_ranked = rank_talent_demand_titles(regional_counts)
+        national_counts = filter_zero_match_job_counts(national_counts, applied_major)
+        regional_counts = filter_zero_match_job_counts(regional_counts, applied_major)
+        regional_fallback = ""
+        regional_fallback_reason = ""
+        if province and (city or district) and sum(regional_counts.values()) < 20:
+            fallback_scopes: list[tuple[str, str, str]] = []
+            if district and city:
+                fallback_scopes.append(("city", city, "当前区县筛选下岗位样本为空，已回退到所选城市岗位排名。"))
+            fallback_scopes.append(("province", "", "当前市/区县岗位样本不足，已回退到所选省份岗位排名。"))
+            for fallback_scope, fallback_city, fallback_reason in fallback_scopes:
+                fallback_counts: dict[str, int] = {}
+                for row in rows:
+                    if not job_row_matches_scope(row, province, fallback_city, "", ()):
+                        continue
+                    title = clean_recruitment_job_name(row.get("title") or "") or TALENT_DEMAND_UNKNOWN_TITLE
+                    fallback_counts[title] = fallback_counts.get(title, 0) + _safe_int(row.get("cnt"))
+                fallback_counts = filter_zero_match_job_counts(fallback_counts, applied_major)
+                if sum(fallback_counts.values()) >= 20 or fallback_scope == "province":
+                    regional_counts = fallback_counts
+                    regional_fallback = fallback_scope
+                    regional_fallback_reason = fallback_reason
+                    break
+
+        national_ranked = rank_talent_demand_titles_for_major(national_counts, applied_major)
+        regional_ranked = rank_talent_demand_titles_for_major(regional_counts, applied_major)
+        profile_lookup_limit = max(limit, 20) + 50
+        profile_titles = [
+            str(item.get("title") or "")
+            for item in [*national_ranked[:profile_lookup_limit], *regional_ranked[:profile_lookup_limit]]
+        ]
+        position_profile_map = self.get_position_profile_map(profile_titles)
+        for item in national_ranked:
+            responsibility = talent_rank_responsibility_from_title(item["title"])
+            item["responsibility"] = responsibility
+            item["jobDuty"] = responsibility
+            item["responsibilityRequirement"] = responsibility
+        for item in regional_ranked:
+            responsibility = talent_rank_responsibility_from_title(item["title"])
+            item["responsibility"] = responsibility
+            item["jobDuty"] = responsibility
+            item["responsibilityRequirement"] = responsibility
+        self.enrich_rank_items_with_position_profiles(national_ranked, position_profile_map)
+        self.enrich_rank_items_with_position_profiles(regional_ranked, position_profile_map)
         regional_by_title = {item["title"]: item for item in regional_ranked}
 
         national = national_ranked[:limit]
-        regional = [
+        national_comparison = [
             {
                 "title": item["title"],
                 "count": int(regional_by_title.get(item["title"], {}).get("count", 0) or 0),
                 "rank": regional_by_title.get(item["title"], {}).get("rank"),
+                "positionProfile": item.get("positionProfile") or regional_by_title.get(item["title"], {}).get("positionProfile"),
             }
             for item in national
         ]
+        regional = regional_ranked[:limit]
         other_titles = [
             {
                 "title": item["title"],
                 "nationalCount": item["count"],
                 "nationalRank": item["rank"],
+                "responsibility": item.get("responsibility") or talent_rank_responsibility_from_title(str(item.get("title") or "")),
+                "jobDuty": item.get("jobDuty") or talent_rank_responsibility_from_title(str(item.get("title") or "")),
+                "responsibilityRequirement": item.get("responsibilityRequirement") or talent_rank_responsibility_from_title(str(item.get("title") or "")),
+                "responsibilities": item.get("responsibilities") or [],
+                "positionProfile": item.get("positionProfile"),
             }
             for item in national_ranked[limit : limit + 50]
+        ]
+        scope_label = str(scope["scopeLabel"])
+        job_sample_count = sum(regional_counts.values())
+        effective_rank_city = "" if regional_fallback == "province" else regional_rank_city
+        effective_rank_district = "" if regional_fallback in {"province", "city"} else regional_rank_district
+        chart_rows = [
+            {
+                "label": item["title"],
+                "title": item["title"],
+                "count": int(item.get("count", 0) or 0),
+                "rank": item.get("rank"),
+                "percent": round(int(item.get("count", 0) or 0) * 100 / job_sample_count, 2) if job_sample_count else 0,
+                "responsibility": item.get("responsibility") or talent_rank_responsibility_from_title(str(item.get("title") or "")),
+                "jobDuty": item.get("jobDuty") or talent_rank_responsibility_from_title(str(item.get("title") or "")),
+                "responsibilityRequirement": item.get("responsibilityRequirement") or talent_rank_responsibility_from_title(str(item.get("title") or "")),
+                "responsibilities": item.get("responsibilities") or [],
+                "positionProfile": item.get("positionProfile"),
+            }
+            for item in regional_ranked[:limit]
         ]
 
         return {
             "generatedAt": datetime.now().astimezone().isoformat(timespec="seconds"),
             "scope": {
+                "region": scope["region"],
                 "province": province or None,
                 "city": format_talent_demand_city_scope(city) if city else None,
+                "district": district or None,
+                "regionProvinces": list(region_provinces),
+                "scopeLabel": scope_label,
+                "major": major or None,
+                "jobMatchKeywords": section_major_job_keywords(major),
+                "regionalFallback": regional_fallback or None,
+                "regionalFallbackReason": regional_fallback_reason or None,
+                "scopeWarning": scope_warning or None,
+                "regionalRankScope": {
+                    "province": province or None,
+                    "city": format_talent_demand_city_scope(effective_rank_city) if effective_rank_city else None,
+                    "district": effective_rank_district or None,
+                    "note": "ranking uses selected region and structured position relation filter" if has_position_filter else None,
+                },
+            },
+            "scopeLabel": scope_label,
+            "fallback": regional_fallback,
+            "fallbackReason": regional_fallback_reason,
+            "jobSampleCount": job_sample_count,
+            "chartRows": chart_rows,
+            "total": {
+                "nationalJobCount": sum(national_counts.values()),
+                "regionalJobCount": job_sample_count,
+                "jobSampleCount": job_sample_count,
+            },
+            "source": {
+                "database": "lengjing",
+                "table": "ylt_claw_jobs",
+                "matchTable": "ylt_claw_job_position_relation",
+                "scoreField": "match_confidence",
+                "scoreFilter": "match_confidence > 0",
+                "filter": "status=1 AND delete_time=0 AND match_confidence>0",
+                "regionalRankFilter": {
+                    "province": province or None,
+                    "city": format_talent_demand_city_scope(effective_rank_city) if effective_rank_city else None,
+                    "district": effective_rank_district or None,
+                    "regionProvinces": list(region_provinces),
+                },
+                "majorFilter": major or None,
+                "appliedMajorFilter": applied_major or None,
+                "ignoredReportFilters": {
+                    "major": major or None,
+                    "reason": "position filters are applied through ylt_claw_job_position_relation; major text is not used as a title filter" if (has_position_filter or has_position_title_filter) else "province-level rank ignores major text filter unless a position filter is provided",
+                } if ((has_position_filter or has_position_title_filter) and major) else None,
+                "positionFilter": {
+                    "titles": position_titles,
+                    "positionIds": position_ids,
+                    "l1Ids": l1_ids,
+                    "l2Ids": l2_ids,
+                    "l3Ids": l3_ids,
+                    "mode": position_filter_mode,
+                    "titleFilterApplied": title_filter_applied,
+                },
+                "pipelineVersion": "matched-jobs-v2",
+                "positionProfileTable": POSITION_PROFILE_TABLE,
             },
             "national": national,
             "regional": regional,
+            "nationalComparison": national_comparison,
             "otherTitles": other_titles,
         }
 
-    def get_school_major_map(self) -> dict[str, Any]:
+    def get_regional_job_demand_scope(
+        self,
+        raw_province: str | None,
+        raw_city: str | None = None,
+        raw_major: str | None = None,
+        raw_region: str | None = None,
+        raw_position_titles: str | None = None,
+        raw_position_ids: str | None = None,
+        raw_l1_ids: str | None = None,
+        raw_l2_ids: str | None = None,
+        raw_l3_ids: str | None = None,
+        limit: int = 20,
+        min_city_rows: int = 3,
+        min_total: int = 20,
+    ) -> dict[str, Any]:
+        limit = max(1, min(int(limit or 20), 50))
+        major = (raw_major or "").strip()
+        scope = normalize_talent_demand_scope(raw_region, raw_province, raw_city, "")
+        province = str(scope["province"])
+        city = str(scope["city"])
+        region = str(scope["region"])
+        selected_titles = [clean_recruitment_job_name(item) or item for item in split_query_list(raw_position_titles)]
+        selected_title_set = {item for item in selected_titles if item}
+        position_ids = split_query_ints(raw_position_ids)
+        l1_ids = split_query_ints(raw_l1_ids)
+        l2_ids = split_query_ints(raw_l2_ids)
+        l3_ids = split_query_ints(raw_l3_ids)
+        rel_filter = position_relation_filter_sql(position_ids, l1_ids, l2_ids, l3_ids)
+        fields_sql = "CONCAT_WS(' ', j.title, j.description, j.job_requirements, j.job_tags)"
+        major_filter = section_job_keyword_where(major, fields_sql)
+
         rows = self.run_lengjing_query(
+            f"""
+            SELECT COALESCE(NULLIF(TRIM(j.province), ''), '') AS raw_province,
+                   COALESCE(NULLIF(TRIM(j.city), ''), '') AS raw_city,
+                   COALESCE(NULLIF(TRIM(j.county), ''), '') AS raw_county,
+                   COALESCE(NULLIF(TRIM(REPLACE(REPLACE(j.title, CHAR(13), ' '), CHAR(10), ' ')), ''), '') AS title,
+                   COUNT(*) AS cnt
+            FROM lengjing.ylt_claw_jobs j
+            JOIN (
+                SELECT job_id, MAX(match_confidence) AS match_score
+                FROM lengjing.ylt_claw_job_position_relation
+                WHERE {rel_filter}
+                GROUP BY job_id
+            ) rel ON rel.job_id = j.id
+            WHERE j.status = 1 AND j.delete_time = 0
+              {major_filter}
+            GROUP BY raw_province, raw_city, raw_county, title;
             """
+        )
+
+        if not province and city:
+            inferred = CITY_TO_PROVINCE.get(city, "") or CITY_TO_PROVINCE.get(format_talent_demand_city_scope(city), "")
+            if inferred:
+                province = inferred
+        region_name, region_provinces = macro_region_for_province(province)
+        if not region_provinces and region and region != "全国":
+            region_name = region
+            region_provinces = MACRO_REGION_PROVINCES.get(region, ())
+
+        scoped_rows = [
+            row for row in rows
+            if job_row_matches_scope(row, province, "", "", region_provinces if not province else ())
+        ]
+        province_rows = scoped_rows
+        title_counts: dict[str, int] = {}
+        for row in scoped_rows:
+            title = clean_recruitment_job_name(row.get("title") or "") or TALENT_DEMAND_UNKNOWN_TITLE
+            title_counts[title] = title_counts.get(title, 0) + _safe_int(row.get("cnt"))
+
+        if selected_title_set:
+            analysis_titles = sorted(selected_title_set)
+            title_source = "explicit"
+        else:
+            title_counts = filter_zero_match_job_counts(title_counts, major)
+            analysis_titles = [item["title"] for item in rank_talent_demand_titles_for_major(title_counts, major)[:limit]]
+            if not analysis_titles and not major:
+                analysis_titles = [item["title"] for item in rank_talent_demand_titles(title_counts)[:limit]]
+            title_source = "auto_top"
+        analysis_title_set = set(analysis_titles)
+
+        def title_allowed(row: dict[str, str]) -> bool:
+            title = clean_recruitment_job_name(row.get("title") or "") or TALENT_DEMAND_UNKNOWN_TITLE
+            if not analysis_title_set:
+                return False
+            if title in analysis_title_set:
+                return True
+            return any(title and selected and (title in selected or selected in title) for selected in analysis_title_set)
+
+        def city_label_for(row: dict[str, str]) -> str:
+            raw_city = normalize_talent_demand_city(row.get("raw_city") or "")
+            return format_talent_demand_city_scope(raw_city) if raw_city else "未知城市"
+
+        city_counts: dict[str, int] = {}
+        city_title_counts: dict[str, dict[str, int]] = {}
+        for row in province_rows:
+            if not title_allowed(row):
+                continue
+            label = city_label_for(row)
+            count = _safe_int(row.get("cnt"))
+            city_counts[label] = city_counts.get(label, 0) + count
+            title = clean_recruitment_job_name(row.get("title") or "") or TALENT_DEMAND_UNKNOWN_TITLE
+            bucket = city_title_counts.setdefault(label, {})
+            bucket[title] = bucket.get(title, 0) + count
+
+        province_total = sum(city_counts.values())
+        fallback = ""
+        fallback_reason = ""
+        rows_out: list[dict[str, Any]]
+        if province and province_total >= min_total and len([count for count in city_counts.values() if count > 0]) >= min_city_rows:
+            rows_out = []
+            for rank, (label, count) in enumerate(sorted(city_counts.items(), key=lambda item: (-item[1], item[0])), start=1):
+                top_titles = [
+                    {"title": title, "count": title_count}
+                    for title, title_count in sorted(city_title_counts.get(label, {}).items(), key=lambda item: (-item[1], item[0]))[:5]
+                ]
+                rows_out.append(
+                    {
+                        "rank": rank,
+                        "city": label,
+                        "name": label,
+                        "label": label,
+                        "demandCount": count,
+                        "需求人数": count,
+                        "count": count,
+                        "percent": round(count * 100 / province_total, 2) if province_total else 0,
+                        "topTitles": top_titles,
+                    }
+                )
+            total = province_total
+            scope_type = "province-city"
+        else:
+            fallback = "region"
+            fallback_reason = "" if not province and region_provinces else "省内城市岗位样本不足，回退到所属大区省份对比。"
+            region_counts: dict[str, int] = {}
+            region_title_counts: dict[str, dict[str, int]] = {}
+            for row in rows:
+                row_province = resolve_talent_demand_row_province(row.get("raw_province", ""), row.get("raw_city", ""))
+                if not row_province or row_province not in set(region_provinces):
+                    continue
+                if not title_allowed(row):
+                    continue
+                count = _safe_int(row.get("cnt"))
+                region_counts[row_province] = region_counts.get(row_province, 0) + count
+                title = clean_recruitment_job_name(row.get("title") or "") or TALENT_DEMAND_UNKNOWN_TITLE
+                bucket = region_title_counts.setdefault(row_province, {})
+                bucket[title] = bucket.get(title, 0) + count
+            total = sum(region_counts.values())
+            rows_out = []
+            for rank, (label, count) in enumerate(sorted(region_counts.items(), key=lambda item: (-item[1], item[0])), start=1):
+                top_titles = [
+                    {"title": title, "count": title_count}
+                    for title, title_count in sorted(region_title_counts.get(label, {}).items(), key=lambda item: (-item[1], item[0]))[:5]
+                ]
+                rows_out.append(
+                    {
+                        "rank": rank,
+                        "province": label,
+                        "name": label,
+                        "label": label,
+                        "demandCount": count,
+                        "需求人数": count,
+                        "count": count,
+                        "percent": round(count * 100 / total, 2) if total else 0,
+                        "topTitles": top_titles,
+                    }
+                )
+            scope_type = "region-province"
+
+        message = ""
+        if not rows_out:
+            message = "区域范围岗位需求暂无可展示数据：当前省份、专业或重点岗位筛选下没有匹配度大于 0 的招聘样本。"
+        return {
+            "generatedAt": datetime.now().astimezone().isoformat(timespec="seconds"),
+            "scope": {
+                "region": region_name or region or None,
+                "province": province or None,
+                "city": format_talent_demand_city_scope(city) if city else None,
+                "major": major or None,
+                "scopeType": scope_type,
+            },
+            "fallback": fallback,
+            "fallbackReason": fallback_reason,
+            "message": message,
+            "totalDemand": total,
+            "total": total,
+            "rows": rows_out,
+            "chartRows": rows_out,
+            "analysisTitles": analysis_titles,
+            "titleSource": title_source,
+            "source": {
+                "database": "lengjing",
+                "jobTable": "ylt_claw_jobs",
+                "matchTable": "ylt_claw_job_position_relation",
+                "scoreField": "match_confidence",
+                "scoreFilter": "match_confidence > 0",
+                "filter": "status=1 AND delete_time=0 AND match_confidence>0",
+                "majorFilter": major or None,
+                "positionFilter": {
+                    "titles": selected_titles,
+                    "positionIds": position_ids,
+                    "l1Ids": l1_ids,
+                    "l2Ids": l2_ids,
+                    "l3Ids": l3_ids,
+                },
+                "pipelineVersion": "matched-jobs-v2",
+            },
+        }
+
+    def get_section_curriculum(self, raw_province: str | None, raw_major: str | None) -> dict[str, Any]:
+        province = PROVINCE_SHORT_TO_FULL.get((raw_province or "").strip(), (raw_province or "").strip())
+        if province == "全国":
+            province = ""
+        major = (raw_major or "").strip()
+        major_filter = f" AND title = {mysql_string_literal(major)}" if major else ""
+        standard_rows = self.run_lengjing_query(
+            f"""
+            SELECT title, HEX(curriculum_plan_json) AS curriculum_hex
+            FROM lengjing.ylt_claw_major
+            WHERE delete_time = 0
+              AND curriculum_plan_json IS NOT NULL
+              AND TRIM(curriculum_plan_json) <> ''
+              {major_filter}
+            ORDER BY title;
+            """
+        )
+        module_terms: dict[str, set[str]] = {"基础": set(), "核心": set(), "拓展": set(), "未分组": set()}
+        standard_courses: list[dict[str, Any]] = []
+        for row in standard_rows:
+            payload_text = decode_mysql_hex_utf8(row.get("curriculum_hex", ""))
+            try:
+                payload = json.loads(payload_text)
+            except json.JSONDecodeError:
+                continue
+            for title, content in section_collect_texts(payload):
+                module = section_course_module(title)
+                terms = section_course_terms(content)
+                if not terms:
+                    continue
+                module_terms.setdefault(module, set()).update(terms)
+                standard_courses.append(
+                    {
+                        "major": row.get("title") or "",
+                        "module": module,
+                        "sectionTitle": title,
+                        "courses": terms,
+                    }
+                )
+
+        detail_major_filter = f" AND sm.major_name = {mysql_string_literal(major)}" if major else ""
+        detail_province_filter = f" AND s.province = {mysql_string_literal(province)}" if province else ""
+        school_course_rows = self.run_lengjing_query(
+            f"""
+            SELECT s.title AS school, s.province, s.city, sm.major_name, sm.courses, sm.data_year
+            FROM lengjing.ylt_claw_school_major sm
+            LEFT JOIN lengjing.ylt_claw_school s ON s.id = sm.school_id
+            WHERE sm.courses IS NOT NULL
+              AND TRIM(sm.courses) <> ''
+              {detail_province_filter}
+              {detail_major_filter};
+            """
+        )
+        course_counts: dict[str, int] = {}
+        for row in school_course_rows:
+            for term in section_course_terms(row.get("courses") or ""):
+                course_counts[term] = course_counts.get(term, 0) + 1
+
+        school_course_total = len(school_course_rows)
+        frontier = []
+        for label, keywords in SECTION_FRONTIER_COURSES:
+            count = sum(
+                1
+                for row in school_course_rows
+                if any(keyword.lower() in (row.get("courses") or "").lower() for keyword in keywords)
+            )
+            frontier.append(
+                {
+                    "name": label,
+                    "count": count if school_course_total else None,
+                    "coveragePercent": round(count * 100 / school_course_total, 2) if school_course_total else None,
+                    "keywords": list(keywords),
+                }
+            )
+
+        module_distribution = [
+            {"module": module, "courseCount": len(courses), "courses": sorted(courses)}
+            for module, courses in module_terms.items()
+            if courses
+        ]
+        return {
+            "generatedAt": datetime.now().astimezone().isoformat(timespec="seconds"),
+            "filter": {"province": province or None, "major": major or None},
+            "source": {
+                "standardTable": "ylt_claw_major.curriculum_plan_json",
+                "schoolCourseTable": "ylt_claw_school_major.courses",
+                "note": "国家标准课程来自专业标准 JSON；院校课程词频只统计有 courses 文本的院校专业详情。",
+            },
+            "standardMajorCount": len(standard_rows),
+            "schoolCourseSampleCount": school_course_total,
+            "moduleDistribution": module_distribution,
+            "standardCourses": standard_courses,
+            "topCourses": [
+                {"name": name, "count": count, "coveragePercent": round(count * 100 / school_course_total, 2) if school_course_total else None}
+                for name, count in sorted(course_counts.items(), key=lambda item: (-item[1], item[0]))[:20]
+            ],
+            "frontierCourseCoverage": frontier,
+            "samples": [
+                {
+                    "school": row.get("school") or "",
+                    "province": row.get("province") or "",
+                    "city": row.get("city") or "",
+                    "major": row.get("major_name") or "",
+                    "courses": section_sample_limit(row.get("courses"), 600),
+                    "dataYear": section_null_if_blank(row.get("data_year")),
+                }
+                for row in sorted(school_course_rows, key=lambda item: len(item.get("courses") or ""), reverse=True)[:30]
+            ],
+        }
+
+    def get_section_industry_coop(self, raw_province: str | None) -> dict[str, Any]:
+        raw = (raw_province or "").strip()
+        province = PROVINCE_SHORT_TO_FULL.get(raw, raw)
+        if province == "全国":
+            province = ""
+        province_filter = ""
+        finance_location_filter = ""
+        if province:
+            aliases = {province}
+            aliases.update(alias for alias, full in PROVINCE_SHORT_TO_FULL.items() if full == province)
+            province_literals = ", ".join(mysql_string_literal(alias) for alias in sorted(aliases))
+            province_filter = f" AND ProvNm IN ({province_literals})"
+            finance_location_filter = " AND (" + " OR ".join(
+                f"Location LIKE {mysql_string_literal(alias + '%')}" for alias in sorted(aliases)
+            ) + ")"
+
+        where_clause = f"WHERE {SECTION_UAV_BUS_SCOPE_RULE}{province_filter}"
+        total_rows = self.run_lengjing_query(
+            f"SELECT COUNT(*) AS total FROM lengjing.resset_lecocompinduinfo {where_clause};"
+        )
+        total = _safe_int((total_rows[0] if total_rows else {}).get("total"))
+        layer_rows = self.run_lengjing_query(
+            f"""
+            SELECT '上游' AS layer, SUM(CASE WHEN Chain LIKE '%上游%' THEN 1 ELSE 0 END) AS count FROM lengjing.resset_lecocompinduinfo {where_clause}
+            UNION ALL
+            SELECT '中游' AS layer, SUM(CASE WHEN Chain LIKE '%中游%' THEN 1 ELSE 0 END) AS count FROM lengjing.resset_lecocompinduinfo {where_clause}
+            UNION ALL
+            SELECT '下游' AS layer, SUM(CASE WHEN Chain LIKE '%下游%' THEN 1 ELSE 0 END) AS count FROM lengjing.resset_lecocompinduinfo {where_clause}
+            UNION ALL
+            SELECT '未标注' AS layer, SUM(CASE WHEN Chain IS NULL OR TRIM(Chain) = '' THEN 1 ELSE 0 END) AS count FROM lengjing.resset_lecocompinduinfo {where_clause};
+            """
+        )
+        city_rows = self.run_lengjing_query(
+            f"""
+            SELECT COALESCE(NULLIF(TRIM(CityNm), ''), '未知') AS city, COUNT(*) AS count
+            FROM lengjing.resset_lecocompinduinfo
+            {where_clause}
+            GROUP BY city
+            ORDER BY count DESC, city ASC
+            LIMIT 10;
+            """
+        )
+        representative_rows = self.run_lengjing_query(
+            f"""
+            SELECT FullNmEnter AS name, Location AS location, Industry AS industry, InvAmount, Unit3, Yr
+            FROM lengjing.resset_lecoinvfina
+            WHERE BusScop REGEXP '无人机|UAV|低空|通用航空|航空器|飞行器|飞控|植保飞防|无人驾驶航空器'
+              {finance_location_filter}
+            ORDER BY COALESCE(Yr, 0) DESC, FullNmEnter ASC
+            LIMIT 8;
+            """
+        )
+        layer_total = sum(_safe_int(row.get("count")) for row in layer_rows)
+        return {
+            "generatedAt": datetime.now().astimezone().isoformat(timespec="seconds"),
+            "filter": {"province": province or None},
+            "source": {
+                "enterpriseTable": "resset_lecocompinduinfo",
+                "financeTable": "resset_lecoinvfina",
+                "enterpriseRule": SECTION_UAV_BUS_SCOPE_RULE,
+                "countingNote": "产业链层级按 Chain 中上游/中游/下游标签分别计数，可能大于企业物理记录数。",
+            },
+            "enterpriseTotal": total,
+            "chainDistribution": [
+                {
+                    "layer": row.get("layer") or "",
+                    "count": _safe_int(row.get("count")),
+                    "percent": round(_safe_int(row.get("count")) * 100 / layer_total, 2) if layer_total else 0,
+                }
+                for row in layer_rows
+            ],
+            "topCities": [
+                {
+                    "city": row.get("city") or "未知",
+                    "count": _safe_int(row.get("count")),
+                    "percent": round(_safe_int(row.get("count")) * 100 / total, 2) if total else 0,
+                }
+                for row in city_rows
+            ],
+            "representativeEnterprises": [
+                {
+                    "name": row.get("name") or "",
+                    "location": row.get("location") or "",
+                    "industry": row.get("industry") or "",
+                    "investment": section_amount_display(row.get("InvAmount"), row.get("Unit3")),
+                    "year": int(row.get("Yr") or 0) if str(row.get("Yr") or "").isdigit() else None,
+                }
+                for row in representative_rows
+            ],
+        }
+
+    def get_section_certificate(self, raw_major: str | None) -> dict[str, Any]:
+        major = (raw_major or "").strip()
+        major_filter = f" AND title = {mysql_string_literal(major)}" if major else ""
+        credential_rows = self.run_lengjing_query(
+            f"""
+            SELECT title, credential
+            FROM lengjing.ylt_claw_major
+            WHERE delete_time = 0
+              AND credential IS NOT NULL
+              AND TRIM(credential) <> ''
+              {major_filter}
+            ORDER BY title;
+            """
+        )
+        fields_sql = "CONCAT_WS(' ', title, description, job_requirements, job_tags)"
+        keyword_filter = section_job_keyword_where(major, fields_sql)
+        cert_selects = []
+        for index, (_label, keywords) in enumerate(SECTION_CERTIFICATE_KEYWORDS):
+            clauses = [f"{fields_sql} LIKE {mysql_string_literal('%' + keyword + '%')}" for keyword in keywords]
+            cert_selects.append(f"SUM(CASE WHEN {' OR '.join(clauses)} THEN 1 ELSE 0 END) AS c{index}")
+        count_rows = self.run_lengjing_query(
+            f"""
+            SELECT COUNT(*) AS total,
+                   {', '.join(cert_selects)}
+            FROM lengjing.ylt_claw_jobs
+            WHERE status = 1 AND delete_time = 0 AND source = 'boss'
+              {keyword_filter};
+            """
+        )
+        row = count_rows[0] if count_rows else {}
+        total = _safe_int(row.get("total"))
+        try:
+            metric_rows = self.run_lengjing_query(
+                """
+                SELECT metric_value, updated_at
+                FROM lengjing.ylt_recruitment_painpoint
+                WHERE metric_key = 'certificate_requirement'
+                LIMIT 1;
+                """
+            )
+        except RuntimeError:
+            metric_rows = []
+        aggregate_metric: dict[str, Any] | None = None
+        if metric_rows:
+            try:
+                aggregate_metric = json.loads(metric_rows[0].get("metric_value") or "{}")
+            except json.JSONDecodeError:
+                aggregate_metric = None
+        return {
+            "generatedAt": datetime.now().astimezone().isoformat(timespec="seconds"),
+            "filter": {
+                "major": major or None,
+                "jobMatchKeywords": section_major_job_keywords(major),
+                "jobSource": "boss",
+            },
+            "source": {
+                "standardTable": "ylt_claw_major.credential",
+                "jobTable": "ylt_claw_jobs.description/job_requirements/job_tags",
+                "aggregateTable": "ylt_recruitment_painpoint.metric_key=certificate_requirement",
+                "note": "专业相关岗位按专业名称和方向关键词匹配；无专业参数时统计全部 BOSS 岗位。",
+            },
+            "jobSampleCount": total,
+            "standardCredentials": [
+                {"major": row.get("title") or "", "credential": row.get("credential") or ""}
+                for row in credential_rows
+            ],
+            "certificateRequirements": [
+                {
+                    "name": label,
+                    "count": _safe_int(row.get(f"c{index}")),
+                    "percent": round(_safe_int(row.get(f"c{index}")) * 100 / total, 2) if total else 0,
+                    "keywords": list(keywords),
+                }
+                for index, (label, keywords) in enumerate(SECTION_CERTIFICATE_KEYWORDS)
+            ],
+            "aggregateMetric": aggregate_metric,
+            "aggregateUpdatedAt": metric_rows[0].get("updated_at") if metric_rows else None,
+        }
+
+    def get_section_practice(self, raw_province: str | None, raw_major: str | None) -> dict[str, Any]:
+        province = PROVINCE_SHORT_TO_FULL.get((raw_province or "").strip(), (raw_province or "").strip())
+        if province == "全国":
+            province = ""
+        major = (raw_major or "").strip()
+        filters = ["sm.training_conditions IS NOT NULL", "TRIM(sm.training_conditions) <> ''"]
+        if province:
+            filters.append(f"s.province = {mysql_string_literal(province)}")
+        if major:
+            filters.append(f"sm.major_name = {mysql_string_literal(major)}")
+        where_clause = " AND ".join(filters)
+        rows = self.run_lengjing_query(
+            f"""
+            SELECT s.title AS school, s.province, s.city, sm.major_name,
+                   sm.training_conditions, sm.has_industry_college, sm.has_apprenticeship, sm.data_year
+            FROM lengjing.ylt_claw_school_major sm
+            LEFT JOIN lengjing.ylt_claw_school s ON s.id = sm.school_id
+            WHERE {where_clause}
+            ORDER BY s.province, s.city, s.title
+            LIMIT 30;
+            """
+        )
+        total_rows = self.run_lengjing_query(
+            f"""
+            SELECT COUNT(*) AS total,
+                   SUM(CASE WHEN sm.training_conditions REGEXP '实训|基地|实验室|飞行|模拟|设备|机房|校内|校外' THEN 1 ELSE 0 END) AS facility_rows,
+                   SUM(CASE WHEN sm.training_conditions REGEXP '企业|校企|合作|产业学院|订单|学徒' THEN 1 ELSE 0 END) AS coop_rows
+            FROM lengjing.ylt_claw_school_major sm
+            LEFT JOIN lengjing.ylt_claw_school s ON s.id = sm.school_id
+            WHERE {where_clause};
+            """
+        )
+        summary = total_rows[0] if total_rows else {}
+        sample_count = _safe_int(summary.get("total"))
+        return {
+            "generatedAt": datetime.now().astimezone().isoformat(timespec="seconds"),
+            "filter": {"province": province or None, "major": major or None},
+            "source": {
+                "table": "ylt_claw_school_major.training_conditions",
+                "note": "院校实践教学数据覆盖有限；没有结构化经费、设备台套数时返回文本样本和 null。",
+            },
+            "sampleCount": sample_count,
+            "facilityMentionCount": _safe_int(summary.get("facility_rows")),
+            "coopMentionCount": _safe_int(summary.get("coop_rows")),
+            "trainingFundAvg": None,
+            "equipmentCount": None,
+            "samples": [
+                {
+                    "school": row.get("school") or "",
+                    "province": row.get("province") or "",
+                    "city": row.get("city") or "",
+                    "major": row.get("major_name") or "",
+                    "trainingConditions": section_sample_limit(row.get("training_conditions")),
+                    "hasIndustryCollege": section_null_if_blank(row.get("has_industry_college")),
+                    "hasApprenticeship": section_null_if_blank(row.get("has_apprenticeship")),
+                    "dataYear": section_null_if_blank(row.get("data_year")),
+                }
+                for row in rows
+            ],
+        }
+
+    def get_section_faculty(self, raw_province: str | None, raw_major: str | None) -> dict[str, Any]:
+        province = PROVINCE_SHORT_TO_FULL.get((raw_province or "").strip(), (raw_province or "").strip())
+        if province == "全国":
+            province = ""
+        major = (raw_major or "").strip()
+        filters = [
+            "("
+            "COALESCE(NULLIF(TRIM(sm.full_time_teachers), ''), '') <> '' OR "
+            "COALESCE(NULLIF(TRIM(sm.senior_title_count), ''), '') <> '' OR "
+            "COALESCE(NULLIF(TRIM(sm.double_qualified_ratio), ''), '') <> '' OR "
+            "COALESCE(NULLIF(TRIM(sm.enterprise_part_time_count), ''), '') <> '' OR "
+            "COALESCE(NULLIF(TRIM(sm.leading_talent), ''), '') <> ''"
+            ")"
+        ]
+        if province:
+            filters.append(f"s.province = {mysql_string_literal(province)}")
+        if major:
+            filters.append(f"sm.major_name = {mysql_string_literal(major)}")
+        where_clause = " AND ".join(filters)
+        rows = self.run_lengjing_query(
+            f"""
+            SELECT s.title AS school, s.province, s.city, sm.major_name,
+                   sm.full_time_teachers, sm.senior_title_count, sm.double_qualified_ratio,
+                   sm.enterprise_part_time_count, sm.leading_talent,
+                   sm.has_teaching_innovation_team, sm.teaching_competition_awards, sm.data_year
+            FROM lengjing.ylt_claw_school_major sm
+            LEFT JOIN lengjing.ylt_claw_school s ON s.id = sm.school_id
+            WHERE {where_clause}
+            ORDER BY s.province, s.city, s.title
+            LIMIT 30;
+            """
+        )
+        total_rows = self.run_lengjing_query(
+            f"""
+            SELECT COUNT(*) AS total,
+                   SUM(CASE WHEN COALESCE(NULLIF(TRIM(sm.full_time_teachers), ''), '') <> '' THEN 1 ELSE 0 END) AS full_time_rows,
+                   SUM(CASE WHEN COALESCE(NULLIF(TRIM(sm.senior_title_count), ''), '') <> '' THEN 1 ELSE 0 END) AS senior_rows,
+                   SUM(CASE WHEN COALESCE(NULLIF(TRIM(sm.double_qualified_ratio), ''), '') <> '' THEN 1 ELSE 0 END) AS double_rows,
+                   SUM(CASE WHEN COALESCE(NULLIF(TRIM(sm.enterprise_part_time_count), ''), '') <> '' THEN 1 ELSE 0 END) AS enterprise_rows
+            FROM lengjing.ylt_claw_school_major sm
+            LEFT JOIN lengjing.ylt_claw_school s ON s.id = sm.school_id
+            WHERE {where_clause};
+            """
+        )
+        summary = total_rows[0] if total_rows else {}
+        return {
+            "generatedAt": datetime.now().astimezone().isoformat(timespec="seconds"),
+            "filter": {"province": province or None, "major": major or None},
+            "source": {
+                "table": "ylt_claw_school_major",
+                "fields": ["full_time_teachers", "senior_title_count", "double_qualified_ratio", "enterprise_part_time_count"],
+                "note": "师资数据多为文本字段，覆盖有限；无法稳定计算生师比和均值时返回 null。",
+            },
+            "sampleCount": _safe_int(summary.get("total")),
+            "fieldCoverage": {
+                "fullTimeTeachersRows": _safe_int(summary.get("full_time_rows")),
+                "seniorTitleRows": _safe_int(summary.get("senior_rows")),
+                "doubleQualifiedRows": _safe_int(summary.get("double_rows")),
+                "enterprisePartTimeRows": _safe_int(summary.get("enterprise_rows")),
+            },
+            "studentTeacherRatio": None,
+            "doubleQualifiedAvg": None,
+            "samples": [
+                {
+                    "school": row.get("school") or "",
+                    "province": row.get("province") or "",
+                    "city": row.get("city") or "",
+                    "major": row.get("major_name") or "",
+                    "fullTimeTeachers": section_null_if_blank(row.get("full_time_teachers")),
+                    "seniorTitleCount": section_null_if_blank(row.get("senior_title_count")),
+                    "doubleQualifiedRatio": section_null_if_blank(row.get("double_qualified_ratio")),
+                    "enterprisePartTimeCount": section_null_if_blank(row.get("enterprise_part_time_count")),
+                    "leadingTalent": section_sample_limit(row.get("leading_talent"), 240),
+                    "hasTeachingInnovationTeam": section_null_if_blank(row.get("has_teaching_innovation_team")),
+                    "teachingCompetitionAwards": section_sample_limit(row.get("teaching_competition_awards"), 240),
+                    "dataYear": section_null_if_blank(row.get("data_year")),
+                }
+                for row in rows
+            ],
+        }
+
+    def get_section_direction(self, raw_province: str | None, raw_major: str | None) -> dict[str, Any]:
+        province = PROVINCE_SHORT_TO_FULL.get((raw_province or "").strip(), (raw_province or "").strip())
+        if province == "全国":
+            province = ""
+        major = (raw_major or "").strip()
+        rank_payload = self.get_talent_demand_rank(province, None, limit=8, raw_major=major)
+        school_map = self.get_school_major_map(raw_major_id=None, raw_school_level=None)
+        school_count = _safe_int(school_map.get("national_total") or school_map.get("nationalTotal"))
+        if province:
+            for item in school_map.get("provinces", []):
+                if item.get("province") == province:
+                    school_count = _safe_int(item.get("total"))
+                    break
+        regional_total = _safe_int((rank_payload.get("total") or {}).get("regionalJobCount"))
+        return {
+            "generatedAt": datetime.now().astimezone().isoformat(timespec="seconds"),
+            "filter": {"province": province or None, "major": major or None},
+            "schoolSupply": {"schoolCount": school_count},
+            "industryDemand": {
+                "jobCount": regional_total,
+                "topTitles": rank_payload.get("regional", []),
+                "jobMatchKeywords": (rank_payload.get("scope") or {}).get("jobMatchKeywords", []),
+            },
+            "source": {"jobApi": "/api/talent-demand-rank", "schoolApi": "/api/school-major-map"},
+        }
+
+    def get_section_data(self, section: int, province: str | None, major: str | None) -> dict[str, Any]:
+        if section == 1:
+            return self.get_section_direction(province, major)
+        if section == 2:
+            return self.get_section_curriculum(province, major)
+        if section == 3:
+            return self.get_section_practice(province, major)
+        if section == 4:
+            return self.get_section_industry_coop(province)
+        if section == 5:
+            return self.get_section_certificate(major)
+        if section == 6:
+            return self.get_section_faculty(province, major)
+        raise ValueError("section must be 1-6")
+
+    def build_section_analysis_prompt(self, section: int, province: str | None, major: str | None, data: dict[str, Any]) -> str:
+        titles = {
+            1: "专业方向",
+            2: "课程体系",
+            3: "实践教学",
+            4: "校企合作",
+            5: "证书体系",
+            6: "师资队伍",
+        }
+        evidence = _section_analysis_input(section, province, major, data)
+        compact = json.dumps(evidence, ensure_ascii=False, separators=(",", ":"))[:14000]
+        return (
+            f"你是职业教育与低空经济人才需求分析专家。请围绕省域报告第{section}段“{titles.get(section, '')}”做三步式数据驱动分析。\n"
+            "第一步: 先阅读输入中的 metrics 统计指标，以及 headSamples/tailSamples 原文或样本字段，识别数据覆盖是否充分。\n"
+            "第二步: 先提炼结构化 findings，不直接泛泛写报告。findings 要指出统计特征、头尾样本差异、内容同质化、空泛表述、数据缺失或能力覆盖短板。\n"
+            "第三步: 基于 findings 匹配 2-4 条确定 conclusions；每条结论都要带 evidence，引用输入中的具体数字、学校/岗位/课程/证书/字段原文摘要，不能脱离数据编造。\n"
+            "硬约束: 只能使用输入数据中的事实和数字；没有的指标不得补充；数据少时必须写“数据不足”或“现有样本有限”；不要编造政策、投入金额、面积、设备数量、就业率、薪酬、师生比、证书通过率。\n"
+            "字段名约束: findings、conclusions、content 中的中文叙述禁止出现任何英文 JSON 字段名或 key，例如 metrics、headSamples、tailSamples、standardMajorCount、schoolCourseSampleCount、moduleDistribution、topCourses、coveragePercent、count、availableSampleCount、sampleCount、facilityMentionCount、coopMentionCount、enterpriseTotal、chainDistribution、topCities、jobSampleCount、certificateRequirements、fieldCoverage 等；必须改写为中文指标名，如统计指标、头部样本、尾部样本、标准专业数、院校课程样本数、模块分布、重点课程、覆盖率、样本数、可用样本数、实训设施提及数、校企合作提及数、企业总数、产业链分布、重点城市、岗位样本数、证书要求、字段覆盖情况。\n"
+            "标题要求: heading 是一句12-30字的结论式小标题，只给结论，不带“1.”“一、”等序号或段落编号，必须由输入数据支撑，并与 conclusions 和 content 自洽；不能套用预设结论。只有数据确实显示明显分化时才可写“差距悬殊”或“马太效应”，数据普遍薄弱就写普遍薄弱，数据不足就写中性判断，如“实践教学条件样本有限，暂难定论”。heading 也禁止出现英文 JSON 字段名。\n"
+            "JSON 合法性要求: 输出必须能被 Python json.loads 直接解析。heading 和 content 字符串内部如需引号，一律使用中文引号或不用引号，绝对不要写未转义的英文双引号；字符串内部不要写裸换行，必须使用 \\n；不要输出控制字符、尾随逗号或 JSON 外说明文字。\n"
+            "输出必须是一个 JSON 对象，不要 Markdown，不要代码块。JSON 结构为: "
+            "{\"heading\":\"\","
+            "\"findings\":[{\"type\":\"\",\"point\":\"\",\"evidence\":[\"\"]}],"
+            "\"conclusions\":[{\"claim\":\"\",\"evidence\":[\"\"],\"risk\":\"\",\"recommendation\":\"\"}],"
+            "\"content\":\"2-3个自然段的正式报告文字，必须用具体数据或原文样本论证结论\"}。\n"
+            f"输入证据包: {compact}"
+        )
+
+    def section_analysis_title(self, section: int) -> str:
+        return {
+            1: "专业方向",
+            2: "课程体系",
+            3: "实践教学",
+            4: "校企合作",
+            5: "证书体系",
+            6: "师资队伍",
+        }.get(section, "省域专业建设")
+
+    def section_analysis_search_queries(self, section: int, province: str, major: str, data: dict[str, Any]) -> list[str]:
+        title = self.section_analysis_title(section)
+        province_label = province or "全国"
+        major_label = major or "无人机应用技术"
+        samples: list[str] = []
+        for key in ("samples", "headSamples", "representativeEnterprises"):
+            value = data.get(key)
+            if isinstance(value, list):
+                for item in value:
+                    if isinstance(item, dict):
+                        name = str(item.get("school") or item.get("name") or item.get("title") or "").strip()
+                        if name and name not in samples:
+                            samples.append(name)
+                    if len(samples) >= 4:
+                        break
+            if len(samples) >= 4:
+                break
+        school_query = " ".join(samples[:3])
+        topic_terms = {
+            1: "专业方向 岗位需求 产业需求 人才培养定位",
+            2: "课程体系 人才培养方案 核心课程 课程标准",
+            3: "实践教学 实训基地 无人机实训室 技能竞赛",
+            4: "校企合作 产教融合 产业学院 订单培养 市域产教联合体",
+            5: "证书体系 职业技能等级证书 CAAC 无人机驾驶员 职业资格",
+            6: "师资队伍 双师型教师 教学团队 企业导师 教师能力",
+        }.get(section, title)
+        queries = [
+            f"{province_label} {major_label} {title} {topic_terms}",
+            f"{province_label} 职业院校 {major_label} {topic_terms}",
+            f"{school_query} {major_label} {topic_terms}" if school_query else f"{province_label} {major_label} 专业建设 {topic_terms}",
+        ]
+        return [query for query in queries if query.strip()]
+
+    def section_analysis_source_allowed(self, source: Any, province: str, major: str, section: int, data: dict[str, Any]) -> bool:
+        url = str(getattr(source, "url", "") or "")
+        title = str(getattr(source, "title", "") or "")
+        text = str(getattr(source, "text", "") or "")
+        lowered_url = url.lower()
+        combined = f"{title}\n{url}\n{text[:2600]}"
+        if lowered_url.endswith(".pdf") or ".pdf" in lowered_url:
+            return False
+        if any(host in lowered_url for host in ("zhihu.com", "baike.baidu.com", "sohu.com", "m.163.com", "stock", "guba")):
+            return False
+        province_short = province
+        for suffix in ("壮族自治区", "回族自治区", "维吾尔自治区", "自治区", "省", "市"):
+            if province_short.endswith(suffix):
+                province_short = province_short[: -len(suffix)]
+                break
+        region_terms = [term for term in (province, province_short) if term]
+        if section != 5 and region_terms and not any(term in combined for term in region_terms):
+            return False
+        if major and major != "全专业" and major not in combined and not re.search(r"无人机|低空|航空器|飞行器|通用航空", combined):
+            return False
+        topic_terms = {
+            1: r"专业方向|岗位|人才培养|培养定位|产业需求|专业建设",
+            2: r"课程|人才培养方案|课程体系|教学标准|核心课程",
+            3: r"实训|实践|基地|实验室|技能竞赛|赛项",
+            4: r"校企|产教|产业学院|联合体|订单|学徒|企业合作",
+            5: r"证书|CAAC|执照|职业技能|职业资格|无人机驾驶员",
+            6: r"师资|教师|双师|教学团队|企业导师|教师能力",
+        }.get(section, r"专业|院校|人才培养|课程|实训|产教")
+        return bool(re.search(topic_terms, combined))
+
+    def build_section_analysis_web_messages(
+        self,
+        section: int,
+        province: str,
+        major: str,
+        data: dict[str, Any],
+        sources_block: str,
+    ) -> list[dict[str, str]]:
+        title = self.section_analysis_title(section)
+        evidence = _section_analysis_input(section, province, major, data)
+        compact = json.dumps(evidence, ensure_ascii=False, separators=(",", ":"))[:12000]
+        return [
+            {
+                "role": "system",
+                "content": (
+                    "你是职业教育与低空经济人才需求分析专家。只输出一个 JSON 对象，不要 Markdown。"
+                    "必须综合本地结构化数据和联网资料，生成省域报告正文。"
+                    "本地结构化数据中的数量、地区、样本字段优先级最高；联网资料用于补充政策、院校案例、行业趋势和专业建设判断。"
+                    "不得编造投入金额、设备数量、获奖、称号、证书通过率、就业率等未被资料支撑的信息。"
+                    "正文约620-760个中文字符，2-3个自然段，语气正式，不能只写摘要；超过820字视为不合格。"
+                ),
+            },
+            {
+                "role": "user",
+                "content": (
+                    f"分析题材：{section}. {title}\n"
+                    f"地区：{province or '全国'}\n"
+                    f"专业：{major or '所选专业'}\n\n"
+                    f"本地结构化证据：{compact}\n\n"
+                    f"联网资料：\n{sources_block}\n\n"
+                    "请输出严格 JSON："
+                    "{\"heading\":\"12-30字结论式小标题，不带序号\","
+                    "\"findings\":[{\"type\":\"数据特征/问题/机会\",\"point\":\"中文要点\",\"evidence\":[\"具体数据或资料依据\"]}],"
+                    "\"conclusions\":[{\"claim\":\"结论\",\"evidence\":[\"依据\"],\"risk\":\"风险或局限\",\"recommendation\":\"建议\"}],"
+                    "\"content\":\"约620-760个中文字符的正式报告正文，分2-3个自然段，围绕该题材展开分析，必须引用本地结构化数据中的关键指标，并结合联网资料给出判断和建设建议。正文不要出现英文键名，不要写来源编号；不要超过820字。\"}。"
+                ),
+            },
+        ]
+
+    def call_section_analysis_web_llm(self, section: int, province: str, major: str, data: dict[str, Any]) -> dict[str, Any]:
+        api_key = os.getenv("DEEPSEEK_API_KEY", "")
+        if not api_key:
+            raise RuntimeError("missing DEEPSEEK_API_KEY")
+        try:
+            from deepseek_web_chat import DEFAULT_BASE_URL as DEEPSEEK_BASE_URL
+            from deepseek_web_chat import DEFAULT_MODEL as DEEPSEEK_MODEL
+            from deepseek_web_chat import DEFAULT_SEARXNG_URL
+            from deepseek_web_chat import call_deepseek_chat
+            from deepseek_web_chat import collect_web_sources
+            from deepseek_web_chat import format_sources_block
+        except Exception as exc:  # noqa: BLE001
+            raise RuntimeError(f"deepseek_web_chat import failed: {exc}") from exc
+        raw_sources = collect_web_sources(
+            self.section_analysis_search_queries(section, province, major, data),
+            search_backend=os.getenv("DEEPSEEK_SEARCH_BACKEND", "searxng"),
+            searxng_url=os.getenv("SEARXNG_URL", DEFAULT_SEARXNG_URL),
+            timeout=18,
+            results_per_query=8,
+            max_sources=18,
+            per_source_chars=3000,
+            fetch_workers=8,
+            verbose=False,
+        )
+        filtered_sources = [
+            source for source in raw_sources
+            if self.section_analysis_source_allowed(source, province, major, section, data)
+        ]
+        filtered_sources = self.dedupe_industry_scale_sources(filtered_sources)[:8]
+        if not filtered_sources:
+            raise RuntimeError("section web search returned no accepted sources")
+        answer = call_deepseek_chat(
+            self.build_section_analysis_web_messages(
+                section,
+                province,
+                major,
+                data,
+                format_sources_block(filtered_sources),
+            ),
+            base_url=os.getenv("DEEPSEEK_BASE_URL", DEEPSEEK_BASE_URL),
+            api_key=api_key,
+            model=os.getenv("DEEPSEEK_MODEL", DEEPSEEK_MODEL),
+            timeout=140,
+            temperature=0.25,
+        )
+        parsed = _parse_section_analysis_response(str(answer or ""))
+        if not parsed["content"]:
+            raise RuntimeError("section analysis content is empty")
+        content_length = len(str(parsed.get("content") or ""))
+        if content_length < 600 or content_length > 850:
+            try:
+                evidence = _section_analysis_input(section, province, major, data)
+                rewrite_answer = call_deepseek_chat(
+                    [
+                        {
+                            "role": "system",
+                            "content": (
+                                "你是职业教育报告编辑。只输出一个 JSON 对象，不要 Markdown。"
+                                "在不新增事实、不删除关键数据、不改变结论的前提下，把正文改写到650-760个中文字符。"
+                            ),
+                        },
+                        {
+                            "role": "user",
+                            "content": (
+                                f"题材：{section}. {self.section_analysis_title(section)}\n"
+                                f"地区：{province or '全国'}\n专业：{major or '所选专业'}\n"
+                                f"结构化证据：{json.dumps(evidence, ensure_ascii=False, separators=(',', ':'))[:9000]}\n"
+                                f"当前分析JSON：{json.dumps(parsed, ensure_ascii=False, separators=(',', ':'))[:9000]}\n"
+                                "请输出同样结构的 JSON：heading、findings、conclusions 保持含义稳定，content 改写为650-760个中文字符，2-3段。"
+                            ),
+                        },
+                    ],
+                    base_url=os.getenv("DEEPSEEK_BASE_URL", DEEPSEEK_BASE_URL),
+                    api_key=api_key,
+                    model=os.getenv("DEEPSEEK_MODEL", DEEPSEEK_MODEL),
+                    timeout=90,
+                    temperature=0.2,
+                    attempts=2,
+                )
+                rewritten = _parse_section_analysis_response(str(rewrite_answer or ""))
+                rewritten_length = len(str(rewritten.get("content") or ""))
+                if 600 <= rewritten_length <= 850:
+                    parsed = rewritten
+            except Exception:
+                traceback.print_exc()
+        parsed["sources"] = self.industry_scale_sources_payload(filtered_sources)
+        return parsed
+
+    def get_section_analysis(self, section: int, province: str | None, major: str | None) -> dict[str, Any]:
+        data = self.get_section_data(section, province, major)
+        normalized_province = PROVINCE_SHORT_TO_FULL.get((province or "").strip(), (province or "").strip())
+        if normalized_province == "全国":
+            normalized_province = ""
+        normalized_major = (major or "").strip()
+        prompt_pack = {
+            "section": section,
+            "province": normalized_province or "",
+            "major": normalized_major or "",
+            "data": data,
+            "prompt": self.build_section_analysis_prompt(section, normalized_province, normalized_major, data),
+        }
+        cache_key = _section_analysis_cache_key(section, normalized_province, normalized_major)
+        cached = _section_analysis_cache.get(cache_key)
+        if cached:
+            analysis = {**cached, "cached": True}
+        else:
+            try:
+                analysis = self.call_section_analysis_web_llm(section, normalized_province, normalized_major, data)
+            except Exception as exc:  # noqa: BLE001 - local fallback keeps the report usable.
+                traceback.print_exc()
+                analysis = _section_analysis_fallback(prompt_pack, exc)
+            _section_analysis_cache[cache_key] = analysis
+        return {
+            "section": section,
+            "province": province or None,
+            "major": major or None,
+            "data": data,
+            "heading": analysis["heading"],
+            "findings": analysis["findings"],
+            "conclusions": analysis["conclusions"],
+            "content": analysis["content"],
+            "sources": analysis.get("sources") or [],
+            "cached": bool(analysis.get("cached")),
+            "fallback": bool(analysis.get("fallback")),
+            "fallbackReason": analysis.get("fallbackReason") or "",
+            "generatedAt": datetime.now().astimezone().isoformat(timespec="seconds"),
+        }
+
+    def get_school_major_map(self, raw_major_id: str | int | None = None, raw_school_level: str | None = None) -> dict[str, Any]:
+        grade_by_school_level = {
+            "中等职业学校": "4",
+            "职业本科": "2",
+            "普通本科": "1",
+            "高职专科": "3",
+            "技工": "5",
+            "技工学校": "5",
+        }
+        try:
+            major_id = int(raw_major_id or 0)
+        except ValueError:
+            major_id = 0
+        school_level = (raw_school_level or "").strip()
+        grade_filter = grade_by_school_level.get(school_level, "")
+        major_filter = f" AND m.id = {major_id}" if major_id > 0 else ""
+        grade_where = f" AND m.grade = {mysql_string_literal(grade_filter)}" if grade_filter else ""
+        grade_join = f" AND m.grade = {mysql_string_literal(grade_filter)}" if grade_filter else ""
+        major_level_correction = (
+            " AND NOT (m.grade = '5' AND (m.title = '无人机应用技术' OR m.code = '0439'))"
+            if grade_filter == "5"
+            else ""
+        )
+        rows = self.run_lengjing_query(
+            f"""
             WITH school_grade AS (
               SELECT
                 s.id AS school_id,
@@ -1560,11 +5847,15 @@ class PolicyContentState:
                   WHEN '2' THEN 2
                   WHEN '1' THEN 3
                   WHEN '3' THEN 4
+                  WHEN '5' THEN 5
                 END) AS pri
               FROM lengjing.ylt_claw_school s
               JOIN lengjing.ylt_claw_major_school ms ON ms.school_id = s.id
               JOIN lengjing.ylt_claw_major m ON m.id = ms.major_id AND m.id > 0
               WHERE s.province IS NOT NULL AND s.province != ''
+                {major_filter}
+                {grade_where}
+                {major_level_correction}
               GROUP BY s.id, s.province
             )
             SELECT province_hex,
@@ -1572,19 +5863,35 @@ class PolicyContentState:
                    SUM(CASE WHEN pri = 1 THEN 1 ELSE 0 END) AS secondary_vocational,
                    SUM(CASE WHEN pri = 2 THEN 1 ELSE 0 END) AS vocational_undergraduate,
                    SUM(CASE WHEN pri = 3 THEN 1 ELSE 0 END) AS undergraduate,
-                   SUM(CASE WHEN pri = 4 THEN 1 ELSE 0 END) AS higher_vocational
+                   SUM(CASE WHEN pri = 4 THEN 1 ELSE 0 END) AS higher_vocational,
+                   SUM(CASE WHEN pri = 5 THEN 1 ELSE 0 END) AS skilled_worker
             FROM school_grade
             GROUP BY province_hex
             ORDER BY total DESC, province_hex ASC;
             """
         )
         total_rows = self.run_lengjing_query(
-            """
+            f"""
             SELECT COUNT(DISTINCT s.id) AS national_total
             FROM lengjing.ylt_claw_school s
             JOIN lengjing.ylt_claw_major_school ms ON ms.school_id = s.id
             JOIN lengjing.ylt_claw_major m ON m.id = ms.major_id AND m.id > 0
-            WHERE s.province IS NOT NULL AND s.province != '';
+            WHERE s.province IS NOT NULL AND s.province != ''
+              {major_filter}
+              {grade_where}
+              {major_level_correction};
+            """
+        )
+        major_rows = self.run_lengjing_query(
+            f"""
+            SELECT m.id, m.title, m.code, m.grade, COUNT(DISTINCT ms.school_id) AS school_count
+            FROM lengjing.ylt_claw_major m
+            LEFT JOIN lengjing.ylt_claw_major_school ms ON ms.major_id = m.id
+            WHERE m.id > 0
+              {grade_where}
+              {major_level_correction}
+            GROUP BY m.id, m.title, m.code, m.grade
+            ORDER BY FIELD(m.grade, '4', '2', '1', '3', '5'), m.id;
             """
         )
         unclassified_rows = self.run_lengjing_query(
@@ -1606,19 +5913,1122 @@ class PolicyContentState:
                         "高职专科": int(row.get("higher_vocational") or 0),
                         "职业本科": int(row.get("vocational_undergraduate") or 0),
                         "普通本科": int(row.get("undergraduate") or 0),
+                        "技工": int(row.get("skilled_worker") or 0),
                     },
                 }
             )
         return {
             "success": True,
             "updated_at": datetime.now().isoformat(timespec="seconds"),
+            "filter": {
+                "major_id": major_id,
+                "major_title": "",
+                "school_level": school_level,
+            },
             "provinces": provinces,
             "national_total": int((total_rows[0] if total_rows else {}).get("national_total") or 0),
             "unclassified_count": int((unclassified_rows[0] if unclassified_rows else {}).get("unclassified_count") or 0),
+            "majors": [
+                {
+                    "id": int(row.get("id") or 0),
+                    "title": row.get("title") or "",
+                    "code": row.get("code") or "",
+                    "level": {
+                        "4": "中职",
+                        "2": "职本",
+                        "1": "本科",
+                        "3": "高职",
+                        "5": "技工",
+                    }.get(str(row.get("grade") or ""), ""),
+                    "school_count": int(row.get("school_count") or 0),
+                }
+                for row in major_rows
+            ],
         }
 
-    def get_education_distribution(self, raw_title: str | None = None) -> dict[str, Any]:
+    def get_claw_school_distribution(
+        self,
+        raw_major_id: str | int | None = None,
+        raw_province: str | None = None,
+        raw_limit: str | int | None = None,
+        raw_school_level: str | None = None,
+        raw_city: str | None = None,
+        raw_county: str | None = None,
+    ) -> dict[str, Any]:
+        grade_by_school_level = {
+            "中等职业学校": "4",
+            "中职": "4",
+            "职业本科": "2",
+            "职本": "2",
+            "普通本科": "1",
+            "本科": "1",
+            "高职专科": "3",
+            "高职": "3",
+            "技工": "5",
+            "技工学校": "5",
+        }
+        try:
+            major_id = int(raw_major_id or 0)
+        except ValueError:
+            major_id = 0
+        try:
+            limit = max(1, min(int(raw_limit or 10000), 20000))
+        except ValueError:
+            limit = 10000
+        province = PROVINCE_SHORT_TO_FULL.get((raw_province or "").strip(), (raw_province or "").strip())
+        city = (raw_city or "").strip()
+        county = (raw_county or "").strip()
+        school_level = (raw_school_level or "").strip()
+        grade_filter = grade_by_school_level.get(school_level, "")
+        major_filter = f" AND ms.major_id = {major_id}" if major_id > 0 else ""
+        province_filter = f" AND s.province = {mysql_string_literal(province)}" if province else ""
+        city_filter = f" AND s.city = {mysql_string_literal(city)}" if city else ""
+        county_filter = f" AND s.county = {mysql_string_literal(county)}" if county else ""
+        grade_where = f" AND m.grade = {mysql_string_literal(grade_filter)}" if grade_filter else ""
+        major_level_correction = (
+            " AND NOT (m.grade = '5' AND (m.title = '无人机应用技术' OR m.code = '0439'))"
+            if grade_filter == "5"
+            else ""
+        )
+        rows = self.run_lengjing_query(
+            f"""
+            SELECT s.id,
+                   HEX(COALESCE(NULLIF(TRIM(s.title), ''), CONCAT('院校', s.id))) AS title_hex,
+                   HEX(COALESCE(NULLIF(TRIM(s.code), ''), '')) AS code_hex,
+                   HEX(COALESCE(NULLIF(TRIM(s.province), ''), '')) AS province_hex,
+                   HEX(COALESCE(NULLIF(TRIM(s.city), ''), '')) AS city_hex,
+                   HEX(COALESCE(NULLIF(TRIM(s.county), ''), '')) AS county_hex
+            FROM lengjing.ylt_claw_school s
+            JOIN lengjing.ylt_claw_major_school ms ON ms.school_id = s.id
+            JOIN lengjing.ylt_claw_major m ON m.id = ms.major_id AND m.id > 0
+            WHERE COALESCE(s.delete_time, 0) = 0
+              {major_filter}
+              {province_filter}
+              {city_filter}
+              {county_filter}
+              {grade_where}
+              {major_level_correction}
+            GROUP BY s.id, s.title, s.code, s.province, s.city, s.county
+            ORDER BY s.province ASC, s.city ASC, s.title ASC
+            LIMIT {limit};
+            """
+        )
+        province_rows = self.run_lengjing_query(
+            f"""
+            SELECT HEX(COALESCE(NULLIF(TRIM(s.province), ''), '未知')) AS province_hex,
+                   COUNT(DISTINCT s.id) AS count
+            FROM lengjing.ylt_claw_school s
+            JOIN lengjing.ylt_claw_major_school ms ON ms.school_id = s.id
+            JOIN lengjing.ylt_claw_major m ON m.id = ms.major_id AND m.id > 0
+            WHERE COALESCE(s.delete_time, 0) = 0
+              {major_filter}
+              {grade_where}
+              {major_level_correction}
+            GROUP BY province_hex
+            ORDER BY count DESC, province_hex ASC;
+            """
+        )
+        return {
+            "filter": {
+                "major_id": major_id,
+                "province": province,
+                "city": city,
+                "county": county,
+                "school_level": school_level,
+                "grade": grade_filter,
+            },
+            "list": [
+                {
+                    "id": int(row.get("id") or 0),
+                    "title": decode_mysql_hex_utf8(row.get("title_hex", "")),
+                    "code": decode_mysql_hex_utf8(row.get("code_hex", "")),
+                    "province": decode_mysql_hex_utf8(row.get("province_hex", "")),
+                    "city": decode_mysql_hex_utf8(row.get("city_hex", "")),
+                    "county": decode_mysql_hex_utf8(row.get("county_hex", "")),
+                }
+                for row in rows
+            ],
+            "total": len(rows),
+            "province_stats": [
+                {
+                    "province": decode_mysql_hex_utf8(row.get("province_hex", "")) or "未知",
+                    "count": int(row.get("count") or 0),
+                }
+                for row in province_rows
+            ],
+        }
+
+    def province_school_distribution_analysis_cache_path(self) -> Path:
+        return PROVINCE_SCHOOL_DISTRIBUTION_ANALYSIS_CACHE_FILE
+
+    def load_province_school_distribution_analysis_cache(self) -> dict[str, Any]:
+        path = self.province_school_distribution_analysis_cache_path()
+        if not path.exists():
+            return {"templateVersion": "province-school-distribution-analysis-v3", "items": {}}
+        try:
+            payload = json.loads(read_text(path))
+        except (OSError, json.JSONDecodeError):
+            return {"templateVersion": "province-school-distribution-analysis-v3", "items": {}}
+        if not isinstance(payload, dict):
+            return {"templateVersion": "province-school-distribution-analysis-v3", "items": {}}
+        if not isinstance(payload.get("items"), dict):
+            payload["items"] = {}
+        if payload.get("templateVersion") != "province-school-distribution-analysis-v3":
+            payload = {"templateVersion": "province-school-distribution-analysis-v3", "items": {}}
+        return payload
+
+    def save_province_school_distribution_analysis_cache(self, payload: dict[str, Any]) -> None:
+        path = self.province_school_distribution_analysis_cache_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    def province_school_distribution_analysis_cache_key(self, province: str, major_id: int, major: str, school_level: str) -> str:
+        return "||".join(("province-school-v3", province or "-", str(major_id or 0), major or "-", school_level or "-"))
+
+    def province_school_city_rows(self, school_rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        city_map: dict[str, dict[str, Any]] = {}
+        for row in school_rows:
+            city = str(row.get("city") or row.get("county") or "未标明城市").strip()
+            entry = city_map.setdefault(city, {"city": city, "count": 0, "schools": []})
+            entry["count"] += 1
+            title = str(row.get("title") or "").strip()
+            if title and title not in entry["schools"]:
+                entry["schools"].append(title)
+        return sorted(city_map.values(), key=lambda item: (-int(item.get("count") or 0), str(item.get("city") or "")))
+
+    def province_school_distribution_fallback_text(self, province: str, major: str, school_level: str, school_rows: list[dict[str, Any]]) -> str:
+        total = len(school_rows)
+        city_rows = self.province_school_city_rows(school_rows)
+        if total <= 0:
+            return f"当前暂未查询到{province}{school_level or '所选层级'}{major or '所选专业'}院校布点数据，暂不生成省域院校建设特色判断。"
+        city_text = "、".join(f"{row['city']}{row['count']}所" for row in city_rows[:5])
+        school_names: list[str] = []
+        for row in school_rows:
+            title = str(row.get("title") or "").strip()
+            if title and title not in school_names:
+                school_names.append(title)
+            if len(school_names) >= 4:
+                break
+        school_text = "、".join(school_names)
+        return (
+            f"从现有院校布点看，{province}{school_level or '所选层级'}{major or '所选专业'}已形成以{city_rows[0]['city']}等城市为主要承载的供给格局，"
+            f"城市分布主要包括{city_text}。"
+            f"{('代表院校包括' + school_text + '等。') if school_text else ''}"
+            "由于联网资料暂未充分返回，本段先依据数据库布点情况作稳慎判断：后续应重点核验代表院校的实训基地、产教融合平台、技能竞赛成果和校企合作案例，再进一步判断省内专业建设特色。"
+        )
+
+    def province_school_analysis_search_queries(self, province: str, major: str, school_level: str, school_rows: list[dict[str, Any]]) -> list[str]:
+        school_names: list[str] = []
+        for row in school_rows:
+            title = str(row.get("title") or "").strip()
+            if title and title not in school_names:
+                school_names.append(title)
+            if len(school_names) >= 4:
+                break
+        school_query = " ".join(school_names[:3])
+        major_label = major or "无人机应用技术"
+        return [
+            f"{province} {major_label} {school_level} 院校 专业建设 无人机 实训基地 产教融合",
+            f"{province} {major_label} 职业院校 无人机 技能竞赛 校企合作",
+            f"{school_query} {major_label} 无人机 专业建设" if school_query else f"{province} {major_label} 代表院校 专业建设",
+        ]
+
+    def province_school_source_allowed(self, source: Any, province: str, major: str, school_rows: list[dict[str, Any]]) -> bool:
+        url = str(getattr(source, "url", "") or "")
+        title = str(getattr(source, "title", "") or "")
+        text = str(getattr(source, "text", "") or "")
+        lowered_url = url.lower()
+        combined = f"{title}\n{url}\n{text[:2400]}"
+        if lowered_url.endswith(".pdf") or ".pdf" in lowered_url:
+            return False
+        if any(host in lowered_url for host in ("zhihu.com", "baike.baidu.com", "m.163.com", "sohu.com")):
+            return False
+        province_short = province
+        for suffix in ("壮族自治区", "回族自治区", "维吾尔自治区", "自治区", "省", "市"):
+            if province_short.endswith(suffix):
+                province_short = province_short[: -len(suffix)]
+                break
+        school_names = [str(row.get("title") or "").strip() for row in school_rows if str(row.get("title") or "").strip()]
+        has_region_or_school = any(term and term in combined for term in (province, province_short, *school_names[:10]))
+        if not has_region_or_school:
+            return False
+        if major and major not in combined and not re.search(r"无人机|低空|航空器|飞行器", combined):
+            return False
+        if not re.search(r"专业|院校|学院|学校|实训|基地|产教|校企|竞赛|订单|产业学院|人才培养|课程", combined):
+            return False
+        return True
+
+    def build_province_school_analysis_messages(
+        self,
+        province: str,
+        major: str,
+        school_level: str,
+        city_rows: list[dict[str, Any]],
+        school_rows: list[dict[str, Any]],
+        sources_block: str,
+    ) -> list[dict[str, str]]:
+        total = len(school_rows)
+        city_compact = [
+            {
+                "city": row.get("city"),
+                "count": row.get("count"),
+                "schools": row.get("schools", [])[:6],
+            }
+            for row in city_rows[:10]
+        ]
+        schools_compact = [
+            {
+                "title": row.get("title"),
+                "city": row.get("city"),
+                "county": row.get("county"),
+            }
+            for row in school_rows[:30]
+        ]
+        data_pack = {
+            "province": province,
+            "major": major,
+            "schoolLevel": school_level,
+            "totalSchools": total,
+            "cityDistribution": city_compact,
+            "schoolSamples": schools_compact,
+        }
+        return [
+            {
+                "role": "system",
+                "content": (
+                    "你是职业教育与低空经济专业建设分析专家。只输出一个 JSON 对象，不要 Markdown。"
+                    "你需要基于数据库结构化布点数据和联网资料，生成省域院校专业建设分析。"
+                    "数字、城市分布、院校名单必须以结构化数据为准，不得改写总数或城市数量。"
+                    "联网资料只用于补充代表院校特色、产教融合、实训基地、技能竞赛、校企合作等判断。"
+                    "资料不足时要稳慎表述，不得编造国家级基地、双高、资源库、获奖等称号。"
+                    "正文要精炼，不要铺开罗列院校清单；需要体现分析、判断和对后续专业建设的启示。"
+                ),
+            },
+            {
+                "role": "user",
+                "content": (
+                    f"结构化数据：{json.dumps(data_pack, ensure_ascii=False, separators=(',', ':'))}\n\n"
+                    f"联网资料：\n{sources_block}\n\n"
+                    "请输出严格 JSON：{\"content\":\"正式报告文字，约220-330字，最多2个自然段。第一段写省域整体院校分布情况和城市格局，引用结构化数据中的总数、核心城市、梯队城市，但不要逐一罗列全部院校；第二段写2-3所代表院校的专业建设特色，并给出总体判断和建设启示。必须自然融入专业与学历层级，不要写来源编号，不要出现英文键名。\",\"confidence\":\"高/中/低\"}。"
+                ),
+            },
+        ]
+
+    def parse_province_school_analysis_answer(self, answer: str) -> dict[str, str]:
+        content, _analysis = self.parse_industry_scale_answer(answer)
+        confidence = ""
+        stripped = re.sub(r"^```(?:json)?\s*|\s*```$", "", str(answer or "").strip(), flags=re.I | re.S).strip()
+        brace_start = stripped.find("{")
+        brace_end = stripped.rfind("}")
+        if brace_start != -1 and brace_end > brace_start:
+            try:
+                payload = json.loads(stripped[brace_start : brace_end + 1])
+                content = str(payload.get("content") or content or "").strip()
+                confidence = str(payload.get("confidence") or "").strip()
+            except (TypeError, json.JSONDecodeError):
+                pass
+        content = self.compact_province_school_analysis_content(content)
+        return {"content": content.strip(), "confidence": confidence or "中"}
+
+    def compact_province_school_analysis_content(self, content: str, max_chars: int = 360) -> str:
+        text = re.sub(r"\s+", "", str(content or "")).strip()
+        if len(text) <= max_chars:
+            return text
+        sentences = [item for item in re.split(r"(?<=[。！？；])", text) if item]
+        kept: list[str] = []
+        total = 0
+        for sentence in sentences:
+            if total + len(sentence) > max_chars and kept:
+                break
+            kept.append(sentence)
+            total += len(sentence)
+            if total >= max_chars:
+                break
+        compact = "".join(kept).strip()
+        return compact or text[:max_chars].rstrip("，、；")
+
+    def get_province_school_distribution_analysis(
+        self,
+        raw_major_id: str | int | None = None,
+        raw_province: str | None = None,
+        raw_major: str | None = None,
+        raw_school_level: str | None = None,
+        refresh: bool = False,
+    ) -> dict[str, Any]:
+        try:
+            major_id = int(raw_major_id or 0)
+        except ValueError:
+            major_id = 0
+        province = PROVINCE_SHORT_TO_FULL.get((raw_province or "").strip(), (raw_province or "").strip())
+        major = (raw_major or "").strip() or "所选专业"
+        school_level = (raw_school_level or "").strip()
+        school_payload = self.get_claw_school_distribution(major_id, province, 20000, school_level)
+        school_rows = list(school_payload.get("list") or [])
+        city_rows = self.province_school_city_rows(school_rows)
+        key = self.province_school_distribution_analysis_cache_key(province, major_id, major, school_level)
+        cache = self.load_province_school_distribution_analysis_cache()
+        cached = cache.get("items", {}).get(key) if isinstance(cache.get("items"), dict) else None
+        if cached and not refresh:
+            return {
+                **cached,
+                "cached": True,
+                "fallback": bool(cached.get("fallback", False)),
+                "cacheKey": key,
+                "filter": {"province": province, "major_id": major_id, "major": major, "school_level": school_level},
+            }
+
+        fallback_content = self.province_school_distribution_fallback_text(province, major, school_level, school_rows)
+        if not province or major_id <= 0 or not school_rows:
+            return {
+                "content": fallback_content,
+                "sources": [],
+                "generatedAt": datetime.now().astimezone().isoformat(timespec="seconds"),
+                "fallback": True,
+                "fallbackReason": "missing province/major_id or no school rows",
+                "cacheKey": key,
+                "filter": {"province": province, "major_id": major_id, "major": major, "school_level": school_level},
+            }
+
+        api_key = os.getenv("DEEPSEEK_API_KEY", "")
+        if not api_key:
+            return {
+                "content": fallback_content,
+                "sources": [],
+                "generatedAt": datetime.now().astimezone().isoformat(timespec="seconds"),
+                "fallback": True,
+                "fallbackReason": "missing DEEPSEEK_API_KEY",
+                "cacheKey": key,
+                "filter": {"province": province, "major_id": major_id, "major": major, "school_level": school_level},
+            }
+
+        try:
+            from deepseek_web_chat import DEFAULT_BASE_URL as DEEPSEEK_BASE_URL
+            from deepseek_web_chat import DEFAULT_MODEL as DEEPSEEK_MODEL
+            from deepseek_web_chat import DEFAULT_SEARXNG_URL
+            from deepseek_web_chat import call_deepseek_chat
+            from deepseek_web_chat import collect_web_sources
+            from deepseek_web_chat import format_sources_block
+        except Exception as exc:  # noqa: BLE001
+            return {
+                "content": fallback_content,
+                "sources": [],
+                "generatedAt": datetime.now().astimezone().isoformat(timespec="seconds"),
+                "fallback": True,
+                "fallbackReason": f"deepseek_web_chat import failed: {exc}",
+                "cacheKey": key,
+                "filter": {"province": province, "major_id": major_id, "major": major, "school_level": school_level},
+            }
+
+        try:
+            raw_sources = collect_web_sources(
+                self.province_school_analysis_search_queries(province, major, school_level, school_rows),
+                search_backend=os.getenv("DEEPSEEK_SEARCH_BACKEND", "searxng"),
+                searxng_url=os.getenv("SEARXNG_URL", DEFAULT_SEARXNG_URL),
+                timeout=18,
+                results_per_query=8,
+                max_sources=18,
+                per_source_chars=2600,
+                fetch_workers=8,
+                verbose=False,
+            )
+            filtered_sources = [
+                source for source in raw_sources
+                if self.province_school_source_allowed(source, province, major, school_rows)
+            ]
+            filtered_sources = self.dedupe_industry_scale_sources(filtered_sources)[:8]
+            if not filtered_sources:
+                raise RuntimeError("院校专业建设检索未获得通过过滤的相关来源")
+            answer = call_deepseek_chat(
+                self.build_province_school_analysis_messages(
+                    province,
+                    major,
+                    school_level,
+                    city_rows,
+                    school_rows,
+                    format_sources_block(filtered_sources),
+                ),
+                base_url=os.getenv("DEEPSEEK_BASE_URL", DEEPSEEK_BASE_URL),
+                api_key=api_key,
+                model=os.getenv("DEEPSEEK_MODEL", DEEPSEEK_MODEL),
+                timeout=120,
+                temperature=0.25,
+            )
+            parsed = self.parse_province_school_analysis_answer(str(answer or ""))
+            if not parsed["content"]:
+                raise RuntimeError("DeepSeek returned empty province school analysis")
+            payload = {
+                "content": parsed["content"],
+                "confidence": parsed["confidence"],
+                "sources": self.industry_scale_sources_payload(filtered_sources),
+                "generatedAt": datetime.now().astimezone().isoformat(timespec="seconds"),
+                "fallback": False,
+                "cached": False,
+                "cacheKey": key,
+                "filter": {"province": province, "major_id": major_id, "major": major, "school_level": school_level},
+            }
+            cache.setdefault("items", {})[key] = payload
+            cache["updatedAt"] = payload["generatedAt"]
+            self.save_province_school_distribution_analysis_cache(cache)
+            return payload
+        except Exception as exc:  # noqa: BLE001
+            payload = {
+                "content": fallback_content,
+                "sources": [],
+                "generatedAt": datetime.now().astimezone().isoformat(timespec="seconds"),
+                "fallback": True,
+                "fallbackReason": f"DeepSeek/SearXNG generation failed: {exc}",
+                "cacheKey": key,
+                "filter": {"province": province, "major_id": major_id, "major": major, "school_level": school_level},
+            }
+            return payload
+
+    def get_school_samples(
+        self,
+        raw_province: str | None = None,
+        raw_major: str | None = None,
+        raw_major_id: str | int | None = None,
+        raw_limit: str | int | None = None,
+    ) -> dict[str, Any]:
+        province = PROVINCE_SHORT_TO_FULL.get((raw_province or "").strip(), (raw_province or "").strip())
+        major = (raw_major or "").strip()
+        try:
+            major_id = int(raw_major_id or 0)
+        except ValueError:
+            major_id = 0
+        try:
+            limit = max(1, min(int(raw_limit or 5), 20))
+        except ValueError:
+            limit = 5
+        if not province:
+            raise ValueError("Missing province")
+        if major_id <= 0 and not major:
+            raise ValueError("Missing major")
+
+        province_where = f"s.province = {mysql_string_literal(province)}"
+        if major_id > 0:
+            major_where = f"m.id = {major_id}"
+        else:
+            major_literal = mysql_string_literal(major)
+            major_where = f"(m.title = {major_literal} OR m.code = {major_literal})"
+        seed_literal = mysql_string_literal(f"{province}|{major_id or major}")
+        rows = self.run_lengjing_query(
+            f"""
+            SELECT s.id AS school_id,
+                   m.id AS major_id,
+                   HEX(COALESCE(NULLIF(TRIM(s.title), ''), CONCAT('院校', s.id))) AS school_name_hex,
+                   HEX(COALESCE(NULLIF(TRIM(s.province), ''), '')) AS province_hex,
+                   HEX(COALESCE(NULLIF(TRIM(m.title), ''), '')) AS major_name_hex,
+                   HEX(COALESCE(NULLIF(TRIM(detail.college), ''), '')) AS college_hex,
+                   HEX(COALESCE(NULLIF(TRIM(detail.establish_date), ''), '')) AS establish_date_hex
+            FROM lengjing.ylt_claw_school s
+            JOIN lengjing.ylt_claw_major_school ms ON ms.school_id = s.id
+            JOIN lengjing.ylt_claw_major m ON m.id = ms.major_id AND m.id > 0
+            LEFT JOIN (
+                SELECT school_id,
+                       major_id,
+                       MAX(NULLIF(TRIM(college), '')) AS college,
+                       MAX(NULLIF(TRIM(establish_date), '')) AS establish_date
+                FROM lengjing.ylt_claw_school_major
+                WHERE COALESCE(delete_time, 0) = 0
+                GROUP BY school_id, major_id
+            ) detail ON detail.school_id = s.id AND detail.major_id = m.id
+            WHERE COALESCE(s.delete_time, 0) = 0
+              AND {province_where}
+              AND {major_where}
+            GROUP BY s.id, m.id, s.title, s.province, m.title, detail.college, detail.establish_date
+            ORDER BY MD5(CONCAT(CAST(s.id AS CHAR), '|', CAST(m.id AS CHAR), '|', {seed_literal})) ASC
+            LIMIT {limit};
+            """
+        )
+        count_rows = self.run_lengjing_query(
+            f"""
+            SELECT COUNT(DISTINCT s.id) AS total
+            FROM lengjing.ylt_claw_school s
+            JOIN lengjing.ylt_claw_major_school ms ON ms.school_id = s.id
+            JOIN lengjing.ylt_claw_major m ON m.id = ms.major_id AND m.id > 0
+            WHERE COALESCE(s.delete_time, 0) = 0
+              AND {province_where}
+              AND {major_where};
+            """
+        )
+        samples = []
+        for row in rows:
+            school_name = decode_mysql_hex_utf8(row.get("school_name_hex", ""))
+            college = decode_mysql_hex_utf8(row.get("college_hex", ""))
+            establish_date = decode_mysql_hex_utf8(row.get("establish_date_hex", ""))
+            major_name = decode_mysql_hex_utf8(row.get("major_name_hex", ""))
+            samples.append(
+                {
+                    "schoolId": int(row.get("school_id") or 0),
+                    "majorId": int(row.get("major_id") or 0),
+                    "schoolName": school_name,
+                    "school": school_name,
+                    "province": decode_mysql_hex_utf8(row.get("province_hex", "")),
+                    "major": major_name,
+                    "majorName": major_name,
+                    "collegeName": college or "暂无数据",
+                    "secondaryCollege": college or "暂无数据",
+                    "startYear": establish_date or "暂无数据",
+                    "openTime": establish_date or "暂无数据",
+                }
+            )
+        return {
+            "generatedAt": datetime.now().isoformat(timespec="seconds"),
+            "scope": {
+                "province": province,
+                "major": major or (samples[0]["majorName"] if samples else ""),
+                "majorId": major_id or (samples[0]["majorId"] if samples else 0),
+                "limit": limit,
+            },
+            "source": {
+                "database": "lengjing",
+                "tables": [
+                    "ylt_claw_school",
+                    "ylt_claw_major_school",
+                    "ylt_claw_major",
+                    "ylt_claw_school_major",
+                ],
+                "filter": "province + major only; city/county/district ignored",
+                "detailFields": {
+                    "collegeName": "ylt_claw_school_major.college",
+                    "openTime": "ylt_claw_school_major.establish_date",
+                },
+                "sampling": "stable MD5 order by province+major+school_id",
+            },
+            "total": int((count_rows[0] if count_rows else {}).get("total") or 0),
+            "items": samples,
+        }
+
+    def get_claw_school_compare(self, raw_ids: str | None = None, raw_major_id: str | int | None = None) -> list[dict[str, Any]]:
+        ids: list[int] = []
+        for item in (raw_ids or "").split(","):
+            try:
+                sid = int(item.strip())
+            except ValueError:
+                continue
+            if sid > 0 and sid not in ids:
+                ids.append(sid)
+        ids = ids[:3]
+        if not ids:
+            return []
+        try:
+            major_id = int(raw_major_id or 0)
+        except ValueError:
+            major_id = 0
+        id_literals = ", ".join(str(sid) for sid in ids)
+        major_join_filter = f" AND sm.major_id = {major_id}" if major_id > 0 else ""
+        rows = self.run_lengjing_query(
+            f"""
+            SELECT s.id,
+                   HEX(COALESCE(NULLIF(TRIM(s.title), ''), CONCAT('院校', s.id))) AS title_hex,
+                   HEX(COALESCE(NULLIF(TRIM(s.code), ''), '')) AS code_hex,
+                   HEX(COALESCE(NULLIF(TRIM(s.province), ''), '')) AS province_hex,
+                   HEX(COALESCE(NULLIF(TRIM(s.city), ''), '')) AS city_hex,
+                   HEX(COALESCE(NULLIF(TRIM(s.county), ''), '')) AS county_hex,
+                   HEX(COALESCE(NULLIF(TRIM(sm.college), ''), '')) AS college_hex,
+                   HEX(COALESCE(NULLIF(TRIM(sm.establish_date), ''), '')) AS establish_date_hex,
+                   HEX(COALESCE(NULLIF(TRIM(sm.is_double_high), ''), '')) AS is_double_high_hex,
+                   HEX(COALESCE(NULLIF(TRIM(sm.is_military_oriented), ''), '')) AS is_military_oriented_hex,
+                   HEX(COALESCE(NULLIF(TRIM(sm.enrollment_scale), ''), '')) AS enrollment_scale_hex,
+                   HEX(COALESCE(NULLIF(TRIM(sm.enrollment_trend), ''), '')) AS enrollment_trend_hex,
+                   HEX(COALESCE(NULLIF(TRIM(sm.admission_score), ''), '')) AS admission_score_hex,
+                   HEX(COALESCE(NULLIF(TRIM(sm.provincial_control_line), ''), '')) AS provincial_control_line_hex,
+                   HEX(COALESCE(NULLIF(TRIM(sm.student_quality), ''), '')) AS student_quality_hex,
+                   HEX(COALESCE(NULLIF(TRIM(sm.full_time_teachers), ''), '')) AS full_time_teachers_hex,
+                   HEX(COALESCE(NULLIF(TRIM(sm.senior_title_count), ''), '')) AS senior_title_count_hex,
+                   HEX(COALESCE(NULLIF(TRIM(sm.double_qualified_ratio), ''), '')) AS double_qualified_ratio_hex,
+                   HEX(COALESCE(NULLIF(TRIM(sm.leading_talent), ''), '')) AS leading_talent_hex,
+                   HEX(COALESCE(NULLIF(TRIM(sm.enterprise_part_time_count), ''), '')) AS enterprise_part_time_count_hex,
+                   HEX(COALESCE(NULLIF(TRIM(sm.teaching_competition_awards), ''), '')) AS teaching_competition_awards_hex,
+                   HEX(COALESCE(NULLIF(TRIM(sm.has_teaching_innovation_team), ''), '')) AS has_teaching_innovation_team_hex,
+                   HEX(COALESCE(NULLIF(TRIM(sm.training_objective), ''), '')) AS training_objective_hex,
+                   HEX(COALESCE(NULLIF(TRIM(sm.courses), ''), '')) AS courses_hex,
+                   HEX(COALESCE(NULLIF(TRIM(sm.premium_courses), ''), '')) AS premium_courses_hex,
+                   HEX(COALESCE(NULLIF(TRIM(sm.planning_textbooks), ''), '')) AS planning_textbooks_hex,
+                   HEX(COALESCE(NULLIF(TRIM(sm.resource_database), ''), '')) AS resource_database_hex,
+                   HEX(COALESCE(NULLIF(TRIM(sm.training_conditions), ''), '')) AS training_conditions_hex,
+                   HEX(COALESCE(NULLIF(TRIM(sm.teaching_achievement_awards), ''), '')) AS teaching_achievement_awards_hex,
+                   HEX(COALESCE(NULLIF(TRIM(sm.has_industry_college), ''), '')) AS has_industry_college_hex,
+                   HEX(COALESCE(NULLIF(TRIM(sm.has_two_integration), ''), '')) AS has_two_integration_hex,
+                   HEX(COALESCE(NULLIF(TRIM(sm.has_apprenticeship), ''), '')) AS has_apprenticeship_hex,
+                   HEX(COALESCE(NULLIF(TRIM(sm.internationalization), ''), '')) AS internationalization_hex,
+                   HEX(COALESCE(NULLIF(TRIM(sm.total_graduates), ''), '')) AS total_graduates_hex,
+                   HEX(COALESCE(NULLIF(TRIM(sm.vocational_training), ''), '')) AS vocational_training_hex,
+                   HEX(COALESCE(NULLIF(TRIM(sm.skill_competition_awards), ''), '')) AS skill_competition_awards_hex,
+                   HEX(COALESCE(NULLIF(TRIM(sm.employment_direction), ''), '')) AS employment_direction_hex,
+                   HEX(COALESCE(NULLIF(TRIM(sm.employment_status), ''), '')) AS employment_status_hex,
+                   HEX(COALESCE(NULLIF(TRIM(sm.further_education), ''), '')) AS further_education_hex,
+                   HEX(COALESCE(NULLIF(TRIM(sm.research_projects), ''), '')) AS research_projects_hex,
+                   HEX(COALESCE(NULLIF(TRIM(sm.social_service), ''), '')) AS social_service_hex,
+                   HEX(COALESCE(NULLIF(TRIM(sm.standard_setting), ''), '')) AS standard_setting_hex,
+                   HEX(COALESCE(NULLIF(TRIM(sm.paper_count), ''), '')) AS paper_count_hex,
+                   HEX(COALESCE(NULLIF(TRIM(sm.patent_count), ''), '')) AS patent_count_hex,
+                   HEX(COALESCE(NULLIF(TRIM(sm.major_name), ''), '')) AS major_name_hex,
+                   HEX(COALESCE(NULLIF(TRIM(m.code), ''), '')) AS major_code_hex,
+                   HEX(COALESCE(NULLIF(TRIM(m.type), ''), '')) AS major_category_hex
+            FROM lengjing.ylt_claw_school s
+            LEFT JOIN lengjing.ylt_claw_school_major sm ON sm.school_id = s.id AND COALESCE(sm.delete_time, 0) = 0 {major_join_filter}
+            LEFT JOIN lengjing.ylt_claw_major m ON m.id = sm.major_id
+            WHERE s.id IN ({id_literals})
+              AND COALESCE(s.delete_time, 0) = 0
+            GROUP BY s.id
+            ORDER BY FIELD(s.id, {id_literals});
+            """
+        )
+        text_fields = [
+            "title", "code", "province", "city", "county", "college", "establish_date", "is_double_high",
+            "is_military_oriented", "enrollment_scale", "enrollment_trend", "admission_score",
+            "provincial_control_line", "student_quality", "full_time_teachers", "senior_title_count",
+            "double_qualified_ratio", "leading_talent", "enterprise_part_time_count", "teaching_competition_awards",
+            "has_teaching_innovation_team", "training_objective", "courses", "premium_courses", "planning_textbooks",
+            "resource_database", "training_conditions", "teaching_achievement_awards", "has_industry_college",
+            "has_two_integration", "has_apprenticeship", "internationalization", "total_graduates",
+            "vocational_training", "skill_competition_awards", "employment_direction", "employment_status",
+            "further_education", "research_projects", "social_service", "standard_setting", "paper_count", "patent_count",
+        ]
+        output = []
+        for row in rows:
+            item: dict[str, Any] = {"id": int(row.get("id") or 0)}
+            for field in text_fields:
+                item[field] = decode_mysql_hex_utf8(row.get(f"{field}_hex", ""))
+            major_name = decode_mysql_hex_utf8(row.get("major_name_hex", ""))
+            if major_name:
+                item["major_info"] = [
+                    {
+                        "major_name": major_name,
+                        "major_code": decode_mysql_hex_utf8(row.get("major_code_hex", "")),
+                        "major_category": decode_mysql_hex_utf8(row.get("major_category_hex", "")),
+                    }
+                ]
+            else:
+                item["major_info"] = []
+            output.append(item)
+        return output
+
+    def get_claw_positions(self) -> dict[str, Any]:
+        rows = self.run_lengjing_query(
+            """
+            SELECT id,
+                   parent_id,
+                   level,
+                   COALESCE(NULLIF(TRIM(title), ''), '未命名岗位') AS title,
+                   COALESCE(major_id, 0) AS major_id,
+                   COALESCE(NULLIF(TRIM(type), ''), '') AS type
+            FROM lengjing.ylt_claw_positions
+            WHERE COALESCE(delete_time, 0) = 0
+            ORDER BY level ASC, parent_id ASC, id ASC;
+            """
+        )
+        items = [
+            {
+                "id": int(row.get("id") or 0),
+                "parent_id": int(row.get("parent_id") or 0),
+                "level": int(row.get("level") or 0),
+                "title": row.get("title") or "未命名岗位",
+                "major_id": int(row.get("major_id") or 0),
+                "type": row.get("type") or "",
+            }
+            for row in rows
+            if int(row.get("id") or 0) > 0
+        ]
+        return {
+            "items": items,
+            "levels": {
+                "l1": sum(1 for item in items if item["level"] == 1),
+                "l2": sum(1 for item in items if item["level"] == 2),
+                "l3": sum(1 for item in items if item["level"] == 3),
+            },
+        }
+
+    def selected_position_row_specs(
+        self,
+        raw_position_titles: str | None = None,
+        raw_position_ids: str | None = None,
+        raw_l1_ids: str | None = None,
+        raw_l2_ids: str | None = None,
+        raw_l3_ids: str | None = None,
+        raw_title: str | None = None,
+    ) -> list[dict[str, Any]]:
+        position_ids = split_query_ints(raw_position_ids)
+        l1_ids = split_query_ints(raw_l1_ids)
+        l2_ids = split_query_ints(raw_l2_ids)
+        l3_ids = split_query_ints(raw_l3_ids)
+        explicit_position_inputs: list[tuple[int, str | None]] = []
+        if position_ids:
+            explicit_position_inputs.extend((item, None) for item in position_ids)
+        else:
+            explicit_position_inputs.extend((item, "l1") for item in l1_ids)
+            explicit_position_inputs.extend((item, "l2") for item in l2_ids)
+            explicit_position_inputs.extend((item, None) for item in l3_ids)
+
+        specs: list[dict[str, Any]] = []
+        seen: set[tuple[str, str]] = set()
+        if explicit_position_inputs:
+            input_ids = sorted({item_id for item_id, _ in explicit_position_inputs if item_id > 0})
+            position_rows: list[dict[str, Any]] = []
+            if input_ids:
+                position_rows = self.run_lengjing_query(
+                    f"""
+                    SELECT id,
+                           COALESCE(NULLIF(TRIM(title), ''), '') AS title,
+                           COALESCE(parent_id, 0) AS parent_id,
+                           COALESCE(level, 0) AS level
+                    FROM lengjing.ylt_claw_positions
+                    WHERE COALESCE(delete_time, 0) = 0
+                      AND (
+                        id IN ({sql_int_list(input_ids)})
+                        OR parent_id IN ({sql_int_list(input_ids)})
+                        OR parent_id IN (
+                            SELECT id
+                            FROM lengjing.ylt_claw_positions
+                            WHERE COALESCE(delete_time, 0) = 0
+                              AND parent_id IN ({sql_int_list(input_ids)})
+                        )
+                      )
+                    ORDER BY level ASC, parent_id ASC, id ASC;
+                    """
+                )
+            position_by_id = {int(row.get("id") or 0): row for row in position_rows}
+            children_by_parent: dict[int, list[dict[str, Any]]] = {}
+            for row in position_rows:
+                parent_id = int(row.get("parent_id") or 0)
+                children_by_parent.setdefault(parent_id, []).append(row)
+
+            def add_leaf_specs(position_id: int, forced_level: str | None = None) -> bool:
+                row = position_by_id.get(position_id)
+                actual_level = int(row.get("level") or 0) if row else 0
+                if forced_level == "l1":
+                    actual_level = 1
+                elif forced_level == "l2":
+                    actual_level = 2
+                leaf_rows: list[dict[str, Any]] = []
+                if actual_level == 3:
+                    if row:
+                        leaf_rows = [row]
+                elif actual_level == 2:
+                    leaf_rows = [
+                        child
+                        for child in children_by_parent.get(position_id, [])
+                        if int(child.get("level") or 0) == 3
+                    ]
+                elif actual_level == 1:
+                    for l2_row in children_by_parent.get(position_id, []):
+                        if int(l2_row.get("level") or 0) != 2:
+                            continue
+                        leaf_rows.extend([
+                            child
+                            for child in children_by_parent.get(int(l2_row.get("id") or 0), [])
+                            if int(child.get("level") or 0) == 3
+                        ])
+                if not leaf_rows and row and actual_level in {1, 2}:
+                    leaf_rows = [row]
+                if not leaf_rows and row:
+                    leaf_rows = [row]
+                if not leaf_rows:
+                    return False
+                for leaf in leaf_rows:
+                    item_id = int(leaf.get("id") or 0)
+                    if item_id <= 0:
+                        continue
+                    leaf_level = int(leaf.get("level") or 0)
+                    relation_column = "l3_position_id" if leaf_level == 3 else ("l2_position_id" if leaf_level == 2 else "l1_position_id")
+                    level_key = "l3" if leaf_level == 3 else ("l2" if leaf_level == 2 else "l1")
+                    key = (relation_column, str(item_id))
+                    if key in seen:
+                        continue
+                    seen.add(key)
+                    title = leaf.get("title", "") or f"岗位ID {item_id}"
+                    specs.append({
+                        "key": f"{level_key}:{item_id}",
+                        "jobName": title,
+                        "positionTitle": title,
+                        "mode": "structured",
+                        "level": level_key,
+                        "positionId": item_id,
+                        "relationColumn": relation_column,
+                        "relationFilterSql": f"rel.{relation_column} = {int(item_id)}",
+                    })
+                return True
+
+            for item_id, forced_level in explicit_position_inputs:
+                if item_id <= 0:
+                    continue
+                handled = add_leaf_specs(item_id, forced_level)
+                if not handled:
+                    key = ("l3_position_id", str(item_id))
+                    if key in seen:
+                        continue
+                    seen.add(key)
+                    title = f"岗位ID {item_id}"
+                    specs.append({
+                        "key": f"l3:{item_id}",
+                        "jobName": title,
+                        "positionTitle": title,
+                        "mode": "structured",
+                        "level": "l3",
+                        "positionId": item_id,
+                        "relationColumn": "l3_position_id",
+                        "relationFilterSql": f"rel.l3_position_id = {int(item_id)}",
+                    })
+            if specs:
+                return specs
+
+            for item_id, forced_level in explicit_position_inputs:
+                if item_id <= 0:
+                    continue
+                column = "l1_position_id" if forced_level == "l1" else ("l2_position_id" if forced_level == "l2" else "l3_position_id")
+                level = "l1" if forced_level == "l1" else ("l2" if forced_level == "l2" else "l3")
+                key = (column, str(item_id))
+                if key in seen:
+                    continue
+                seen.add(key)
+                title = f"岗位ID {item_id}"
+                specs.append({
+                    "key": f"{level}:{item_id}",
+                    "jobName": title,
+                    "positionTitle": title,
+                    "mode": "structured",
+                    "level": level,
+                    "positionId": item_id,
+                    "relationColumn": column,
+                    "relationFilterSql": f"rel.{column} = {int(item_id)}",
+                })
+            return specs
+
+        title_items = split_query_list(raw_position_titles) or split_query_list(raw_title)
+        for item in title_items:
+            clean_item = clean_recruitment_job_name(item) or item
+            if not clean_item:
+                continue
+            key = ("title", clean_item)
+            if key in seen:
+                continue
+            seen.add(key)
+            literal = mysql_string_literal(clean_item)
+            like_literal = mysql_string_literal(f"%{clean_item}%")
+            position_rows = self.run_lengjing_query(
+                f"""
+                SELECT id
+                FROM lengjing.ylt_claw_positions
+                WHERE COALESCE(delete_time, 0) = 0
+                  AND (TRIM(title) = {literal} OR title LIKE {like_literal});
+                """
+            )
+            matched_position_ids = [
+                int(row.get("id") or 0)
+                for row in position_rows
+                if int(row.get("id") or 0) > 0
+            ]
+            relation_position_filter = "0=1"
+            if matched_position_ids:
+                id_sql = sql_int_list(matched_position_ids)
+                relation_position_filter = (
+                    f"(rel.l1_position_id IN ({id_sql}) "
+                    f"OR rel.l2_position_id IN ({id_sql}) "
+                    f"OR rel.l3_position_id IN ({id_sql}))"
+                )
+            specs.append({
+                "key": f"title:{clean_item}",
+                "jobName": clean_item,
+                "positionTitle": clean_item,
+                "mode": "positionTitle",
+                "positionId": None,
+                "relationColumn": None,
+                "relationFilterSql": (
+                    f"(TRIM(p.title) = {literal} OR p.title LIKE {like_literal} "
+                    f"OR TRIM(j2.title) = {literal} OR j2.title LIKE {like_literal})"
+                ),
+                "jobTitleFilterSql": f"(TRIM(j.title) = {literal} OR j.title LIKE {like_literal})",
+                "jobTitleFilterSqlJ2": f"(TRIM(j2.title) = {literal} OR j2.title LIKE {like_literal})",
+                "relationPositionFilterSql": relation_position_filter,
+                "matchedPositionIds": matched_position_ids,
+            })
+        return specs
+
+    def get_job_attribute_rows_by_position(
+        self,
+        *,
+        raw_title: str | None = None,
+        raw_province: str | None = None,
+        raw_city: str | None = None,
+        raw_district: str | None = None,
+        raw_region: str | None = None,
+        raw_position_titles: str | None = None,
+        raw_position_ids: str | None = None,
+        raw_l1_ids: str | None = None,
+        raw_l2_ids: str | None = None,
+        raw_l3_ids: str | None = None,
+        field_name: str,
+        levels: tuple[str, ...],
+        normalizer: Callable[[str], str],
+        row_label_map: dict[str, str] | None = None,
+    ) -> list[dict[str, Any]]:
+        scope = normalize_talent_demand_scope(raw_region, raw_province, raw_city, raw_district)
+        province = str(scope["province"])
+        city = str(scope["city"])
+        district = str(scope["district"])
+        region_provinces = tuple(scope["regionProvinces"])
+        fallback_threshold = 5
+        scope_candidates: list[tuple[str, str, str, tuple[str, ...], str, str]] = []
+        if province and city and district:
+            scope_candidates.append((province, city, district, (), "district", ""))
+            scope_candidates.append((province, city, "", (), "city", "当前区县该岗位样本不足，已回退到所选城市口径。"))
+            scope_candidates.append((province, "", "", (), "province", "当前区县/城市该岗位样本不足，已回退到所选省份口径。"))
+        elif province and city:
+            scope_candidates.append((province, city, "", (), "city", ""))
+            scope_candidates.append((province, "", "", (), "province", "当前城市该岗位样本不足，已回退到所选省份口径。"))
+        elif province:
+            scope_candidates.append((province, "", "", (), "province", ""))
+        elif region_provinces:
+            scope_candidates.append(("", "", "", region_provinces, "region", ""))
+        else:
+            scope_candidates.append(("", "", "", (), "national", ""))
+        specs = self.selected_position_row_specs(
+            raw_position_titles=raw_position_titles,
+            raw_position_ids=raw_position_ids,
+            raw_l1_ids=raw_l1_ids,
+            raw_l2_ids=raw_l2_ids,
+            raw_l3_ids=raw_l3_ids,
+            raw_title=raw_title,
+        )
+        row_scope_where = talent_demand_scope_where_sql("j", province=province, region_provinces=region_provinces)
+        row_scope_where_j2 = talent_demand_scope_where_sql("j2", province=province, region_provinces=region_provinces)
+        output: list[dict[str, Any]] = []
+        for spec in specs:
+            if spec["mode"] == "structured":
+                relation_join = f"""
+                JOIN (
+                    SELECT DISTINCT rel.job_id
+                    FROM lengjing.ylt_claw_job_position_relation rel
+                    WHERE rel.match_confidence > 0
+                      AND {spec["relationFilterSql"]}
+                ) rel_filter ON rel_filter.job_id = j.id
+                """
+            else:
+                relation_join = f"""
+                JOIN (
+                    SELECT j2.id AS job_id
+                    FROM lengjing.ylt_claw_jobs j2
+                    WHERE j2.status = 1 AND j2.delete_time = 0
+                      {row_scope_where_j2}
+                      AND {spec["jobTitleFilterSqlJ2"]}
+                    UNION
+                    SELECT rel.job_id
+                    FROM lengjing.ylt_claw_job_position_relation rel
+                    WHERE rel.match_confidence > 0
+                      AND {spec["relationPositionFilterSql"]}
+                ) rel_filter ON rel_filter.job_id = j.id
+                """
+            title_filter = ""
+            rows = self.run_lengjing_query(
+                f"""
+                SELECT COALESCE(NULLIF(TRIM(j.{field_name}), ''), '') AS attr_value,
+                       COALESCE(NULLIF(TRIM(j.province), ''), '') AS raw_province,
+                       COALESCE(NULLIF(TRIM(j.city), ''), '') AS raw_city,
+                       COALESCE(NULLIF(TRIM(j.county), ''), '') AS raw_county,
+                       COUNT(*) AS count
+                FROM lengjing.ylt_claw_jobs j
+                {relation_join}
+                WHERE j.status = 1 AND j.delete_time = 0
+                  {row_scope_where}
+                  {title_filter}
+                GROUP BY raw_province, raw_city, raw_county, attr_value;
+                """
+            )
+            original_total = 0
+            selected_total = 0
+            selected_buckets = {level: 0 for level in levels}
+            selected_scope = scope_candidates[0]
+            fallback_reason = ""
+            for index, candidate in enumerate(scope_candidates):
+                candidate_province, candidate_city, candidate_district, candidate_regions, _scope_type, reason = candidate
+                buckets = {level: 0 for level in levels}
+                total = 0
+                for row in rows:
+                    if not job_row_matches_scope(row, candidate_province, candidate_city, candidate_district, candidate_regions):
+                        continue
+                    count = int(row.get("count", "0") or 0)
+                    level = normalizer(row.get("attr_value", ""))
+                    buckets[level] = buckets.get(level, 0) + count
+                    total += count
+                if index == 0:
+                    original_total = total
+                if total >= fallback_threshold or index == len(scope_candidates) - 1:
+                    selected_total = total
+                    selected_buckets = buckets
+                    selected_scope = candidate
+                    fallback_reason = reason if index > 0 else ""
+                    break
+            selected_province, selected_city, selected_district, selected_regions, selected_scope_type, _ = selected_scope
+            display_buckets = {
+                (row_label_map or {}).get(level, level): selected_buckets[level]
+                for level in levels
+            }
+            display_pct = {
+                (row_label_map or {}).get(level, level): round(selected_buckets[level] * 100 / selected_total, 2) if selected_total else 0
+                for level in levels
+            }
+            output.append({
+                "jobName": spec["jobName"],
+                "positionTitle": spec["positionTitle"],
+                "positionId": spec.get("positionId"),
+                "positionLevel": spec.get("level"),
+                "total": selected_total,
+                "originalTotal": original_total,
+                "buckets": display_buckets,
+                "pct": display_pct,
+                "sampleTooSmall": selected_total < 20,
+                "fallbackLevel": selected_scope_type,
+                "fallbackReason": fallback_reason or None,
+                "rowScope": {
+                    "province": selected_province or None,
+                    "city": format_talent_demand_city_scope(selected_city) if selected_city else None,
+                    "district": selected_district or None,
+                    "regionProvinces": list(selected_regions),
+                },
+                "matchMode": spec["mode"],
+                "source": {
+                    "mode": spec["mode"],
+                    "positionId": spec.get("positionId"),
+                    "level": spec.get("level"),
+                },
+            })
+        return output
+
+    def get_job_attribute_distribution(
+        self,
+        *,
+        raw_title: str | None = None,
+        raw_province: str | None = None,
+        raw_city: str | None = None,
+        raw_district: str | None = None,
+        raw_region: str | None = None,
+        raw_position_titles: str | None = None,
+        raw_position_ids: str | None = None,
+        raw_l1_ids: str | None = None,
+        raw_l2_ids: str | None = None,
+        raw_l3_ids: str | None = None,
+        field_name: str,
+        levels: tuple[str, ...],
+        normalizer: Callable[[str], str],
+        filter_name: str,
+    ) -> dict[str, Any]:
         title = (raw_title or "").strip()
+        scope = normalize_talent_demand_scope(raw_region, raw_province, raw_city, raw_district)
+        province = str(scope["province"])
+        city = str(scope["city"])
+        district = str(scope["district"])
+        region_provinces = tuple(scope["regionProvinces"])
+        has_region_context = bool(province or city or district or region_provinces)
+        position_ids = split_query_ints(raw_position_ids)
+        l1_ids = split_query_ints(raw_l1_ids)
+        l2_ids = split_query_ints(raw_l2_ids)
+        l3_ids = split_query_ints(raw_l3_ids)
+        position_titles = split_query_list(raw_position_titles)
+        has_position_filter = has_structured_position_filter(position_ids, l1_ids, l2_ids, l3_ids)
+        has_position_title_filter = bool(position_titles)
+        has_context_filter = bool(has_region_context or has_position_filter or has_position_title_filter)
+        ignore_title_filter = bool(title and has_context_filter)
         title_options_rows = self.run_lengjing_query(
             """
             SELECT COALESCE(NULLIF(TRIM(title), ''), '未命名职位') AS title,
@@ -1636,8 +7046,8 @@ class PolicyContentState:
         ]
 
         match_mode = "all"
-        where_clause = "status = 1 AND delete_time = 0"
-        if title:
+        title_filter = ""
+        if title and not ignore_title_filter:
             exact_literal = mysql_string_literal(title)
             exact_total_rows = self.run_lengjing_query(
                 f"""
@@ -1649,62 +7059,443 @@ class PolicyContentState:
             )
             exact_total = int(exact_total_rows[0].get("total", "0") or 0) if exact_total_rows else 0
             if exact_total > 0:
-                where_clause += f" AND TRIM(title) = {exact_literal}"
+                title_filter = f" AND TRIM(j.title) = {exact_literal}"
                 match_mode = "exact"
             else:
                 like_literal = mysql_string_literal(f"%{title}%")
-                where_clause += f" AND title LIKE {like_literal}"
+                title_filter = f" AND j.title LIKE {like_literal}"
                 match_mode = "fuzzy"
+        elif title and ignore_title_filter:
+            match_mode = "ignored_context_title"
+        if has_position_filter:
+            rel_filter = position_relation_filter_sql(position_ids, l1_ids, l2_ids, l3_ids)
+            relation_join = f"""
+            JOIN (
+                SELECT DISTINCT job_id
+                FROM lengjing.ylt_claw_job_position_relation
+                WHERE {rel_filter}
+            ) rel_filter ON rel_filter.job_id = j.id
+            """
+            match_mode = "structured_position"
+        elif has_position_title_filter:
+            title_clauses: list[str] = []
+            matched_position_ids: list[int] = []
+            for item in position_titles:
+                clean_item = clean_recruitment_job_name(item) or item
+                literal = mysql_string_literal(clean_item)
+                like_literal = mysql_string_literal(f"%{clean_item}%")
+                title_clauses.append(f"(TRIM(j2.title) = {literal} OR j2.title LIKE {like_literal})")
+                position_rows = self.run_lengjing_query(
+                    f"""
+                    SELECT id
+                    FROM lengjing.ylt_claw_positions
+                    WHERE COALESCE(delete_time, 0) = 0
+                      AND (TRIM(title) = {literal} OR title LIKE {like_literal});
+                    """
+                )
+                for row in position_rows:
+                    position_id = int(row.get("id") or 0)
+                    if position_id > 0 and position_id not in matched_position_ids:
+                        matched_position_ids.append(position_id)
+            position_title_filter = " OR ".join(title_clauses) if title_clauses else "1=0"
+            relation_position_filter = "0=1"
+            if matched_position_ids:
+                id_sql = sql_int_list(matched_position_ids)
+                relation_position_filter = (
+                    f"(rel.l1_position_id IN ({id_sql}) "
+                    f"OR rel.l2_position_id IN ({id_sql}) "
+                    f"OR rel.l3_position_id IN ({id_sql}))"
+                )
+            relation_join = f"""
+            JOIN (
+                SELECT j2.id AS job_id
+                FROM lengjing.ylt_claw_jobs j2
+                WHERE j2.status = 1 AND j2.delete_time = 0
+                  AND ({position_title_filter})
+                UNION
+                SELECT rel.job_id
+                FROM lengjing.ylt_claw_job_position_relation rel
+                WHERE rel.match_confidence > 0
+                  AND {relation_position_filter}
+            ) rel_filter ON rel_filter.job_id = j.id
+            """
+            match_mode = "position_title_relation"
+        else:
+            relation_join = ""
 
+        distribution_scope_where = talent_demand_scope_where_sql("j", province=province, region_provinces=region_provinces)
         rows = self.run_lengjing_query(
             f"""
-            SELECT COALESCE(NULLIF(TRIM(qualification), ''), '') AS qualification,
+            SELECT raw_province, raw_city, raw_county, attr_value, SUM(count) AS count
+            FROM (
+            SELECT COALESCE(NULLIF(TRIM(j.{field_name}), ''), '') AS attr_value,
+                   COALESCE(NULLIF(TRIM(j.province), ''), '') AS raw_province,
+                   COALESCE(NULLIF(TRIM(j.city), ''), '') AS raw_city,
+                   COALESCE(NULLIF(TRIM(j.county), ''), '') AS raw_county,
                    COUNT(*) AS count
-            FROM lengjing.ylt_claw_jobs
-            WHERE {where_clause}
-            GROUP BY qualification;
+            FROM lengjing.ylt_claw_jobs j
+            {relation_join}
+            WHERE j.status = 1 AND j.delete_time = 0
+              {distribution_scope_where}
+              {title_filter}
+            GROUP BY raw_province, raw_city, raw_county, attr_value
+            ) t
+            GROUP BY raw_province, raw_city, raw_county, attr_value;
             """
         )
-        counts = {level: 0 for level in EDUCATION_DISTRIBUTION_LEVELS}
-        total = 0
-        for row in rows:
-            count = int(row.get("count", "0") or 0)
-            level = normalize_education_level(row.get("qualification", ""))
-            counts[level] = counts.get(level, 0) + count
-            total += count
+
+        scope_candidates: list[tuple[str, str, str, tuple[str, ...], str, str]] = []
+        if province and city and district:
+            scope_candidates.append((province, city, district, (), "district", "当前区县岗位样本不足，已回退到所选城市统计。"))
+            scope_candidates.append((province, city, "", (), "city", "当前区县岗位样本不足，已回退到所选城市统计。"))
+            scope_candidates.append((province, "", "", (), "province", "当前区县/城市岗位样本不足，已回退到所选省份统计。"))
+        elif province and city:
+            scope_candidates.append((province, city, "", (), "city", "当前城市岗位样本不足，已回退到所选省份统计。"))
+            scope_candidates.append((province, "", "", (), "province", "当前城市岗位样本不足，已回退到所选省份统计。"))
+        elif province:
+            scope_candidates.append((province, "", "", (), "province", ""))
+        elif region_provinces:
+            scope_candidates.append(("", "", "", region_provinces, "region", ""))
+        else:
+            scope_candidates.append(("", "", "", (), "national", ""))
+
+        selected_counts = {level: 0 for level in levels}
+        selected_total = 0
+        selected_scope_type = scope_candidates[0][4] if scope_candidates else "national"
+        selected_filter_province = scope_candidates[0][0] if scope_candidates else ""
+        selected_filter_city = scope_candidates[0][1] if scope_candidates else ""
+        selected_filter_district = scope_candidates[0][2] if scope_candidates else ""
+        selected_filter_regions = scope_candidates[0][3] if scope_candidates else ()
+        fallback = ""
+        fallback_reason = ""
+
+        for index, (candidate_province, candidate_city, candidate_district, candidate_regions, scope_type, reason) in enumerate(scope_candidates):
+            counts = {level: 0 for level in levels}
+            total = 0
+            for row in rows:
+                if not job_row_matches_scope(row, candidate_province, candidate_city, candidate_district, candidate_regions):
+                    continue
+                count = int(row.get("count", "0") or 0)
+                level = normalizer(row.get("attr_value", ""))
+                counts[level] = counts.get(level, 0) + count
+                total += count
+            if total >= 20 or index == len(scope_candidates) - 1:
+                selected_counts = counts
+                selected_total = total
+                selected_scope_type = scope_type
+                selected_filter_province = candidate_province
+                selected_filter_city = candidate_city
+                selected_filter_district = candidate_district
+                selected_filter_regions = candidate_regions
+                if index > 0:
+                    fallback = scope_type
+                    fallback_reason = reason
+                break
 
         distribution = [
             {
                 "level": level,
-                "count": counts[level],
-                "percent": round(counts[level] * 100 / total, 2) if total else 0,
+                "count": selected_counts[level],
+                "percent": round(selected_counts[level] * 100 / selected_total, 2) if selected_total else 0,
             }
-            for level in EDUCATION_DISTRIBUTION_LEVELS
+            for level in levels
         ]
+        by_position_rows = self.get_job_attribute_rows_by_position(
+            raw_title=raw_title,
+            raw_province=raw_province,
+            raw_city=raw_city,
+            raw_district=raw_district,
+            raw_region=raw_region,
+            raw_position_titles=raw_position_titles,
+            raw_position_ids=raw_position_ids,
+            raw_l1_ids=raw_l1_ids,
+            raw_l2_ids=raw_l2_ids,
+            raw_l3_ids=raw_l3_ids,
+            field_name=field_name,
+            levels=levels,
+            normalizer=normalizer,
+            row_label_map={
+                "高中及以下": "高中及中专技校",
+                "硕士及上": "硕士及以上",
+            } if field_name == "qualification" else None,
+        )
 
         return {
             "generatedAt": datetime.now().astimezone().isoformat(timespec="seconds"),
             "scope": {
                 "title": title or None,
                 "matchMode": match_mode,
+                "region": scope["region"],
+                "province": province or None,
+                "city": format_talent_demand_city_scope(city) if city else None,
+                "district": district or None,
+                "fallback": fallback or None,
+                "fallbackReason": fallback_reason or None,
+                "scopeType": selected_scope_type,
+                f"{filter_name}Filter": {
+                    "province": selected_filter_province or None,
+                    "city": format_talent_demand_city_scope(selected_filter_city) if selected_filter_city else None,
+                    "district": selected_filter_district or None,
+                    "regionProvinces": list(selected_filter_regions),
+                },
+                "ignoredReportFilters": {
+                    "title": title or None,
+                    "positionTitles": position_titles,
+                    "positionIds": position_ids,
+                    "l1Ids": l1_ids,
+                    "l2Ids": l2_ids,
+                    "l3Ids": l3_ids,
+                    "reason": "distribution follows report region/position context; independent title dropdown is ignored" if ignore_title_filter else None,
+                } if ignore_title_filter else None,
+                "positionFilter": {
+                    "titles": position_titles,
+                    "positionIds": position_ids,
+                    "l1Ids": l1_ids,
+                    "l2Ids": l2_ids,
+                    "l3Ids": l3_ids,
+                    "mode": "structured" if has_position_filter else ("positionTitle" if has_position_title_filter else "none"),
+                },
             },
-            "total": total,
+            "total": selected_total,
             "distribution": distribution,
+            "rows": by_position_rows,
             "titleOptions": title_options,
         }
 
-    def get_salary_distribution(self, raw_title: str | None = None, raw_province: str | None = None) -> dict[str, Any]:
+    def get_education_distribution(
+        self,
+        raw_title: str | None = None,
+        raw_province: str | None = None,
+        raw_city: str | None = None,
+        raw_district: str | None = None,
+        raw_region: str | None = None,
+        raw_position_titles: str | None = None,
+        raw_position_ids: str | None = None,
+        raw_l1_ids: str | None = None,
+        raw_l2_ids: str | None = None,
+        raw_l3_ids: str | None = None,
+    ) -> dict[str, Any]:
+        return self.get_job_attribute_distribution(
+            raw_title=raw_title,
+            raw_province=raw_province,
+            raw_city=raw_city,
+            raw_district=raw_district,
+            raw_region=raw_region,
+            raw_position_titles=raw_position_titles,
+            raw_position_ids=raw_position_ids,
+            raw_l1_ids=raw_l1_ids,
+            raw_l2_ids=raw_l2_ids,
+            raw_l3_ids=raw_l3_ids,
+            field_name="qualification",
+            levels=EDUCATION_DISTRIBUTION_LEVELS,
+            normalizer=normalize_education_level,
+            filter_name="education",
+        )
+
+    def get_salary_rows_by_position(
+        self,
+        *,
+        raw_title: str | None = None,
+        raw_province: str | None = None,
+        raw_city: str | None = None,
+        raw_district: str | None = None,
+        raw_region: str | None = None,
+        raw_position_titles: str | None = None,
+        raw_position_ids: str | None = None,
+        raw_l1_ids: str | None = None,
+        raw_l2_ids: str | None = None,
+        raw_l3_ids: str | None = None,
+    ) -> list[dict[str, Any]]:
+        scope = normalize_talent_demand_scope(raw_region, raw_province, raw_city, raw_district)
+        province = str(scope["province"])
+        city = str(scope["city"])
+        district = str(scope["district"])
+        region_provinces = tuple(scope["regionProvinces"])
+        fallback_threshold = 5
+        scope_candidates: list[tuple[str, str, str, tuple[str, ...], str, str]] = []
+        if province and city and district:
+            scope_candidates.append((province, city, district, (), "district", ""))
+            scope_candidates.append((province, city, "", (), "city", "当前区县该岗位薪资样本不足，已回退到所选城市口径。"))
+            scope_candidates.append((province, "", "", (), "province", "当前区县/城市该岗位薪资样本不足，已回退到所选省份口径。"))
+        elif province and city:
+            scope_candidates.append((province, city, "", (), "city", ""))
+            scope_candidates.append((province, "", "", (), "province", "当前城市该岗位薪资样本不足，已回退到所选省份口径。"))
+        elif province:
+            scope_candidates.append((province, "", "", (), "province", ""))
+        elif region_provinces:
+            scope_candidates.append(("", "", "", region_provinces, "region", ""))
+        else:
+            scope_candidates.append(("", "", "", (), "national", ""))
+        specs = self.selected_position_row_specs(
+            raw_position_titles=raw_position_titles,
+            raw_position_ids=raw_position_ids,
+            raw_l1_ids=raw_l1_ids,
+            raw_l2_ids=raw_l2_ids,
+            raw_l3_ids=raw_l3_ids,
+            raw_title=raw_title,
+        )
+        label_map = {
+            "2k以下": "2000以下",
+            "2-4k": "2000-4000",
+            "4-6k": "4000-6000",
+            "6-8k": "6000-8000",
+            "8-10k": "8000-10000",
+            "10-15k": "1.0-1.5万",
+            "15-20k": "1.5-2.0万",
+            "20k以上": "2.0万以上",
+        }
+        output: list[dict[str, Any]] = []
+        for spec in specs:
+            rel_filter_sql = spec["relationFilterSql"]
+            if spec["mode"] == "structured":
+                relation_join = f"""
+                JOIN (
+                    SELECT DISTINCT rel.job_id
+                    FROM lengjing.ylt_claw_job_position_relation rel
+                    WHERE rel.match_confidence > 0
+                      AND {rel_filter_sql}
+                ) rel_filter ON rel_filter.job_id = j.id
+                """
+            else:
+                relation_join = f"""
+                JOIN (
+                    SELECT j2.id AS job_id
+                    FROM lengjing.ylt_claw_jobs j2
+                    WHERE j2.status = 1 AND j2.delete_time = 0
+                      AND {spec["jobTitleFilterSqlJ2"]}
+                    UNION
+                    SELECT rel.job_id
+                    FROM lengjing.ylt_claw_job_position_relation rel
+                    WHERE rel.match_confidence > 0
+                      AND {spec["relationPositionFilterSql"]}
+                ) rel_filter ON rel_filter.job_id = j.id
+                """
+            title_filter = ""
+            rows = self.run_lengjing_query(
+                f"""
+                SELECT raw_province, raw_city, raw_county, band, SUM(count) AS count
+                FROM (
+                  SELECT COALESCE(NULLIF(TRIM(j.province), ''), '') AS raw_province,
+                         COALESCE(NULLIF(TRIM(j.city), ''), '') AS raw_city,
+                         COALESCE(NULLIF(TRIM(j.county), ''), '') AS raw_county,
+                         CASE
+                           WHEN (j.salary_min_yuan + IFNULL(j.salary_max_yuan, j.salary_min_yuan)) / 2 < 2000 THEN '2k以下'
+                           WHEN (j.salary_min_yuan + IFNULL(j.salary_max_yuan, j.salary_min_yuan)) / 2 < 4000 THEN '2-4k'
+                           WHEN (j.salary_min_yuan + IFNULL(j.salary_max_yuan, j.salary_min_yuan)) / 2 < 6000 THEN '4-6k'
+                           WHEN (j.salary_min_yuan + IFNULL(j.salary_max_yuan, j.salary_min_yuan)) / 2 < 8000 THEN '6-8k'
+                           WHEN (j.salary_min_yuan + IFNULL(j.salary_max_yuan, j.salary_min_yuan)) / 2 < 10000 THEN '8-10k'
+                           WHEN (j.salary_min_yuan + IFNULL(j.salary_max_yuan, j.salary_min_yuan)) / 2 < 15000 THEN '10-15k'
+                           WHEN (j.salary_min_yuan + IFNULL(j.salary_max_yuan, j.salary_min_yuan)) / 2 < 20000 THEN '15-20k'
+                           ELSE '20k以上'
+                         END AS band,
+                         COUNT(*) AS count
+                  FROM lengjing.ylt_claw_jobs j
+                  {relation_join}
+                  WHERE j.status = 1 AND j.delete_time = 0
+                    AND j.salary_min_yuan IS NOT NULL AND j.salary_min_yuan > 0
+                    {title_filter}
+                  GROUP BY raw_province, raw_city, raw_county, band
+                ) t
+                GROUP BY raw_province, raw_city, raw_county, band;
+                """
+            )
+            original_total = 0
+            selected_total = 0
+            selected_counts = {level: 0 for level in SALARY_DISTRIBUTION_LEVELS}
+            selected_scope = scope_candidates[0]
+            fallback_reason = ""
+            for index, candidate in enumerate(scope_candidates):
+                candidate_province, candidate_city, candidate_district, candidate_regions, _scope_type, reason = candidate
+                counts = {level: 0 for level in SALARY_DISTRIBUTION_LEVELS}
+                total = 0
+                for row in rows:
+                    if not job_row_matches_scope(row, candidate_province, candidate_city, candidate_district, candidate_regions):
+                        continue
+                    count = int(row.get("count", "0") or 0)
+                    band = (row.get("band", "") or "").strip()
+                    if band in counts:
+                        counts[band] += count
+                    total += count
+                if index == 0:
+                    original_total = total
+                if total >= fallback_threshold or index == len(scope_candidates) - 1:
+                    selected_total = total
+                    selected_counts = counts
+                    selected_scope = candidate
+                    fallback_reason = reason if index > 0 else ""
+                    break
+            selected_province, selected_city, selected_district, selected_regions, selected_scope_type, _ = selected_scope
+            buckets = {label_map[level]: selected_counts[level] for level in SALARY_DISTRIBUTION_LEVELS}
+            pct = {
+                label_map[level]: round(selected_counts[level] * 100 / selected_total, 2) if selected_total else 0
+                for level in SALARY_DISTRIBUTION_LEVELS
+            }
+            output.append({
+                "jobName": spec["jobName"],
+                "positionTitle": spec["positionTitle"],
+                "positionId": spec.get("positionId"),
+                "positionLevel": spec.get("level"),
+                "total": selected_total,
+                "originalTotal": original_total,
+                "buckets": buckets,
+                "pct": pct,
+                "sampleTooSmall": selected_total < 20,
+                "fallbackLevel": selected_scope_type,
+                "fallbackReason": fallback_reason or None,
+                "rowScope": {
+                    "province": selected_province or None,
+                    "city": format_talent_demand_city_scope(selected_city) if selected_city else None,
+                    "district": selected_district or None,
+                    "regionProvinces": list(selected_regions),
+                },
+                "matchMode": spec["mode"],
+                "source": {
+                    "mode": spec["mode"],
+                    "positionId": spec.get("positionId"),
+                    "level": spec.get("level"),
+                },
+            })
+        return output
+
+    def get_salary_distribution(
+        self,
+        raw_title: str | None = None,
+        raw_province: str | None = None,
+        raw_city: str | None = None,
+        raw_district: str | None = None,
+        raw_region: str | None = None,
+        raw_position_titles: str | None = None,
+        raw_position_ids: str | None = None,
+        raw_l1_ids: str | None = None,
+        raw_l2_ids: str | None = None,
+        raw_l3_ids: str | None = None,
+    ) -> dict[str, Any]:
         title = (raw_title or "").strip()
-        province = _resolve_salary_province(raw_province)
-        province_filter = talent_demand_province_where_clause(province)
+        scope = normalize_talent_demand_scope(raw_region, raw_province, raw_city, raw_district)
+        province = str(scope["province"])
+        city = str(scope["city"])
+        district = str(scope["district"])
+        region_provinces = tuple(scope["regionProvinces"])
+        scope_where = talent_demand_scope_where_sql(
+            "j",
+            province=province,
+            city=city,
+            district=district,
+            region_provinces=region_provinces,
+        )
         unknown_title = TALENT_DEMAND_UNKNOWN_TITLE
+        position_ids = split_query_ints(raw_position_ids)
+        l1_ids = split_query_ints(raw_l1_ids)
+        l2_ids = split_query_ints(raw_l2_ids)
+        l3_ids = split_query_ints(raw_l3_ids)
+        position_titles = split_query_list(raw_position_titles)
 
         title_options_rows = self.run_lengjing_query(
             f"""
             SELECT COALESCE(NULLIF(TRIM(title), ''), {mysql_string_literal(unknown_title)}) AS title,
                    COUNT(*) AS count
-            FROM lengjing.ylt_claw_jobs
-            WHERE status = 1 AND delete_time = 0{province_filter}
+            FROM lengjing.ylt_claw_jobs j
+            WHERE j.status = 1 AND j.delete_time = 0{scope_where}
             GROUP BY title
             ORDER BY count DESC, title ASC
             LIMIT 20;
@@ -1717,44 +7508,28 @@ class PolicyContentState:
 
         match_mode = "all"
         where_clause = (
-            "status = 1 AND delete_time = 0 "
-            "AND salary_min_yuan IS NOT NULL AND salary_min_yuan > 0"
-            f"{province_filter}"
+            "j.status = 1 AND j.delete_time = 0 "
+            "AND j.salary_min_yuan IS NOT NULL AND j.salary_min_yuan > 0"
+            f"{scope_where}"
         )
-        if title:
-            exact_literal = mysql_string_literal(title)
-            exact_total_rows = self.run_lengjing_query(
-                f"""
-                SELECT COUNT(*) AS total
-                FROM lengjing.ylt_claw_jobs
-                WHERE status = 1 AND delete_time = 0{province_filter}
-                  AND TRIM(title) = {exact_literal};
-                """
-            )
-            exact_total = int(exact_total_rows[0].get("total", "0") or 0) if exact_total_rows else 0
-            if exact_total > 0:
-                where_clause += f" AND TRIM(title) = {exact_literal}"
-                match_mode = "exact"
-            else:
-                like_literal = mysql_string_literal(f"%{title}%")
-                where_clause += f" AND title LIKE {like_literal}"
-                match_mode = "fuzzy"
+        if title or position_titles or position_ids or l1_ids or l2_ids or l3_ids:
+            match_mode = "all_industry_ignored_position"
 
         rows = self.run_lengjing_query(
             f"""
             SELECT
               CASE
-                WHEN (salary_min_yuan + IFNULL(salary_max_yuan, salary_min_yuan)) / 2 < 2000 THEN '2k??'
-                WHEN (salary_min_yuan + IFNULL(salary_max_yuan, salary_min_yuan)) / 2 < 4000 THEN '2-4k'
-                WHEN (salary_min_yuan + IFNULL(salary_max_yuan, salary_min_yuan)) / 2 < 6000 THEN '4-6k'
-                WHEN (salary_min_yuan + IFNULL(salary_max_yuan, salary_min_yuan)) / 2 < 8000 THEN '6-8k'
-                WHEN (salary_min_yuan + IFNULL(salary_max_yuan, salary_min_yuan)) / 2 < 10000 THEN '8-10k'
-                WHEN (salary_min_yuan + IFNULL(salary_max_yuan, salary_min_yuan)) / 2 < 15000 THEN '10-15k'
-                WHEN (salary_min_yuan + IFNULL(salary_max_yuan, salary_min_yuan)) / 2 < 20000 THEN '15-20k'
-                ELSE '20k??'
+                WHEN (j.salary_min_yuan + IFNULL(j.salary_max_yuan, j.salary_min_yuan)) / 2 < 2000 THEN '2k以下'
+                WHEN (j.salary_min_yuan + IFNULL(j.salary_max_yuan, j.salary_min_yuan)) / 2 < 4000 THEN '2-4k'
+                WHEN (j.salary_min_yuan + IFNULL(j.salary_max_yuan, j.salary_min_yuan)) / 2 < 6000 THEN '4-6k'
+                WHEN (j.salary_min_yuan + IFNULL(j.salary_max_yuan, j.salary_min_yuan)) / 2 < 8000 THEN '6-8k'
+                WHEN (j.salary_min_yuan + IFNULL(j.salary_max_yuan, j.salary_min_yuan)) / 2 < 10000 THEN '8-10k'
+                WHEN (j.salary_min_yuan + IFNULL(j.salary_max_yuan, j.salary_min_yuan)) / 2 < 15000 THEN '10-15k'
+                WHEN (j.salary_min_yuan + IFNULL(j.salary_max_yuan, j.salary_min_yuan)) / 2 < 20000 THEN '15-20k'
+                ELSE '20k以上'
               END AS band,
               COUNT(*) AS count
-            FROM lengjing.ylt_claw_jobs
+            FROM lengjing.ylt_claw_jobs j
             WHERE {where_clause}
             GROUP BY band;
             """
@@ -1776,12 +7551,50 @@ class PolicyContentState:
             }
             for level in SALARY_DISTRIBUTION_LEVELS
         ]
+        by_position_rows = self.get_salary_rows_by_position(
+            raw_title=raw_title,
+            raw_province=raw_province,
+            raw_city=raw_city,
+            raw_district=raw_district,
+            raw_region=raw_region,
+            raw_position_titles=raw_position_titles,
+            raw_position_ids=raw_position_ids,
+            raw_l1_ids=raw_l1_ids,
+            raw_l2_ids=raw_l2_ids,
+            raw_l3_ids=raw_l3_ids,
+        )
 
         return {
             "generatedAt": datetime.now().astimezone().isoformat(timespec="seconds"),
-            "scope": {"title": title or None, "province": province or None, "matchMode": match_mode},
+            "scope": {
+                "title": None,
+                "province": province or None,
+                "city": format_talent_demand_city_scope(city) if city else None,
+                "district": district or None,
+                "region": scope["region"],
+                "matchMode": match_mode,
+                "salaryFilter": {
+                    "province": province or None,
+                    "city": format_talent_demand_city_scope(city) if city else None,
+                    "district": district or None,
+                    "regionProvinces": list(region_provinces),
+                    "policy": "selected_scope_all_industry",
+                },
+                "ignoredReportFilters": {
+                    "title": title or None,
+                    "positionTitles": position_titles,
+                    "positionIds": position_ids,
+                    "l1Ids": l1_ids,
+                    "l2Ids": l2_ids,
+                    "l3Ids": l3_ids,
+                    "city": format_talent_demand_city_scope(str(scope["city"])) if scope["city"] else None,
+                    "district": str(scope["district"]) or None,
+                    "reason": "salary distribution follows selected region/province scope and all-industry scope; job and city/district filters are ignored",
+                } if title or position_titles or position_ids or l1_ids or l2_ids or l3_ids or scope["city"] or scope["district"] else None,
+            },
             "total": total,
             "distribution": distribution,
+            "rows": by_position_rows,
             "titleOptions": title_options,
         }
 
@@ -1807,9 +7620,9 @@ class PolicyContentState:
 
         def tier_of(exp: str) -> str:
             exp = (exp or "").strip()
-            if not exp or "??" in exp or "??" in exp or "??" in exp or "???" in exp:
+            if not exp or "不限" in exp or "无经验" in exp or "应届" in exp:
                 return "entry"
-            if "5-10" in exp or "10?" in exp or "10???" in exp:
+            if "5-10" in exp or "10年" in exp or "10年以上" in exp:
                 return "senior"
             if "3-5" in exp:
                 return "mid"
@@ -1817,10 +7630,10 @@ class PolicyContentState:
 
         def fmt_wan(low: float, high: float) -> str:
             if low <= 0 and high <= 0:
-                return "????"
+                return "数据空白"
             lo = low * 12 / 10000.0
             hi = high * 12 / 10000.0
-            return f"{lo:.0f}-{hi:.0f}?"
+            return f"{lo:.0f}-{hi:.0f}万"
 
         def range_p15_p85(values: list[float]) -> tuple[float, float]:
             if not values:
@@ -1862,8 +7675,8 @@ class PolicyContentState:
                 "title": title,
                 "count": opt["count"],
                 "entrySalary": fmt_wan(entry_lo, entry_hi),
-                "midSalary": fmt_wan(mid_lo, mid_hi) if buckets["mid"] else "????",
-                "seniorSalary": fmt_wan(senior_lo, senior_hi) if buckets["senior"] else "????",
+                "midSalary": fmt_wan(mid_lo, mid_hi) if buckets["mid"] else "数据空白",
+                "seniorSalary": fmt_wan(senior_lo, senior_hi) if buckets["senior"] else "数据空白",
                 "growthYears": growth,
             })
 
@@ -1874,81 +7687,35 @@ class PolicyContentState:
             "titleOptions": title_options,
         }
 
-    def get_experience_distribution(self, raw_title: str | None = None) -> dict[str, Any]:
-        title = (raw_title or "").strip()
-        title_options_rows = self.run_lengjing_query(
-            """
-            SELECT COALESCE(NULLIF(TRIM(title), ''), '未命名职位') AS title,
-                   COUNT(*) AS count
-            FROM lengjing.ylt_claw_jobs
-            WHERE status = 1 AND delete_time = 0
-            GROUP BY title
-            ORDER BY count DESC, title ASC
-            LIMIT 20;
-            """
+    def get_experience_distribution(
+        self,
+        raw_title: str | None = None,
+        raw_province: str | None = None,
+        raw_city: str | None = None,
+        raw_district: str | None = None,
+        raw_region: str | None = None,
+        raw_position_titles: str | None = None,
+        raw_position_ids: str | None = None,
+        raw_l1_ids: str | None = None,
+        raw_l2_ids: str | None = None,
+        raw_l3_ids: str | None = None,
+    ) -> dict[str, Any]:
+        return self.get_job_attribute_distribution(
+            raw_title=raw_title,
+            raw_province=raw_province,
+            raw_city=raw_city,
+            raw_district=raw_district,
+            raw_region=raw_region,
+            raw_position_titles=raw_position_titles,
+            raw_position_ids=raw_position_ids,
+            raw_l1_ids=raw_l1_ids,
+            raw_l2_ids=raw_l2_ids,
+            raw_l3_ids=raw_l3_ids,
+            field_name="experience",
+            levels=EXPERIENCE_DISTRIBUTION_LEVELS,
+            normalizer=normalize_experience_level,
+            filter_name="experience",
         )
-        title_options = [
-            {"title": row.get("title", "") or TALENT_DEMAND_UNKNOWN_TITLE, "count": int(row.get("count", "0") or 0)}
-            for row in title_options_rows
-        ]
-
-        match_mode = "all"
-        where_clause = "status = 1 AND delete_time = 0"
-        if title:
-            exact_literal = mysql_string_literal(title)
-            exact_total_rows = self.run_lengjing_query(
-                f"""
-                SELECT COUNT(*) AS total
-                FROM lengjing.ylt_claw_jobs
-                WHERE status = 1 AND delete_time = 0
-                  AND TRIM(title) = {exact_literal};
-                """
-            )
-            exact_total = int(exact_total_rows[0].get("total", "0") or 0) if exact_total_rows else 0
-            if exact_total > 0:
-                where_clause += f" AND TRIM(title) = {exact_literal}"
-                match_mode = "exact"
-            else:
-                like_literal = mysql_string_literal(f"%{title}%")
-                where_clause += f" AND title LIKE {like_literal}"
-                match_mode = "fuzzy"
-
-        rows = self.run_lengjing_query(
-            f"""
-            SELECT COALESCE(NULLIF(TRIM(experience), ''), '') AS experience,
-                   COUNT(*) AS count
-            FROM lengjing.ylt_claw_jobs
-            WHERE {where_clause}
-            GROUP BY experience;
-            """
-        )
-        counts = {level: 0 for level in EXPERIENCE_DISTRIBUTION_LEVELS}
-        total = 0
-        for row in rows:
-            count = int(row.get("count", "0") or 0)
-            level = normalize_experience_level(row.get("experience", ""))
-            counts[level] = counts.get(level, 0) + count
-            total += count
-
-        distribution = [
-            {
-                "level": level,
-                "count": counts[level],
-                "percent": round(counts[level] * 100 / total, 2) if total else 0,
-            }
-            for level in EXPERIENCE_DISTRIBUTION_LEVELS
-        ]
-
-        return {
-            "generatedAt": datetime.now().astimezone().isoformat(timespec="seconds"),
-            "scope": {
-                "title": title or None,
-                "matchMode": match_mode,
-            },
-            "total": total,
-            "distribution": distribution,
-            "titleOptions": title_options,
-        }
 
     def get_recruitment_painpoint(self) -> dict[str, Any]:
         rows = self.run_lengjing_query(
@@ -2062,47 +7829,363 @@ class PolicyContentState:
             prompt = prompt.replace(key, value)
         return prompt
 
-    def load_survey_purpose_cache(self, region: str, major_name: str, school_name: str) -> dict[str, Any] | None:
+    def load_survey_purpose_cache(
+        self,
+        region: str,
+        major_name: str,
+        grade_label: str,
+        school_name: str,
+        province: str = "",
+        city: str = "",
+        district: str = "",
+    ) -> dict[str, Any] | None:
         cache_path = self.survey_purpose_cache_path()
         if not cache_path.exists():
             return None
         payload = json.loads(read_text(cache_path))
+        if payload.get("templateVersion") != "fixed-2026-06-16":
+            return None
         params = payload.get("params") or {}
-        expected = {"region": region, "majorName": major_name, "schoolName": school_name}
+        expected = {
+            "region": region,
+            "province": province,
+            "city": city,
+            "district": district,
+            "gradeLabel": grade_label,
+            "majorName": major_name,
+            "schoolName": school_name,
+        }
         if params != expected:
             return None
         payload["cacheHit"] = True
         payload["cachePath"] = str(cache_path)
         return payload
 
-    def get_survey_purpose(self, region: str, major_name: str, school_name: str, refresh: bool) -> dict[str, Any]:
+    def load_regional_policy_cache(self, province: str, city: str, district: str = "") -> dict[str, Any] | None:
+        cache_path = self.regional_policy_cache_path()
+        if not cache_path.exists():
+            return None
+        try:
+            payload = json.loads(read_text(cache_path))
+        except (OSError, json.JSONDecodeError):
+            return None
+        entries = payload.get("entries") if isinstance(payload, dict) else {}
+        cached = entries.get(regional_policy_cache_key(province, city, district)) if isinstance(entries, dict) else None
+        if not isinstance(cached, dict):
+            return None
+        cached["cacheHit"] = True
+        cached["cachePath"] = str(cache_path)
+        return cached
+
+    def save_regional_policy_cache(self, province: str, city: str, district: str, payload: dict[str, Any]) -> None:
+        cache_path = self.regional_policy_cache_path()
+        cache_path.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            stored = json.loads(read_text(cache_path)) if cache_path.exists() else {}
+        except (OSError, json.JSONDecodeError):
+            stored = {}
+        if not isinstance(stored, dict):
+            stored = {}
+        entries = stored.get("entries")
+        if not isinstance(entries, dict):
+            entries = {}
+        entries[regional_policy_cache_key(province, city, district)] = payload
+        stored["entries"] = entries
+        stored["updatedAt"] = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime())
+        cache_path.write_text(json.dumps(stored, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    def regional_policy_queries(self, province: str, city: str, district: str = "") -> list[str]:
+        province_short = re.sub(r"(省|市|壮族自治区|回族自治区|维吾尔自治区|自治区|特别行政区)$", "", province)
+        region_terms = [province, province_short]
+        if city:
+            region_terms.extend([format_talent_demand_city_scope(city), city])
+        if district:
+            region_terms.append(district)
+        queries: list[str] = []
+        for region in [item for item in region_terms if item]:
+            queries.extend(
+                [
+                    f"site:gov.cn {region} 低空经济 政策",
+                    f"site:gov.cn {region} 低空经济 行动方案 通知",
+                    f"site:gov.cn {region} 无人机 通用航空 政策",
+                ]
+            )
+        deduped: list[str] = []
+        seen: set[str] = set()
+        for query in queries:
+            if query not in seen:
+                seen.add(query)
+                deduped.append(query)
+        return deduped[:8]
+
+    def fetch_regional_policy_sources(self, province: str, city: str, district: str = "") -> list[dict[str, Any]]:
+        urls: list[str] = []
+        seen_urls: set[str] = set()
+        for url in regional_policy_seed_urls(province, city, district):
+            key = re.sub(r"[?#].*$", "", url).rstrip("/").lower()
+            if key not in seen_urls:
+                seen_urls.add(key)
+                urls.append(url)
+        for query in self.regional_policy_queries(province, city, district):
+            for url in regional_search_result_urls(query, timeout=self.args.link_timeout):
+                key = re.sub(r"[?#].*$", "", url).rstrip("/").lower()
+                if key not in seen_urls:
+                    seen_urls.add(key)
+                    urls.append(url)
+        sources: list[dict[str, Any]] = []
+        seen_titles: set[str] = set()
+        for url in urls[:24]:
+            try:
+                html_text = fetch_url_text(url, timeout=self.args.link_timeout, max_bytes=500000)
+            except Exception:
+                continue
+            text = strip_nav_noise(strip_html_tags(html_text))
+            if len(text) < 120:
+                continue
+            title = regional_policy_title_from_text(extract_page_title(html_text) or extract_page_title(text), text)
+            if not title or not is_valid_regional_policy_candidate(title, text, province, city, url, district):
+                continue
+            title_key = re.sub(r"[《》〈〉「」『』“”\"'()\[\]（）\s，,。；;：:、·.!！?？\-－—_]", "", title)
+            if title_key in seen_titles:
+                continue
+            seen_titles.add(title_key)
+            department, department_source, department_confidence = extract_regional_policy_department(title, text, province, city)
+            if not city and is_municipal_regional_policy_source(title, department, province):
+                continue
+            policy_level = regional_policy_level_for(title, text, province, city)
+            source = {
+                "title": title.strip("《》"),
+                "department": department,
+                "department_source": department_source,
+                "department_confidence": department_confidence,
+                "publish_time": extract_publish_date(text),
+                "url": url,
+                "region": district or (format_talent_demand_city_scope(city) if policy_level == "city" and city else province),
+                "policy_level": policy_level,
+                "focus_content": regional_policy_focus_content(text),
+                "source_content": strip_policy_summary_noise(text[:1800]),
+            }
+            sources.append(source)
+        return sorted(
+            sources,
+            key=lambda item: (
+                0 if item.get("policy_level") == "province" else 1,
+                -policy_date_score(str(item.get("publish_time") or "")),
+                str(item.get("title") or ""),
+            ),
+            reverse=False,
+        )[:REGIONAL_POLICY_SOURCE_LIMIT]
+
+    def get_regional_policy_background(
+        self,
+        raw_province: str,
+        raw_city: str,
+        raw_district: str = "",
+        refresh: bool = False,
+        raw_region: str = "",
+    ) -> dict[str, Any]:
+        requested_province = raw_province
+        inferred_province = ""
+        if not (raw_province or "").strip():
+            inferred_province = infer_regional_policy_province(raw_city, raw_district, raw_region)
+            raw_province = inferred_province
+        raw_region_for_scope = "" if inferred_province and PROVINCE_SHORT_TO_FULL.get((raw_region or "").strip(), (raw_region or "").strip()) == inferred_province else raw_region
+        area_scope = normalize_report_scope(raw_region_for_scope, raw_province, raw_city, raw_district)
+        if not area_scope["province"] and area_scope["regionProvinces"]:
+            paragraph = f"{area_scope['scopeLabel']}区域政策背景暂未聚合到单段内容：后端已识别该大区包含省份，需选择具体省/市后抓取省市低空经济政策，避免把大区名误当作发文地区。"
+            return {
+                "generatedAt": datetime.now().astimezone().isoformat(timespec="seconds"),
+                "acceptedParams": ["region", "region_area", "area", "province", "city", "district", "refresh"],
+                "requiredParams": ["province"],
+                "receivedParams": {
+                    "region": raw_region or None,
+                    "province": requested_province or None,
+                    "city": raw_city or None,
+                    "district": raw_district or None,
+                    "inferredProvince": inferred_province or None,
+                },
+                "filter": {
+                    "region": area_scope["region"],
+                    "province": None,
+                    "city": None,
+                    "district": None,
+                    "regionProvinces": list(area_scope["regionProvinces"]),
+                    "scopeLabel": area_scope["scopeLabel"],
+                },
+                "regional_policy_background": paragraph,
+                "regionalPolicyBackground": paragraph,
+                "regional_policy_sources": [],
+                "regionalPolicySources": [],
+                "sourcePolicyCount": 0,
+                "cacheHit": False,
+                "cachePath": str(self.regional_policy_cache_path()),
+                "rules": {
+                    "scope": "region=七大区时只作为聚合区域，不把华北/华东等大区名当作省名；省市政策抓取需 province/city。",
+                    "allowedSources": "选择具体省/市后抓取当地官方 .gov.cn 政策页。",
+                    "excluded": "全国概述、其他大区、模型猜测、新闻、解读、招商和产业现状。",
+                },
+            }
+        province, city, district = normalize_regional_policy_region(raw_province, raw_city, raw_district)
+        if not province:
+            region_label = area_scope["scopeLabel"] if area_scope["region"] == REPORT_REGION_ALL else "当前区域"
+            paragraph = f"区域背景未生成：{region_label}口径未传入具体省份，后端不会回退到其他省市。"
+            return {
+                "generatedAt": datetime.now().astimezone().isoformat(timespec="seconds"),
+                "acceptedParams": ["region", "region_area", "area", "province", "city", "district", "refresh"],
+                "requiredParams": ["province"],
+                "receivedParams": {
+                    "region": raw_region or None,
+                    "province": requested_province or None,
+                    "city": raw_city or None,
+                    "district": raw_district or None,
+                    "inferredProvince": inferred_province or None,
+                },
+                "filter": {"region": area_scope["region"], "province": None, "city": city or None, "district": district or None, "scopeLabel": area_scope["scopeLabel"]},
+                "regional_policy_background": paragraph,
+                "regionalPolicyBackground": paragraph,
+                "regional_policy_sources": [],
+                "regionalPolicySources": [],
+                "sourcePolicyCount": 0,
+                "cacheHit": False,
+                "cachePath": str(self.regional_policy_cache_path()),
+                "rules": {
+                    "scope": "只使用用户通过 API 传入的 province/city/district；province 缺失不回退。",
+                    "allowedSources": "当前传入省市区相关官方 .gov.cn 政策页。",
+                    "excluded": "全国概述、其他省市、院校默认地区、IP、历史缓存、模型猜测、新闻、解读、招商和产业现状。",
+                },
+            }
+        entry = local_regional_policy_background_entry(province)
+        store = load_local_regional_policy_background_store()
+        if entry is None:
+            paragraph = f"区域背景未生成：本地省级政策文本库未包含{province}，后端不会回退全国、不会现爬现写或编造内容。"
+            return {
+                "generatedAt": datetime.now().astimezone().isoformat(timespec="seconds"),
+                "filter": {
+                    "province": province,
+                    "city": None,
+                    "district": None,
+                    "scopeLabel": province,
+                },
+                "regional_policy_background": paragraph,
+                "regionalPolicyBackground": paragraph,
+                "regional_policy_sources": [],
+                "regionalPolicySources": [],
+                "sourcePolicyCount": 0,
+                "cacheHit": False,
+                "cachePath": None,
+                "missingProvince": province,
+                "availableProvinceCount": len(store.get("regions") or {}),
+                "dataPath": str(REGIONAL_POLICY_BACKGROUND_DATA_FILE),
+                "source": {
+                    "type": "local_txt_json",
+                    "path": str(REGIONAL_POLICY_BACKGROUND_DATA_FILE),
+                    "matchedProvince": None,
+                },
+                "rules": {
+                    "scope": "区域背景固定按用户传入 province 的省级口径匹配本地 JSON；city/district 仅作为接收上下文，不参与政策内容匹配。",
+                    "allowedSources": "仅使用项目内从区域政策 TXT 解析生成的省级政策背景 JSON。",
+                    "excluded": "全国回退、实时爬取、缓存旧文案、模型生成、其他省市内容。",
+                },
+            }
+
+        matched_province = str(entry.get("_matchedProvince") or province)
+        paragraph = str(entry.get("content") or "").strip()
+        paragraphs = entry.get("paragraphs") if isinstance(entry.get("paragraphs"), list) else []
+        payload = {
+            "generatedAt": datetime.now().astimezone().isoformat(timespec="seconds"),
+            "filter": {
+                "province": matched_province,
+                "city": None,
+                "district": None,
+                "scopeLabel": matched_province,
+            },
+            "regional_policy_background": paragraph,
+            "regionalPolicyBackground": paragraph,
+            "regionalPolicyParagraphs": [str(item) for item in paragraphs if str(item).strip()],
+            "regional_policy_sources": [
+                {
+                    "title": f"{matched_province}区域政策背景",
+                    "department": "本地政策文本库",
+                    "publish_time": "",
+                    "region": matched_province,
+                    "policy_level": "province",
+                    "focus_content": paragraph[:160],
+                    "source_type": "local_txt_json",
+                    "source_path": str(REGIONAL_POLICY_BACKGROUND_DATA_FILE),
+                }
+            ],
+            "regionalPolicySources": [
+                {
+                    "title": f"{matched_province}区域政策背景",
+                    "department": "本地政策文本库",
+                    "publish_time": "",
+                    "region": matched_province,
+                    "policy_level": "province",
+                    "focus_content": paragraph[:160],
+                    "source_type": "local_txt_json",
+                    "source_path": str(REGIONAL_POLICY_BACKGROUND_DATA_FILE),
+                }
+            ],
+            "sourcePolicyCount": 1,
+            "cacheHit": False,
+            "cachePath": None,
+            "dataPath": str(REGIONAL_POLICY_BACKGROUND_DATA_FILE),
+            "source": {
+                "type": "local_txt_json",
+                "path": str(REGIONAL_POLICY_BACKGROUND_DATA_FILE),
+                "matchedProvince": matched_province,
+                "provinceCount": len(store.get("regions") or {}),
+                "runtimeDependsOnDesktopPath": False,
+            },
+            "rules": {
+                "scope": "区域背景固定按 province 省级口径从本地 JSON 精确匹配；city/district 仅作为接收上下文，不改变政策内容。",
+                "allowedSources": "仅使用项目内从区域政策 TXT 解析生成的省级政策背景 JSON。",
+                "excluded": "全国回退、实时爬取、缓存旧文案、模型生成、其他省市内容。",
+            },
+        }
+        return payload
+
+    def get_survey_purpose(
+        self,
+        region: str,
+        major_name: str,
+        school_name: str,
+        refresh: bool,
+        grade_label: str = "",
+        province: str = "",
+        city: str = "",
+        district: str = "",
+    ) -> dict[str, Any]:
+        region_label = build_survey_purpose_region_label(province, city, district, region)
+        major = (major_name or "").strip() or "相关专业"
+        grade = (grade_label or "").strip() or "相关层次"
         if not refresh:
-            cached = self.load_survey_purpose_cache(region, major_name, school_name)
+            cached = self.load_survey_purpose_cache(region_label, major, grade, school_name, province, city, district)
             if cached is not None:
                 return cached
 
         with self.lock:
             if not refresh:
-                cached = self.load_survey_purpose_cache(region, major_name, school_name)
+                cached = self.load_survey_purpose_cache(region_label, major, grade, school_name, province, city, district)
                 if cached is not None:
                     return cached
 
-            api_key = os.getenv(self.args.api_key_env)
-            if not api_key:
-                raise RuntimeError(f"Missing API key. Set environment variable {self.args.api_key_env}.")
-
-            prompt = self.build_survey_purpose_prompt(region, major_name, school_name)
-            text = call_openai_compatible_chat(
-                prompt=prompt,
-                base_url=self.args.base_url,
-                api_key=api_key,
-                model=self.args.model,
-                timeout=self.args.llm_timeout,
-            ).strip()
+            text = build_survey_purpose_text(region_label, grade, major)
             payload = {
                 "generatedAt": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime()),
-                "params": {"region": region, "majorName": major_name, "schoolName": school_name},
+                "templateVersion": "fixed-2026-06-16",
+                "generatedBy": "fixed_template",
+                "params": {
+                    "region": region_label,
+                    "province": province,
+                    "city": city,
+                    "district": district,
+                    "gradeLabel": grade,
+                    "majorName": major,
+                    "schoolName": school_name,
+                },
                 "text": text,
+                "paragraphs": [text],
                 "cacheHit": False,
                 "cachePath": str(self.survey_purpose_cache_path()),
             }
@@ -2132,8 +8215,34 @@ class PolicyContentState:
         self.cached_at = time.time()
         return payload
 
-    def get_public_policy_store(self) -> dict[str, Any]:
+    def attach_regional_policy_background(
+        self,
+        payload: dict[str, Any],
+        raw_province: str = "",
+        raw_city: str = "",
+        raw_district: str = "",
+        refresh: bool = False,
+        raw_region: str = "",
+    ) -> dict[str, Any]:
+        if not (raw_province or raw_city or raw_district or raw_region):
+            regional_payload = self.get_regional_policy_background("", "", "", refresh=False, raw_region="")
+        else:
+            regional_payload = self.get_regional_policy_background(raw_province, raw_city, raw_district, refresh=refresh, raw_region=raw_region)
+        return {
+            **payload,
+            "regional_policy_background": regional_payload.get("regional_policy_background") or "",
+            "regionalPolicyBackground": regional_payload.get("regionalPolicyBackground") or regional_payload.get("regional_policy_background") or "",
+            "regional_policy_sources": regional_payload.get("regional_policy_sources") or [],
+            "regionalPolicySources": regional_payload.get("regionalPolicySources") or regional_payload.get("regional_policy_sources") or [],
+            "regionalPolicyFilter": regional_payload.get("filter") or {},
+            "regionalPolicyRules": regional_payload.get("rules") or {},
+            "regionalPolicyCacheHit": regional_payload.get("cacheHit", False),
+            "regionalPolicyGeneratedAt": regional_payload.get("generatedAt"),
+        }
+
+    def get_public_policy_store(self, raw_province: str = "", raw_city: str = "", raw_district: str = "", refresh_regional: bool = False, raw_region: str = "") -> dict[str, Any]:
         payload = self.load_store_payload() or {}
+        payload = normalize_policy_store_payload(payload) if payload else {}
         tables = payload.get("policyTables") or []
         if not tables:
             tables = payload.get("storePolicyTables") or []
@@ -2146,15 +8255,19 @@ class PolicyContentState:
                     urls = [urls] if urls else []
                 rows.append({**row, "urls": urls})
             normalized_tables.append({**table, "rows": rows})
-        return {
+        public_payload = {
             "paragraphs": payload.get("paragraphs") or [],
             "policyTables": normalized_tables,
-            "policyCount": payload.get("policyCount", sum(len(table.get("rows", [])) for table in normalized_tables)),
+            "tablePolicies": payload.get("tablePolicies") or normalized_tables,
+            "normalizedPolicies": payload.get("normalizedPolicies") or [],
+            "policyCount": sum(len(table.get("rows", [])) for table in normalized_tables),
             "storePolicyCount": payload.get("storePolicyCount", payload.get("policyCount", 0)),
             "generatedAt": payload.get("generatedAt"),
             "storeUpdatedAt": payload.get("storeUpdatedAt"),
+            "dedupe": payload.get("dedupe") or {},
             "cacheHit": True,
         }
+        return self.attach_regional_policy_background(public_payload, raw_province, raw_city, raw_district, refresh=refresh_regional, raw_region=raw_region)
 
     def get_admin_status(self) -> dict[str, Any]:
         store_path = self.store_path()
@@ -2481,7 +8594,7 @@ class PolicyContentState:
 
     def region_db_config(self) -> RegionDbConfig:
         return RegionDbConfig(
-            host="127.0.0.1",
+            host=sample_db_host(),
             port=int(sample_db_port()),
             user=sample_db_user(),
             password=sample_db_password() or "root",
@@ -2491,7 +8604,7 @@ class PolicyContentState:
 
     def region_profile_db_args(self) -> argparse.Namespace:
         return argparse.Namespace(
-            host="127.0.0.1",
+            host=sample_db_host(),
             port=int(sample_db_port()),
             user=sample_db_user(),
             password=sample_db_password() or "root",
@@ -2522,21 +8635,51 @@ class PolicyContentState:
         uav_only: bool = False,
         min_year: int | None = None,
         exclude_overseas: bool = True,
+        region: str | None = None,
     ) -> dict[str, Any]:
-        items = region_projects(
-            self.region_db_config(),
-            province=province,
-            city=city,
-            district=district,
-            uav_only=uav_only,
-            min_year=min_year,
-            exclude_overseas=exclude_overseas,
-            limit=limit,
-        )
+        scope = normalize_report_scope(region, province, city, district)
+        region_provinces = tuple(scope["regionProvinces"])
+        if region_provinces:
+            items = []
+            for scoped_province in region_provinces:
+                items.extend(
+                    region_projects(
+                        self.region_db_config(),
+                        province=scoped_province,
+                        city=None,
+                        district=None,
+                        uav_only=uav_only,
+                        min_year=min_year,
+                        exclude_overseas=exclude_overseas,
+                        limit=max(limit, 20),
+                    )
+                )
+            items = sorted(
+                items,
+                key=lambda item: (
+                    -_safe_int(item.get("year")),
+                    -_safe_int(item.get("invAmount_normalized_yuan")),
+                    str(item.get("name") or ""),
+                ),
+            )[:limit]
+        else:
+            items = region_projects(
+                self.region_db_config(),
+                province=scope["province"] or None,
+                city=scope["city"] or None,
+                district=scope["district"] or None,
+                uav_only=uav_only,
+                min_year=min_year,
+                exclude_overseas=exclude_overseas,
+                limit=limit,
+            )
         return {
-            "province": province,
-            "city": city,
-            "district": district,
+            "region": scope["region"],
+            "province": scope["province"] or None,
+            "city": scope["city"] or None,
+            "district": scope["district"] or None,
+            "scopeLabel": scope["scopeLabel"],
+            "regionProvinces": list(region_provinces),
             "limit": limit,
             "uav_only": uav_only,
             "min_year": min_year,
@@ -2544,8 +8687,61 @@ class PolicyContentState:
             "items": items,
         }
 
-    def get_region_summary(self, province: str | None, uav_only: bool = True, min_year: int | None = 2020, exclude_overseas: bool = True) -> dict[str, Any]:
-        return region_project_summary(self.region_db_config(), province=province, uav_only=uav_only, min_year=min_year, exclude_overseas=exclude_overseas)
+    def get_region_summary(
+        self,
+        province: str | None,
+        uav_only: bool = True,
+        min_year: int | None = 2020,
+        exclude_overseas: bool = True,
+        region: str | None = None,
+    ) -> dict[str, Any]:
+        scope = normalize_report_scope(region, province, None, None)
+        region_provinces = tuple(scope["regionProvinces"])
+        if not region_provinces:
+            payload = region_project_summary(
+                self.region_db_config(),
+                province=scope["province"] or None,
+                uav_only=uav_only,
+                min_year=min_year,
+                exclude_overseas=exclude_overseas,
+            )
+            payload["region"] = scope["region"]
+            payload["scopeLabel"] = scope["scopeLabel"]
+            payload["regionProvinces"] = []
+            return payload
+
+        summaries = [
+            region_project_summary(
+                self.region_db_config(),
+                province=scoped_province,
+                uav_only=uav_only,
+                min_year=min_year,
+                exclude_overseas=exclude_overseas,
+            )
+            for scoped_province in region_provinces
+        ]
+        city_counts: dict[str, int] = {}
+        for summary in summaries:
+            for row in summary.get("top3Cities", []):
+                city_name = str(row.get("city") or "")
+                if city_name:
+                    city_counts[city_name] = city_counts.get(city_name, 0) + _safe_int(row.get("projectCount"))
+        return {
+            "region": scope["region"],
+            "province": None,
+            "scopeLabel": scope["scopeLabel"],
+            "regionProvinces": list(region_provinces),
+            "projectCount": sum(_safe_int(item.get("projectCount")) for item in summaries),
+            "disclosedAmountProjectCount": sum(_safe_int(item.get("disclosedAmountProjectCount")) for item in summaries),
+            "estimatedTotalInvestmentYuan": sum(_safe_int(item.get("estimatedTotalInvestmentYuan")) for item in summaries),
+            "investorCount": sum(_safe_int(item.get("investorCount")) for item in summaries),
+            "top3Cities": [
+                {"city": city_name, "projectCount": count}
+                for city_name, count in sorted(city_counts.items(), key=lambda item: (-item[1], item[0]))[:3]
+            ],
+            "filters": {"uav_only": uav_only, "min_year": min_year, "exclude_overseas": exclude_overseas},
+            "generatedAt": datetime.now().isoformat(timespec="seconds"),
+        }
 
     def get_region_profile_match(self) -> dict[str, Any]:
         return load_region_profile_match()
@@ -2666,31 +8862,35 @@ class PolicyContentState:
             "layers": layers,
         }
 
-    def get_payload(self, refresh: bool) -> dict[str, Any]:
+    def get_payload(self, refresh: bool, raw_province: str = "", raw_city: str = "", raw_district: str = "", raw_region: str = "") -> dict[str, Any]:
         now = time.time()
         if not refresh:
             stored = self.load_store_payload()
             if stored is not None:
-                return stored
+                payload = normalize_policy_store_payload(stored)
+                payload["cacheHit"] = True
+                return self.attach_regional_policy_background(payload, raw_province, raw_city, raw_district, refresh=False, raw_region=raw_region)
 
         cache_alive = self.cached_payload is not None and now - self.cached_at < self.args.cache_seconds
         if cache_alive and not refresh:
-            payload = dict(self.cached_payload or {})
+            payload = normalize_policy_store_payload(dict(self.cached_payload or {}))
             payload["cacheHit"] = True
-            return payload
+            return self.attach_regional_policy_background(payload, raw_province, raw_city, raw_district, refresh=False, raw_region=raw_region)
 
         with self.lock:
             now = time.time()
             if not refresh:
                 stored = self.load_store_payload()
                 if stored is not None:
-                    return stored
+                    payload = normalize_policy_store_payload(stored)
+                    payload["cacheHit"] = True
+                    return self.attach_regional_policy_background(payload, raw_province, raw_city, raw_district, refresh=False, raw_region=raw_region)
 
             cache_alive = self.cached_payload is not None and now - self.cached_at < self.args.cache_seconds
             if cache_alive and not refresh:
-                payload = dict(self.cached_payload or {})
+                payload = normalize_policy_store_payload(dict(self.cached_payload or {}))
                 payload["cacheHit"] = True
-                return payload
+                return self.attach_regional_policy_background(payload, raw_province, raw_city, raw_district, refresh=False, raw_region=raw_region)
 
             api_key = os.getenv(self.args.api_key_env)
             if not api_key:
@@ -2709,7 +8909,7 @@ class PolicyContentState:
             payload["cacheHit"] = False
             self.cached_payload = payload
             self.cached_at = time.time()
-            return payload
+            return self.attach_regional_policy_background(payload, raw_province, raw_city, raw_district, refresh=True, raw_region=raw_region)
 
     def start_scheduler(self) -> None:
         if self.scheduler_started:
@@ -2762,6 +8962,7 @@ class PolicyContentState:
 
 
 _regional_major_match_cache: dict[str, dict[str, Any]] = {}
+_section_analysis_cache: dict[str, dict[str, Any]] = {}
 
 
 def _read_json_body(handler: Any, max_bytes: int = 65536) -> dict[str, Any]:
@@ -2784,22 +8985,123 @@ def _stable_json(data: Any) -> str:
 
 
 def _analysis_pack_cache_key(pack: dict[str, Any]) -> str:
-    return hashlib.sha256(_stable_json(pack).encode("utf-8")).hexdigest()
+    return hashlib.sha256(("zh-field-labels-v2|" + _stable_json(pack)).encode("utf-8")).hexdigest()
+
+
+def _section_analysis_cache_key(section: int, province: str | None, major: str | None) -> str:
+    return hashlib.sha256(
+        _stable_json(
+            {
+                "version": "section-analysis-web-v4",
+                "section": section,
+                "province": province or "",
+                "major": major or "",
+            }
+        ).encode("utf-8")
+    ).hexdigest()
+
+
+ANALYSIS_FIELD_LABELS: tuple[tuple[str, str], ...] = (
+    ("nationalSharePercent", "全国占比"),
+    ("applicationScenarios", "应用场景"),
+    ("regionalCharacteristics", "区域产业特征"),
+    ("dominantIndustries", "重点产业方向"),
+    ("enterpriseCount", "企业数量"),
+    ("nationalSchoolCount", "全国院校数量"),
+    ("supplementalDataSources", "补充数据来源"),
+    ("schoolLevel", "办学层次"),
+    ("schoolCount", "院校数量"),
+    ("policyStrength", "政策支持强度"),
+    ("policyEvidence", "政策依据"),
+    ("policyFocus", "政策重点"),
+    ("riskLevel", "风险等级"),
+    ("matchType", "匹配判断"),
+    ("jobCount", "岗位数量"),
+    ("province", "地区"),
+    ("major", "专业"),
+)
+
+
+def _sanitize_analysis_content(content: str) -> str:
+    cleaned = content or ""
+    for field, label in ANALYSIS_FIELD_LABELS:
+        cleaned = re.sub(rf"\b{re.escape(field)}\b", label, cleaned)
+    return cleaned
+
+
+REPORT_BODY_CITATION_RE = re.compile(r"(?:\s*\[\s*\d{1,3}\s*\])+")
+REPORT_BODY_CITATION_SKIP_KEYS = frozenset(
+    {
+        "cacheKey",
+        "cachePath",
+        "dataPath",
+        "debug",
+        "dedupe",
+        "evidence",
+        "filter",
+        "params",
+        "path",
+        "receivedParams",
+        "rules",
+        "source",
+        "sourceData",
+        "source_path",
+        "sources",
+        "storePath",
+        "url",
+        "urls",
+    }
+)
+
+
+def strip_report_body_citations(text: str) -> str:
+    cleaned = REPORT_BODY_CITATION_RE.sub("", text or "")
+    return re.sub(r"[ \t]{2,}", " ", cleaned).strip()
+
+
+def _is_report_body_metadata_key(key: str) -> bool:
+    normalized = re.sub(r"[^a-z0-9]", "", key.lower())
+    return (
+        key in REPORT_BODY_CITATION_SKIP_KEYS
+        or "source" in normalized
+        or "evidence" in normalized
+        or normalized.endswith("path")
+        or normalized.endswith("url")
+        or normalized.endswith("urls")
+    )
+
+
+def sanitize_report_body_citations(value: Any) -> Any:
+    if isinstance(value, str):
+        return strip_report_body_citations(value)
+    if isinstance(value, list):
+        return [sanitize_report_body_citations(item) for item in value]
+    if isinstance(value, dict):
+        sanitized: dict[str, Any] = {}
+        for key, item in value.items():
+            if _is_report_body_metadata_key(str(key)):
+                sanitized[key] = item
+            else:
+                sanitized[key] = sanitize_report_body_citations(item)
+        return sanitized
+    return value
 
 
 def _regional_major_match_prompt(pack: dict[str, Any]) -> str:
+    if isinstance(pack.get("sectionAnalysisPrompt"), str):
+        return str(pack.get("sectionAnalysisPrompt"))
     compact = _stable_json(pack)
     return (
-        "??????????????????????????????????????\n"
-        "???\n"
-        "1. ?????????????????????????\n"
-        "2. ??4?????????????????????\n"
-        "3. ?????????????????????????????????\n"
-        "4. ???????????????????regionalCharacteristics?dominantIndustries????????\n"
-        "5. ????????????????????????????jobsPerSchool?matchType?riskLevel?\n"
-        "6. ????????????????????policyEnvironment?recommendations??????\n"
-        "7. ????????????????????????\n"
-        "??????\n"
+        "请基于以下结构化数据，生成一段用于报告正文的“专业布局与产业发展匹配度分析”。\n"
+        "写作要求：\n"
+        "1. 使用正式、客观、报告式中文，不要输出 Markdown 表格和 JSON。\n"
+        "2. 输出 4 个自然段，每段聚焦一个分析维度。\n"
+        "3. 必须围绕院校专业供给、产业需求、岗位吸纳能力、区域产业特点和政策环境展开。\n"
+        "4. 必须引用数据中的地区、专业、办学层次、院校数量、企业数量、岗位数量、匹配判断、风险等级等指标，但正文只能使用中文指标名，禁止出现 province、major、schoolLevel、schoolCount、enterpriseCount、jobCount、matchType、riskLevel 等英文字段名。\n"
+        "5. 如果数据中包含区域产业特征、重点产业方向、政策重点、政策依据、应用场景，请自然融入分析；同样只能使用中文表达，不得暴露 JSON 键名。\n"
+        "6. 不要编造未提供的具体政策名称、年份、岗位数量、薪酬或就业率；如果数据不足，用“需结合后续数据进一步验证”表述。\n"
+        "7. 结尾给出专业建设或区域布局建议，语气稳健，不要夸张。\n"
+        "结构化数据：\n"
         f"{compact}"
     )
 
@@ -2815,7 +9117,7 @@ def _call_regional_major_match_llm(pack: dict[str, Any]) -> str:
         "messages": [
             {
                 "role": "system",
-                "content": "???????????????????????????????????????????????????????????",
+                "content": "你是职业教育与低空经济产业研究专家，擅长把结构化数据转写为严谨、可追溯的中文报告正文。",
             },
             {"role": "user", "content": _regional_major_match_prompt(pack)},
         ],
@@ -2839,7 +9141,7 @@ def _call_regional_major_match_llm(pack: dict[str, Any]) -> str:
                 payload = json.loads(response.read().decode("utf-8"))
             content = str(payload.get("choices", [{}])[0].get("message", {}).get("content", "")).strip()
             if not content:
-                raise RuntimeError("????????")
+                raise RuntimeError("模型返回内容为空")
             return content
         except HTTPError as exc:
             last_error = exc
@@ -2847,14 +9149,251 @@ def _call_regional_major_match_llm(pack: dict[str, Any]) -> str:
             if exc.code == 429 and attempt < 2:
                 time.sleep(2 + attempt * 3)
                 continue
-            raise RuntimeError(f"?????? HTTP {exc.code}: {detail}") from exc
+            raise RuntimeError(f"模型接口返回 HTTP {exc.code}: {detail}") from exc
         except Exception as exc:  # noqa: BLE001 - return readable API errors to the page.
             last_error = exc
             if attempt < 2:
                 time.sleep(2 + attempt * 2)
                 continue
-            raise RuntimeError(f"???????{last_error}") from exc
-    raise RuntimeError(f"???????{last_error}")
+            raise RuntimeError(f"模型接口调用失败：{last_error}") from exc
+    raise RuntimeError(f"模型接口调用失败：{last_error}")
+
+
+def _section_sample_text(sample: dict[str, Any]) -> str:
+    parts: list[str] = []
+    for key in (
+        "trainingConditions",
+        "courses",
+        "fullTimeTeachers",
+        "seniorTitleCount",
+        "doubleQualifiedRatio",
+        "enterprisePartTimeCount",
+        "leadingTalent",
+        "teachingCompetitionAwards",
+        "credential",
+        "industry",
+        "investment",
+        "title",
+        "name",
+        "count",
+        "percent",
+        "keywords",
+        "description",
+        "content",
+    ):
+        value = sample.get(key)
+        if value is None:
+            continue
+        if isinstance(value, (dict, list)):
+            value = json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+        text = str(value).strip()
+        if text:
+            parts.append(text)
+    return " ".join(parts)
+
+
+def _section_sample_score(sample: dict[str, Any]) -> int:
+    return len(_section_sample_text(sample))
+
+
+def _section_limit_samples(samples: list[dict[str, Any]], limit: int = 4) -> dict[str, list[dict[str, Any]]]:
+    enriched = [sample for sample in samples if isinstance(sample, dict)]
+    ranked = sorted(enriched, key=lambda item: (-_section_sample_score(item), str(item.get("school") or item.get("name") or "")))
+    head = ranked[:limit]
+    tail = [item for item in reversed(ranked[-limit:])] if len(ranked) > limit else []
+    return {"headSamples": head, "tailSamples": tail}
+
+
+def _section_analysis_input(section: int, province: str | None, major: str | None, data: dict[str, Any]) -> dict[str, Any]:
+    metrics = {key: value for key, value in data.items() if key not in {"samples", "standardCourses"}}
+    samples: list[dict[str, Any]] = []
+    for list_key in (
+        "samples",
+        "representativeEnterprises",
+        "standardCredentials",
+        "certificateRequirements",
+        "topCities",
+        "chainDistribution",
+        "topCourses",
+        "frontierCourseCoverage",
+    ):
+        if isinstance(data.get(list_key), list):
+            samples.extend([item for item in data[list_key] if isinstance(item, dict)])
+    if section == 2 and isinstance(data.get("standardCourses"), list):
+        samples.extend([item for item in data["standardCourses"] if isinstance(item, dict)])
+    if section == 1:
+        samples.extend([item for item in ((data.get("industryDemand") or {}).get("topTitles") or []) if isinstance(item, dict)])
+    sample_pack = _section_limit_samples(samples)
+    return {
+        "section": section,
+        "province": province or "全国",
+        "major": major or "全专业",
+        "metrics": metrics,
+        "sampleSummary": {
+            "availableSampleCount": len(samples),
+            "headTailRule": "按可用原文字段长度或岗位数量信息量取头部与尾部样本；无原文字段时返回统计样本。",
+        },
+        **sample_pack,
+    }
+
+
+def _normalize_section_analysis_payload(payload: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "heading": str(payload.get("heading") or "").strip(),
+        "findings": payload.get("findings") if isinstance(payload.get("findings"), list) else [],
+        "conclusions": payload.get("conclusions") if isinstance(payload.get("conclusions"), list) else [],
+        "content": str(payload.get("content") or "").strip(),
+    }
+
+
+def _clean_section_analysis_json(content: str) -> str:
+    cleaned = content.strip()
+    if cleaned.startswith("```"):
+        cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned)
+        cleaned = re.sub(r"\s*```$", "", cleaned)
+    start = cleaned.find("{")
+    end = cleaned.rfind("}")
+    if start >= 0 and end > start:
+        cleaned = cleaned[start : end + 1]
+    return cleaned
+
+
+def _repair_section_analysis_json(content: str) -> str:
+    repaired = content.replace("\u201c", "'").replace("\u201d", "'").replace("\u2018", "'").replace("\u2019", "'")
+    repaired = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", repaired)
+    repaired = re.sub(r",\s*([}\]])", r"\1", repaired)
+    start = repaired.find("{")
+    end = repaired.rfind("}")
+    if start >= 0 and end > start:
+        repaired = repaired[start : end + 1]
+    return repaired
+
+
+def _extract_section_analysis_string_field(content: str, field: str) -> str:
+    pattern = rf'"{re.escape(field)}"\s*:\s*"((?:\\.|[^"\\])*)"\s*(?=,\s*"[A-Za-z_][A-Za-z0-9_]*"\s*:|,\s*[\]{{]|[}}])'
+    matches = list(re.finditer(pattern, content, flags=re.DOTALL))
+    raw = ""
+    if matches:
+        raw = matches[-1].group(1)
+    else:
+        marker = re.search(rf'"{re.escape(field)}"\s*:\s*"', content)
+        if not marker:
+            return ""
+        start = marker.end()
+        next_field = re.search(r'"\s*,\s*"(?:heading|findings|conclusions|content)"\s*:', content[start:], flags=re.DOTALL)
+        if next_field:
+            raw = content[start : start + next_field.start()]
+        else:
+            end = content.rfind('"')
+            raw = content[start:end] if end > start else content[start:]
+        raw = raw.strip().rstrip(",}").strip()
+        if raw.endswith('"'):
+            raw = raw[:-1]
+    try:
+        return json.loads(f'"{raw}"')
+    except json.JSONDecodeError:
+        return raw.replace('\\"', '"').replace("\\n", "\n").strip()
+
+
+def _parse_section_analysis_response(content: str) -> dict[str, Any]:
+    cleaned = content.strip()
+    if cleaned.startswith("```"):
+        cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned)
+        cleaned = re.sub(r"\s*```$", "", cleaned)
+    start = cleaned.find("{")
+    end = cleaned.rfind("}")
+    if start >= 0 and end > start:
+        cleaned = cleaned[start : end + 1]
+    for candidate in (cleaned, _repair_section_analysis_json(cleaned)):
+        try:
+            payload = json.loads(candidate)
+            if not isinstance(payload, dict):
+                raise RuntimeError("section analysis response is not an object")
+            return _normalize_section_analysis_payload(payload)
+        except json.JSONDecodeError:
+            continue
+    heading = _extract_section_analysis_string_field(cleaned, "heading")
+    rescued_content = _extract_section_analysis_string_field(cleaned, "content")
+    if rescued_content:
+        return {"heading": heading, "findings": [], "conclusions": [], "content": rescued_content}
+    raise RuntimeError("section analysis response is not valid JSON and content could not be rescued")
+
+
+def _section_analysis_fallback(pack: dict[str, Any], error: Exception | None = None) -> dict[str, Any]:
+    section = int(pack.get("section") or 0)
+    province = str(pack.get("province") or "").strip() or "全国"
+    major = str(pack.get("major") or "").strip() or "全专业"
+    data = pack.get("data") if isinstance(pack.get("data"), dict) else {}
+    evidence = _section_analysis_input(section, province, major, data)
+    metrics = evidence.get("metrics") if isinstance(evidence.get("metrics"), dict) else {}
+    samples = []
+    for key in ("headSamples", "tailSamples"):
+        if isinstance(evidence.get(key), list):
+            samples.extend([item for item in evidence[key] if isinstance(item, dict)])
+    available = int((evidence.get("sampleSummary") or {}).get("availableSampleCount") or len(samples) or 0)
+    titles = {
+        1: "专业方向",
+        2: "课程体系",
+        3: "实践教学",
+        4: "校企合作",
+        5: "证书体系",
+        6: "师资队伍",
+    }
+    metric_items = []
+    for key, value in list(metrics.items())[:8]:
+        if isinstance(value, (str, int, float)) and str(value).strip():
+            metric_items.append(f"{key}为{value}")
+        elif isinstance(value, list):
+            metric_items.append(f"{key}样本数为{len(value)}")
+        elif isinstance(value, dict):
+            metric_items.append(f"{key}包含{len(value)}项统计")
+    metric_text = "，".join(metric_items) if metric_items else "现有结构化数据可支撑基础判断"
+    sample_texts = []
+    for sample in samples[:3]:
+        text = _section_sample_text(sample)
+        if text:
+            sample_texts.append(section_sample_limit(text, 90) or text[:90])
+    sample_text = "；".join(sample_texts) if sample_texts else "暂无足够原文样本支撑细分比较"
+    error_hint = f"模型接口暂时不可用，已启用本地规则分析。" if error else "已启用本地规则分析。"
+    heading = f"{titles.get(section, '本段')}数据覆盖有限，需稳慎判断"
+    content = (
+        f"{province}{major}的{titles.get(section, '相关')}分析基于本地数据库结构化结果生成。{metric_text}；可用样本数量为{available}。"
+        f"从样本内容看，{sample_text}。由于本段采用本地规则兜底，结论以数据覆盖、字段完整性和样本可读性为主要依据，避免补写未出现在数据中的政策、投入、比例或效果指标。\n\n"
+        f"综合判断，当前材料能够支持对{titles.get(section, '本段')}的基础描述，但对覆盖水平、建设质量和校际差异的精确评价仍需更多院校原文、课程清单、实训条件、合作企业或证书要求数据。"
+        f"建议后续补充原始院校材料和企业岗位样本后，再对重点方向、能力模块和建设短板进行细分验证。{error_hint}"
+    )
+    return {
+        "heading": heading,
+        "findings": [
+            {
+                "type": "local-fallback",
+                "point": f"可用样本数量为{available}，本地数据可支撑基础描述，但不足以支撑强结论。",
+                "evidence": [metric_text, sample_text],
+            }
+        ],
+        "conclusions": [
+            {
+                "claim": "本段应采用稳慎表述，优先说明数据覆盖和样本局限。",
+                "evidence": [f"可用样本数量为{available}", sample_text],
+                "risk": "若直接生成强判断，容易超出本地数据证据范围。",
+                "recommendation": "补充院校原文和岗位样本后再生成精细化结论。",
+            }
+        ],
+        "content": content,
+        "fallback": True,
+        "fallbackReason": str(error) if error else "",
+    }
+
+
+def _call_section_analysis_llm(pack: dict[str, Any]) -> dict[str, Any]:
+    prompt = str(pack.get("prompt") or "")
+    if not prompt:
+        raise RuntimeError("section analysis prompt is empty")
+    content = _call_regional_major_match_llm({"sectionAnalysisPrompt": prompt})
+    parsed = _parse_section_analysis_response(content)
+    if not parsed["content"]:
+        raise RuntimeError("section analysis content is empty")
+    return parsed
 
 
 def make_handler(state: PolicyContentState):
@@ -2887,6 +9426,9 @@ def make_handler(state: PolicyContentState):
             return not host or self.is_loopback_host(host)
 
         def is_admin_authorized(self) -> bool:
+            # 临时全放行：报告/首页/对比 + 管理接口对所有来源开放，不做 token/本机校验。
+            # 如需恢复鉴权，移除下面这行 return True，并恢复原逻辑（token 比对 / 本机白名单）。
+            return True
             expected = self.admin_token()
             if not expected:
                 return self.is_local_admin_request()
@@ -2949,6 +9491,103 @@ def make_handler(state: PolicyContentState):
             self.send_response(204)
             self.end_headers()
 
+        def is_sample_situation_path(self, path: str) -> bool:
+            normalized = path.rstrip("/") or "/"
+            return normalized in {
+                "/api/sample-situation-analysis",
+                "/api/sample-situation",
+                "/api/sample-situation-analysis/deepseek",
+                "/api/sample-situation/deepseek",
+                "/api/sample-situation-report",
+                "/api/sample-situation-description",
+            }
+
+        def sample_situation_params(self, parsed: Any, body: dict[str, Any] | None = None) -> dict[str, str]:
+            query = parse_qs(parsed.query)
+            body = body if isinstance(body, dict) else {}
+            selection = body.get("selection") if isinstance(body.get("selection"), dict) else {}
+
+            def first_query(*keys: str) -> str:
+                for key in keys:
+                    value = query.get(key, [""])[0].strip()
+                    if value:
+                        return value
+                return ""
+
+            def first_body(*keys: str) -> str:
+                for key in keys:
+                    value = selection.get(key)
+                    if value is None:
+                        value = body.get(key)
+                    text = str(value or "").strip()
+                    if text:
+                        return text
+                return ""
+
+            region = first_query("region", "region_area", "area") or first_body("regionArea", "region", "area")
+            province = (
+                first_query("province", "selectedProvince", "provinceName")
+                or first_body("province", "selectedProvince", "provinceName")
+            )
+            region, province = resolve_region_alias_scope(region, province)
+            return {
+                "region": region,
+                "province": province,
+                "city": first_query("city") or first_body("city"),
+                "district": first_query("district") or first_body("district"),
+                "major": (
+                    first_query("major_title", "major_name", "major", "professional", "profession")
+                    or first_body("majorTitle", "majorName", "major_title", "major_name", "major", "professional", "profession")
+                ),
+            }
+
+        def write_sample_situation_analysis(self, parsed: Any, body: dict[str, Any] | None = None) -> None:
+            params = self.sample_situation_params(parsed, body)
+            province = params["province"]
+            city = params["city"]
+            district = params["district"]
+            region = params["region"]
+            major = params["major"]
+            try:
+                sample_distribution = body.get("sampleDistribution") if isinstance(body, dict) and isinstance(body.get("sampleDistribution"), dict) else None
+                payload = state.get_sample_situation_analysis(province, city, district, region, major, sample_distribution)
+                self.write_json(
+                    {
+                        "ok": True,
+                        "content": payload.get("analysis") or "",
+                        "paragraph": payload.get("analysis") or "",
+                        **payload,
+                    }
+                )
+            except Exception as exc:  # noqa: BLE001 - keep the page off route-level/HTTP errors.
+                traceback.print_exc()
+                try:
+                    data = state.get_sample_distribution(province, city, district, region)
+                except Exception as data_exc:  # noqa: BLE001
+                    scope = normalize_report_scope(region, province, city, district)
+                    data = empty_sample_distribution_payload(scope, str(data_exc))
+                analysis = state.build_sample_situation_fallback_analysis(data, major, str(exc))
+                self.write_json(
+                    {
+                        "ok": True,
+                        "content": analysis,
+                        "paragraph": analysis,
+                        "analysis": analysis,
+                        "fallback": True,
+                        "fallbackReason": f"样本情况说明生成失败：{exc}",
+                        "generatedAt": datetime.now().astimezone().isoformat(timespec="seconds"),
+                        "data": data,
+                        "chartRows": data.get("chartRows") or [],
+                        "filter": {
+                            "region": (data.get("scope") or {}).get("region"),
+                            "province": (data.get("scope") or {}).get("province"),
+                            "city": (data.get("scope") or {}).get("city"),
+                            "district": (data.get("scope") or {}).get("district"),
+                            "majorTitle": major or None,
+                        },
+                    }
+                )
+
         def do_GET(self) -> None:  # noqa: N802
             parsed = urlparse(self.path)
             if parsed.path == "/admin":
@@ -2964,17 +9603,35 @@ def make_handler(state: PolicyContentState):
             if parsed.path not in {
                 "/api/macro-background",
                 "/api/macro-background/stream",
+                "/api/industry-scale",
                 "/api/policy-store",
                 "/api/industry-chain",
                 "/api/regional-industry-map",
+                "/api/regional-policy-background",
                 "/api/talent-demand-map",
+                "/api/talent-demand-national-analysis",
+                "/api/national-demand-analysis",
                 "/api/talent-demand-rank",
+                "/api/regional-job-demand-scope",
                 "/api/school-major-map",
+                "/api/school-samples",
+                "/api/claw/school-distribution",
+                "/api/province-school-distribution-analysis/deepseek",
+                "/api/claw/school-compare",
+                "/api/claw/positions",
+                "/api/section-curriculum",
+                "/api/section-industry-coop",
+                "/api/section-certificate",
+                "/api/section-practice",
+                "/api/section-faculty",
                 "/api/education-distribution",
                 "/api/experience-distribution",
                 "/api/recruitment-painpoint",
                 "/api/graduate-skill-gap",
                 "/api/urgent-talent-types",
+                "/api/key-enterprise-recruitment",
+                "/api/province-key-enterprises",
+                "/api/province-application-scenarios",
                 "/api/salary-distribution",
                 "/api/salary-tier",
                 "/api/region/provinces",
@@ -2987,6 +9644,12 @@ def make_handler(state: PolicyContentState):
                 "/api/region-profile/cities",
                 "/api/region-profile/city",
                 "/api/sample-distribution",
+                "/api/sample-situation-analysis",
+                "/api/sample-situation",
+                "/api/sample-situation-analysis/deepseek",
+                "/api/sample-situation/deepseek",
+                "/api/sample-situation-report",
+                "/api/sample-situation-description",
                 "/api/survey-purpose",
                 "/api/dify/application-field",
                 "/api/dify/application-fields",
@@ -3009,8 +9672,51 @@ def make_handler(state: PolicyContentState):
             if parsed.path == "/health":
                 self.write_json({"ok": True})
                 return
+            query = parse_qs(parsed.query)
+            if parsed.path == "/api/industry-scale":
+                try:
+                    province = (
+                        query.get("province", [""])[0]
+                        or query.get("selectedProvince", [""])[0]
+                        or query.get("provinceName", [""])[0]
+                    ).strip()
+                    city = query.get("city", [""])[0].strip()
+                    major = (
+                        query.get("major", [""])[0]
+                        or query.get("major_name", [""])[0]
+                        or query.get("major_title", [""])[0]
+                        or query.get("professional", [""])[0]
+                    ).strip()
+                    refresh = query_bool(query, "refresh", False)
+                    payload = state.get_industry_scale(province, city, major, refresh=refresh)
+                    self.write_json({"ok": True, "data": payload})
+                except Exception as exc:  # noqa: BLE001 - keep report page responsive.
+                    traceback.print_exc()
+                    self.write_json(
+                        {
+                            "ok": True,
+                            "data": {
+                                "content": "产业规模数据段暂不可用。",
+                                "analysis": "后端生成产业规模数据段时出现异常，已返回 200 空态，避免页面卡住。",
+                                "sources": [],
+                                "generatedAt": datetime.now().astimezone().isoformat(timespec="seconds"),
+                                "fallback": True,
+                                "fallbackReason": str(exc),
+                            },
+                        }
+                    )
+                return
             if parsed.path == "/api/policy-store":
-                self.write_json({"ok": True, "data": state.get_public_policy_store()})
+                region = query.get("region", [""])[0].strip()
+                province = (
+                    query.get("province", [""])[0].strip()
+                    or query.get("selectedProvince", [""])[0].strip()
+                    or query.get("provinceName", [""])[0].strip()
+                )
+                city = query.get("city", [""])[0].strip()
+                district = query.get("district", [""])[0].strip()
+                refresh_regional = query_bool(query, "refresh_regional", False)
+                self.write_json({"ok": True, "data": state.get_public_policy_store(province, city, district, refresh_regional=refresh_regional, raw_region=region)})
                 return
             if self.is_admin_path(parsed.path) and not self.require_admin_auth():
                 return
@@ -3091,7 +9797,6 @@ def make_handler(state: PolicyContentState):
                 self.write_event_stream()
                 return
 
-            query = parse_qs(parsed.query)
             if parsed.path == "/api/industry-chain":
                 try:
                     payload = state.get_industry_chain()
@@ -3102,29 +9807,299 @@ def make_handler(state: PolicyContentState):
                 return
 
             if parsed.path == "/api/regional-industry-map":
+                region = (
+                    query.get("region", [""])[0]
+                    or query.get("region_area", [""])[0]
+                    or query.get("area", [""])[0]
+                ).strip()
+                province = query.get("province", [""])[0].strip()
+                region, province = resolve_region_alias_scope(region, province)
+                city = query.get("city", [""])[0].strip()
+                district = query.get("district", [""])[0].strip()
                 try:
-                    payload = state.get_regional_industry_map()
+                    payload = state.get_regional_industry_map(province, city, district, region)
                     self.write_json({"ok": True, "data": payload})
+                except ValueError as exc:
+                    self.write_json({"ok": False, "error": str(exc)}, status=400)
                 except Exception as exc:  # noqa: BLE001 - return error to page for graceful fallback.
                     traceback.print_exc()
-                    self.write_json({"ok": False, "error": str(exc)}, status=500)
+                    scope = normalize_report_scope(region, province, city, district)
+                    payload = empty_regional_industry_map_payload(scope, str(exc))
+                    self.write_json({"ok": True, "data": payload, "warning": str(exc)})
+                return
+
+            if parsed.path == "/api/regional-policy-background":
+                region = (
+                    query.get("region", [""])[0]
+                    or query.get("region_area", [""])[0]
+                    or query.get("area", [""])[0]
+                ).strip()
+                province = (
+                    query.get("province", [""])[0]
+                    or query.get("selectedProvince", [""])[0]
+                    or query.get("provinceName", [""])[0]
+                ).strip()
+                city = query.get("city", [""])[0].strip()
+                district = query.get("district", [""])[0].strip()
+                explicit_province = province
+                refresh = query_bool(query, "refresh", False)
+                inferred_province = ""
+                if not province:
+                    inferred_province = infer_regional_policy_province(city, district, region)
+                    province = inferred_province
+                received_params = {
+                    "region": query.get("region", [""])[0].strip() or None,
+                    "region_area": query.get("region_area", [""])[0].strip() or None,
+                    "area": query.get("area", [""])[0].strip() or None,
+                    "province": query.get("province", [""])[0].strip() or None,
+                    "selectedProvince": query.get("selectedProvince", [""])[0].strip() or None,
+                    "provinceName": query.get("provinceName", [""])[0].strip() or None,
+                    "cityProvided": bool(city),
+                    "districtProvided": bool(district),
+                    "refresh": query.get("refresh", [""])[0].strip() or None,
+                    "selection_context": query.get("selection_context", [""])[0].strip() or None,
+                }
+                parsed_params = {
+                    "region": region or None,
+                    "province": province or None,
+                    "cityUsedForPolicyBackground": None,
+                    "districtUsedForPolicyBackground": None,
+                    "refresh": refresh,
+                    "provinceSource": "province"
+                    if explicit_province and query.get("province", [""])[0].strip()
+                    else "selectedProvince"
+                    if explicit_province and query.get("selectedProvince", [""])[0].strip()
+                    else "provinceName"
+                    if explicit_province and query.get("provinceName", [""])[0].strip()
+                    else "inferredFromCityDistrictOrRegion"
+                    if inferred_province
+                    else None,
+                    "inferredProvince": inferred_province or None,
+                }
+                debug = {
+                    "receivedQuery": received_params,
+                    "parsedParams": parsed_params,
+                    "requiredPrimaryParam": "province",
+                    "aliasParams": ["selectedProvince", "provinceName"],
+                }
+                accepted_params = ["region", "region_area", "area", "province", "selectedProvince", "provinceName", "city", "district", "refresh", "selection_context"]
+                required_params = ["province"]
+                if not province:
+                    hint = direct_admin_province_hint(city)
+                    self.write_json(
+                        {
+                            "ok": False,
+                            "error": "Missing province",
+                            "message": "区域背景接口缺少必填主字段 province；selectedProvince/provinceName 仅作为兼容别名，前端应优先传 province。",
+                            "hint": hint or "请传入具体省份，例如 province=陕西省；只传 region/region_area 不会回退全国。",
+                            "acceptedParams": accepted_params,
+                            "requiredParams": required_params,
+                            "receivedParams": received_params,
+                            "debug": debug,
+                        },
+                        status=400,
+                    )
+                    return
+                try:
+                    payload = state.get_regional_policy_background(province, city, district, refresh=refresh, raw_region=region)
+                    payload["debug"] = debug
+                    self.write_json({"ok": True, "data": payload})
+                except ValueError as exc:
+                    self.write_json(
+                        {
+                            "ok": False,
+                            "error": str(exc),
+                            "acceptedParams": accepted_params,
+                            "requiredParams": required_params,
+                            "receivedParams": received_params,
+                            "debug": debug,
+                        },
+                        status=400,
+                    )
+                except Exception as exc:  # noqa: BLE001 - return error to page for graceful fallback.
+                    traceback.print_exc()
+                    self.write_json(
+                        {
+                            "ok": False,
+                            "error": str(exc),
+                            "acceptedParams": accepted_params,
+                            "requiredParams": required_params,
+                            "receivedParams": received_params,
+                            "debug": debug,
+                        },
+                        status=500,
+                    )
                 return
 
             if parsed.path == "/api/talent-demand-map":
+                scope = query.get("scope", [""])[0].strip().lower()
+                region = query.get("region", [""])[0].strip()
+                province = query.get("province", [""])[0].strip()
+                city = query.get("city", [""])[0].strip()
+                district = query.get("district", [""])[0].strip()
+                major = (
+                    query.get("major", [""])[0].strip()
+                    or query.get("major_name", [""])[0].strip()
+                    or query.get("major_title", [""])[0].strip()
+                    or query.get("professional", [""])[0].strip()
+                )
+                position_titles = (
+                    query.get("position_titles", [""])[0].strip()
+                    or query.get("job_titles", [""])[0].strip()
+                    or query.get("jobs", [""])[0].strip()
+                    or query.get("job", [""])[0].strip()
+                )
+                position_ids = query_position_ids(query)
+                l1_ids = query.get("position_l1_ids", [""])[0].strip() or query.get("l1_ids", [""])[0].strip()
+                l2_ids = query.get("position_l2_ids", [""])[0].strip() or query.get("l2_ids", [""])[0].strip()
+                l3_ids = query.get("position_l3_ids", [""])[0].strip() or query.get("l3_ids", [""])[0].strip()
+                if scope in {"national", "china", "nationwide", "全国"}:
+                    region = ""
+                    province = ""
+                    city = ""
+                    district = ""
                 try:
-                    payload = state.get_talent_demand_map()
+                    payload = state.get_talent_demand_map(
+                        province,
+                        city,
+                        district,
+                        region,
+                        major,
+                        position_titles,
+                        position_ids,
+                        l1_ids,
+                        l2_ids,
+                        l3_ids,
+                    )
                     self.write_json({"ok": True, "data": payload})
+                except ValueError as exc:
+                    self.write_json({"ok": False, "error": str(exc)}, status=400)
                 except Exception as exc:  # noqa: BLE001 - return error to page for graceful fallback.
                     traceback.print_exc()
                     self.write_json({"ok": False, "error": str(exc)}, status=500)
                 return
 
+            if parsed.path in {"/api/talent-demand-national-analysis", "/api/national-demand-analysis"}:
+                try:
+                    refresh = query_bool(query, "refresh", False)
+                    payload = state.get_talent_demand_national_analysis(refresh=refresh)
+                    self.write_json({"ok": True, "data": payload})
+                except Exception as exc:  # noqa: BLE001 - keep report page responsive.
+                    traceback.print_exc()
+                    try:
+                        source_data = state.build_talent_demand_national_source_data()
+                        fallback_content = state.deterministic_talent_demand_national_analysis(source_data)
+                    except Exception:  # noqa: BLE001
+                        source_data = {}
+                        fallback_content = "全国低空经济与无人机相关岗位需求分析暂不可用，后端读取地图结构化数据时出现异常。"
+                    self.write_json(
+                        {
+                            "ok": True,
+                            "data": {
+                                "content": fallback_content,
+                                "generatedAt": datetime.now().astimezone().isoformat(timespec="seconds"),
+                                "fallback": True,
+                                "fallbackReason": str(exc),
+                                "sourceData": source_data,
+                                "filter": {"scope": "national", "province": None, "city": None, "district": None},
+                                "source": {
+                                    "endpoint": "/api/talent-demand-map",
+                                    "table": "lengjing.ylt_claw_jobs",
+                                },
+                            },
+                        }
+                    )
+                return
+
             if parsed.path == "/api/talent-demand-rank":
+                scope = query.get("scope", [""])[0].strip().lower()
+                region = query.get("region", [""])[0].strip()
                 province = query.get("province", [""])[0].strip()
                 city = query.get("city", [""])[0].strip()
+                district = query.get("district", [""])[0].strip()
+                major = (
+                    query.get("major", [""])[0].strip()
+                    or query.get("major_name", [""])[0].strip()
+                    or query.get("major_title", [""])[0].strip()
+                    or query.get("professional", [""])[0].strip()
+                )
+                position_titles = (
+                    query.get("position_titles", [""])[0].strip()
+                    or query.get("job_titles", [""])[0].strip()
+                    or query.get("jobs", [""])[0].strip()
+                    or query.get("job", [""])[0].strip()
+                )
+                position_ids = query_position_ids(query)
+                l1_ids = query.get("position_l1_ids", [""])[0].strip() or query.get("l1_ids", [""])[0].strip()
+                l2_ids = query.get("position_l2_ids", [""])[0].strip() or query.get("l2_ids", [""])[0].strip()
+                l3_ids = query.get("position_l3_ids", [""])[0].strip() or query.get("l3_ids", [""])[0].strip()
+                if scope in {"national", "china", "nationwide", "全国"}:
+                    region = ""
+                    province = ""
+                    city = ""
+                    district = ""
                 try:
-                    limit = int(query.get("limit", ["8"])[0])
-                    payload = state.get_talent_demand_rank(province, city, limit)
+                    limit = int(query.get("limit", ["20"])[0])
+                    payload = state.get_talent_demand_rank(
+                        province,
+                        city,
+                        limit,
+                        major,
+                        district,
+                        region,
+                        position_titles,
+                        position_ids,
+                        l1_ids,
+                        l2_ids,
+                        l3_ids,
+                    )
+                    payload = ensure_talent_demand_rank_totals(payload)
+                    self.write_json({"ok": True, "data": payload})
+                except ValueError as exc:
+                    self.write_json({"ok": False, "error": str(exc)}, status=400)
+                except Exception as exc:  # noqa: BLE001 - return error to page for graceful fallback.
+                    traceback.print_exc()
+                    self.write_json({"ok": False, "error": str(exc)}, status=500)
+                return
+
+            if parsed.path == "/api/regional-job-demand-scope":
+                region = query.get("region", [""])[0].strip() or query.get("region_area", [""])[0].strip()
+                province = (
+                    query.get("province", [""])[0].strip()
+                    or query.get("selectedProvince", [""])[0].strip()
+                    or query.get("provinceName", [""])[0].strip()
+                )
+                city = query.get("city", [""])[0].strip()
+                major = (
+                    query.get("major", [""])[0].strip()
+                    or query.get("major_name", [""])[0].strip()
+                    or query.get("major_title", [""])[0].strip()
+                    or query.get("professional", [""])[0].strip()
+                )
+                position_titles = (
+                    query.get("position_titles", [""])[0].strip()
+                    or query.get("job_titles", [""])[0].strip()
+                    or query.get("jobs", [""])[0].strip()
+                    or query.get("job", [""])[0].strip()
+                )
+                position_ids = query_position_ids(query)
+                l1_ids = query.get("position_l1_ids", [""])[0].strip() or query.get("l1_ids", [""])[0].strip()
+                l2_ids = query.get("position_l2_ids", [""])[0].strip() or query.get("l2_ids", [""])[0].strip()
+                l3_ids = query.get("position_l3_ids", [""])[0].strip() or query.get("l3_ids", [""])[0].strip()
+                try:
+                    limit = int(query.get("limit", ["20"])[0])
+                    payload = state.get_regional_job_demand_scope(
+                        raw_province=province,
+                        raw_city=city,
+                        raw_major=major,
+                        raw_region=region,
+                        raw_position_titles=position_titles,
+                        raw_position_ids=position_ids,
+                        raw_l1_ids=l1_ids,
+                        raw_l2_ids=l2_ids,
+                        raw_l3_ids=l3_ids,
+                        limit=limit,
+                    )
                     self.write_json({"ok": True, "data": payload})
                 except ValueError as exc:
                     self.write_json({"ok": False, "error": str(exc)}, status=400)
@@ -3135,16 +10110,168 @@ def make_handler(state: PolicyContentState):
 
             if parsed.path == "/api/school-major-map":
                 try:
-                    self.write_ascii_json(state.get_school_major_map())
+                    major_id = query.get("major_id", ["0"])[0].strip()
+                    school_level = query.get("school_level", [""])[0].strip()
+                    self.write_ascii_json(state.get_school_major_map(major_id, school_level))
                 except Exception as exc:  # noqa: BLE001 - return error to page for graceful fallback.
                     traceback.print_exc()
                     self.write_ascii_json({"success": False, "error": str(exc)}, status=500)
                 return
 
+            if parsed.path == "/api/school-samples":
+                try:
+                    province = query.get("province", [""])[0].strip()
+                    major = (
+                        query.get("major", [""])[0].strip()
+                        or query.get("major_name", [""])[0].strip()
+                        or query.get("major_title", [""])[0].strip()
+                        or query.get("profession", [""])[0].strip()
+                    )
+                    major_id = query.get("major_id", ["0"])[0].strip()
+                    limit = query.get("limit", ["5"])[0].strip()
+                    self.write_json({"ok": True, "data": state.get_school_samples(province, major, major_id, limit)})
+                except ValueError as exc:
+                    self.write_json({"ok": False, "error": str(exc)}, status=400)
+                except Exception as exc:  # noqa: BLE001 - return error to page for graceful fallback.
+                    traceback.print_exc()
+                    self.write_json({"ok": False, "error": str(exc)}, status=500)
+                return
+
+            if parsed.path == "/api/claw/school-distribution":
+                try:
+                    major_id = query.get("major_id", ["0"])[0].strip()
+                    province = query.get("province", [""])[0].strip()
+                    limit = query.get("limit", ["10000"])[0].strip()
+                    school_level = query.get("school_level", [""])[0].strip()
+                    city = query.get("city", [""])[0].strip()
+                    county = query.get("county", [""])[0].strip() or query.get("district", [""])[0].strip()
+                    self.write_json({"ok": True, "data": state.get_claw_school_distribution(major_id, province, limit, school_level, city, county)})
+                except Exception as exc:  # noqa: BLE001 - return error to page for graceful fallback.
+                    traceback.print_exc()
+                    self.write_json({"ok": False, "error": str(exc)}, status=500)
+                return
+
+            if parsed.path == "/api/province-school-distribution-analysis/deepseek":
+                try:
+                    major_id = query.get("major_id", ["0"])[0].strip()
+                    province = query.get("province", [""])[0].strip()
+                    major = (
+                        query.get("major", [""])[0].strip()
+                        or query.get("major_title", [""])[0].strip()
+                        or query.get("major_name", [""])[0].strip()
+                    )
+                    school_level = query.get("school_level", [""])[0].strip()
+                    refresh = query.get("refresh", ["0"])[0].strip() in {"1", "true", "yes", "on"}
+                    payload = state.get_province_school_distribution_analysis(major_id, province, major, school_level, refresh)
+                    self.write_json({"ok": True, "data": payload})
+                except Exception as exc:  # noqa: BLE001 - return error to page for graceful fallback.
+                    traceback.print_exc()
+                    self.write_json({"ok": False, "error": str(exc)}, status=500)
+                return
+
+            if parsed.path == "/api/claw/school-compare":
+                try:
+                    ids = query.get("ids", [""])[0].strip()
+                    major_id = query.get("major_id", ["0"])[0].strip()
+                    self.write_json({"ok": True, "data": state.get_claw_school_compare(ids, major_id)})
+                except Exception as exc:  # noqa: BLE001 - return error to page for graceful fallback.
+                    traceback.print_exc()
+                    self.write_json({"ok": False, "error": str(exc)}, status=500)
+                return
+
+            if parsed.path == "/api/claw/positions":
+                try:
+                    self.write_json({"ok": True, "data": state.get_claw_positions()})
+                except Exception as exc:  # noqa: BLE001 - return error to page for graceful fallback.
+                    traceback.print_exc()
+                    self.write_json({"ok": False, "error": str(exc)}, status=500)
+                return
+
+            if parsed.path == "/api/section-curriculum":
+                major = query.get("major", [""])[0].strip()
+                try:
+                    payload = state.get_section_curriculum(major)
+                    self.write_json({"ok": True, "data": payload})
+                except Exception as exc:  # noqa: BLE001 - return error to page for graceful fallback.
+                    traceback.print_exc()
+                    self.write_json({"ok": False, "error": str(exc)}, status=500)
+                return
+
+            if parsed.path == "/api/section-industry-coop":
+                province = query.get("province", [""])[0].strip()
+                try:
+                    payload = state.get_section_industry_coop(province)
+                    self.write_json({"ok": True, "data": payload})
+                except Exception as exc:  # noqa: BLE001 - return error to page for graceful fallback.
+                    traceback.print_exc()
+                    self.write_json({"ok": False, "error": str(exc)}, status=500)
+                return
+
+            if parsed.path == "/api/section-certificate":
+                major = query.get("major", [""])[0].strip()
+                try:
+                    payload = state.get_section_certificate(major)
+                    self.write_json({"ok": True, "data": payload})
+                except Exception as exc:  # noqa: BLE001 - return error to page for graceful fallback.
+                    traceback.print_exc()
+                    self.write_json({"ok": False, "error": str(exc)}, status=500)
+                return
+
+            if parsed.path == "/api/section-practice":
+                province = query.get("province", [""])[0].strip()
+                major = query.get("major", [""])[0].strip()
+                try:
+                    payload = state.get_section_practice(province, major)
+                    self.write_json({"ok": True, "data": payload})
+                except Exception as exc:  # noqa: BLE001 - return error to page for graceful fallback.
+                    traceback.print_exc()
+                    self.write_json({"ok": False, "error": str(exc)}, status=500)
+                return
+
+            if parsed.path == "/api/section-faculty":
+                province = query.get("province", [""])[0].strip()
+                major = query.get("major", [""])[0].strip()
+                try:
+                    payload = state.get_section_faculty(province, major)
+                    self.write_json({"ok": True, "data": payload})
+                except Exception as exc:  # noqa: BLE001 - return error to page for graceful fallback.
+                    traceback.print_exc()
+                    self.write_json({"ok": False, "error": str(exc)}, status=500)
+                return
+
             if parsed.path == "/api/education-distribution":
                 title = query.get("title", [""])[0].strip()
+                region = query.get("region", [""])[0].strip() or query.get("region_area", [""])[0].strip()
+                province = (
+                    query.get("province", [""])[0].strip()
+                    or query.get("selectedProvince", [""])[0].strip()
+                    or query.get("provinceName", [""])[0].strip()
+                )
+                city = query.get("city", [""])[0].strip()
+                district = query.get("district", [""])[0].strip()
+                position_titles = (
+                    query.get("position_titles", [""])[0].strip()
+                    or query.get("job_titles", [""])[0].strip()
+                    or query.get("jobs", [""])[0].strip()
+                    or query.get("job", [""])[0].strip()
+                )
+                position_ids = query_position_ids(query)
+                l1_ids = query.get("position_l1_ids", [""])[0].strip() or query.get("l1_ids", [""])[0].strip()
+                l2_ids = query.get("position_l2_ids", [""])[0].strip() or query.get("l2_ids", [""])[0].strip()
+                l3_ids = query.get("position_l3_ids", [""])[0].strip() or query.get("l3_ids", [""])[0].strip()
                 try:
-                    payload = state.get_education_distribution(title)
+                    payload = state.get_education_distribution(
+                        raw_title=title,
+                        raw_province=province,
+                        raw_city=city,
+                        raw_district=district,
+                        raw_region=region,
+                        raw_position_titles=position_titles,
+                        raw_position_ids=position_ids,
+                        raw_l1_ids=l1_ids,
+                        raw_l2_ids=l2_ids,
+                        raw_l3_ids=l3_ids,
+                    )
                     self.write_json({"ok": True, "data": payload})
                 except Exception as exc:  # noqa: BLE001 - return error to page for graceful fallback.
                     traceback.print_exc()
@@ -3153,8 +10280,37 @@ def make_handler(state: PolicyContentState):
 
             if parsed.path == "/api/experience-distribution":
                 title = query.get("title", [""])[0].strip()
+                region = query.get("region", [""])[0].strip() or query.get("region_area", [""])[0].strip()
+                province = (
+                    query.get("province", [""])[0].strip()
+                    or query.get("selectedProvince", [""])[0].strip()
+                    or query.get("provinceName", [""])[0].strip()
+                )
+                city = query.get("city", [""])[0].strip()
+                district = query.get("district", [""])[0].strip()
+                position_titles = (
+                    query.get("position_titles", [""])[0].strip()
+                    or query.get("job_titles", [""])[0].strip()
+                    or query.get("jobs", [""])[0].strip()
+                    or query.get("job", [""])[0].strip()
+                )
+                position_ids = query_position_ids(query)
+                l1_ids = query.get("position_l1_ids", [""])[0].strip() or query.get("l1_ids", [""])[0].strip()
+                l2_ids = query.get("position_l2_ids", [""])[0].strip() or query.get("l2_ids", [""])[0].strip()
+                l3_ids = query.get("position_l3_ids", [""])[0].strip() or query.get("l3_ids", [""])[0].strip()
                 try:
-                    payload = state.get_experience_distribution(title)
+                    payload = state.get_experience_distribution(
+                        raw_title=title,
+                        raw_province=province,
+                        raw_city=city,
+                        raw_district=district,
+                        raw_region=region,
+                        raw_position_titles=position_titles,
+                        raw_position_ids=position_ids,
+                        raw_l1_ids=l1_ids,
+                        raw_l2_ids=l2_ids,
+                        raw_l3_ids=l3_ids,
+                    )
                     self.write_json({"ok": True, "data": payload})
                 except Exception as exc:  # noqa: BLE001 - return error to page for graceful fallback.
                     traceback.print_exc()
@@ -3188,11 +10344,95 @@ def make_handler(state: PolicyContentState):
                     self.write_json({"ok": False, "error": str(exc)}, status=500)
                 return
 
+            if parsed.path == "/api/key-enterprise-recruitment":
+                try:
+                    limit = int(query.get("limit", ["6"])[0])
+                    payload = state.get_key_enterprise_recruitment(limit)
+                    self.write_json({"ok": True, "data": payload})
+                except ValueError:
+                    self.write_json({"ok": False, "error": "Invalid limit"}, status=400)
+                except Exception as exc:  # noqa: BLE001 - return error to page for graceful fallback.
+                    traceback.print_exc()
+                    self.write_json({"ok": False, "error": str(exc)}, status=500)
+                return
+
+            if parsed.path == "/api/province-key-enterprises":
+                try:
+                    region = (
+                        query.get("region", [""])[0]
+                        or query.get("region_area", [""])[0]
+                        or query.get("area", [""])[0]
+                    ).strip()
+                    province = (
+                        query.get("province", [""])[0]
+                        or query.get("selectedProvince", [""])[0]
+                        or query.get("provinceName", [""])[0]
+                    ).strip()
+                    region, province = resolve_region_alias_scope(region, province)
+                    city = query.get("city", [""])[0].strip()
+                    district = query.get("district", [""])[0].strip()
+                    payload = state.get_province_key_enterprises(province, city, district)
+                    self.write_json({"ok": True, **payload})
+                except Exception as exc:  # noqa: BLE001 - return error to page for graceful fallback.
+                    traceback.print_exc()
+                    self.write_json({"ok": False, "error": str(exc)}, status=500)
+                return
+
+            if parsed.path == "/api/province-application-scenarios":
+                try:
+                    region = (
+                        query.get("region", [""])[0]
+                        or query.get("region_area", [""])[0]
+                        or query.get("area", [""])[0]
+                    ).strip()
+                    province = (
+                        query.get("province", [""])[0]
+                        or query.get("selectedProvince", [""])[0]
+                        or query.get("provinceName", [""])[0]
+                    ).strip()
+                    region, province = resolve_region_alias_scope(region, province)
+                    city = query.get("city", [""])[0].strip()
+                    district = query.get("district", [""])[0].strip()
+                    payload = state.get_province_application_scenarios(province, city, district)
+                    self.write_json({"ok": True, "data": payload})
+                except Exception as exc:  # noqa: BLE001 - return error to page for graceful fallback.
+                    traceback.print_exc()
+                    self.write_json({"ok": False, "error": str(exc)}, status=500)
+                return
+
             if parsed.path == "/api/salary-distribution":
                 title = query.get("title", [""])[0].strip()
-                province = query.get("province", [""])[0].strip()
+                region = query.get("region", [""])[0].strip() or query.get("region_area", [""])[0].strip()
+                province = (
+                    query.get("province", [""])[0].strip()
+                    or query.get("selectedProvince", [""])[0].strip()
+                    or query.get("provinceName", [""])[0].strip()
+                )
+                city = query.get("city", [""])[0].strip()
+                district = query.get("district", [""])[0].strip()
+                position_titles = (
+                    query.get("position_titles", [""])[0].strip()
+                    or query.get("job_titles", [""])[0].strip()
+                    or query.get("jobs", [""])[0].strip()
+                    or query.get("job", [""])[0].strip()
+                )
+                position_ids = query_position_ids(query)
+                l1_ids = query.get("position_l1_ids", [""])[0].strip() or query.get("l1_ids", [""])[0].strip()
+                l2_ids = query.get("position_l2_ids", [""])[0].strip() or query.get("l2_ids", [""])[0].strip()
+                l3_ids = query.get("position_l3_ids", [""])[0].strip() or query.get("l3_ids", [""])[0].strip()
                 try:
-                    payload = state.get_salary_distribution(title, province)
+                    payload = state.get_salary_distribution(
+                        raw_title=title,
+                        raw_province=province,
+                        raw_city=city,
+                        raw_district=district,
+                        raw_region=region,
+                        raw_position_titles=position_titles,
+                        raw_position_ids=position_ids,
+                        raw_l1_ids=l1_ids,
+                        raw_l2_ids=l2_ids,
+                        raw_l3_ids=l3_ids,
+                    )
                     self.write_json({"ok": True, "data": payload})
                 except Exception as exc:  # noqa: BLE001 - return error to page for graceful fallback.
                     traceback.print_exc()
@@ -3247,19 +10487,21 @@ def make_handler(state: PolicyContentState):
                 except ValueError:
                     self.write_json({"ok": False, "error": "Invalid limit or min_year"}, status=400)
                     return
+                region = query.get("region", [""])[0].strip() or None
                 province = query.get("province", [""])[0].strip() or None
                 city = query.get("city", [""])[0].strip() or None
                 district = query.get("district", [""])[0].strip() or None
                 uav_only = query_bool(query, "uav_only", False)
                 exclude_overseas = not query_bool(query, "include_overseas", False)
                 try:
-                    self.write_json({"ok": True, "data": state.get_region_projects(province, city, district, limit, uav_only=uav_only, min_year=min_year, exclude_overseas=exclude_overseas)})
+                    self.write_json({"ok": True, "data": state.get_region_projects(province, city, district, limit, uav_only=uav_only, min_year=min_year, exclude_overseas=exclude_overseas, region=region)})
                 except Exception as exc:  # noqa: BLE001 - return error to page for graceful fallback.
                     traceback.print_exc()
                     self.write_json({"ok": False, "error": str(exc)}, status=500)
                 return
 
             if parsed.path == "/api/region/summary":
+                region = query.get("region", [""])[0].strip() or None
                 province = query.get("province", [""])[0].strip() or None
                 try:
                     min_year = query_optional_int(query, "min_year", 2020)
@@ -3269,7 +10511,7 @@ def make_handler(state: PolicyContentState):
                 uav_only = query_bool(query, "uav_only", True)
                 exclude_overseas = not query_bool(query, "include_overseas", False)
                 try:
-                    self.write_json({"ok": True, "data": state.get_region_summary(province, uav_only=uav_only, min_year=min_year, exclude_overseas=exclude_overseas)})
+                    self.write_json({"ok": True, "data": state.get_region_summary(province, uav_only=uav_only, min_year=min_year, exclude_overseas=exclude_overseas, region=region)})
                 except Exception as exc:  # noqa: BLE001 - return error to page for graceful fallback.
                     traceback.print_exc()
                     self.write_json({"ok": False, "error": str(exc)}, status=500)
@@ -3319,20 +10561,82 @@ def make_handler(state: PolicyContentState):
 
             if parsed.path == "/api/sample-distribution":
                 try:
-                    payload = state.get_sample_distribution()
+                    region = (
+                        query.get("region", [""])[0]
+                        or query.get("region_area", [""])[0]
+                        or query.get("area", [""])[0]
+                    ).strip()
+                    province = query.get("province", [""])[0].strip()
+                    region, province = resolve_region_alias_scope(region, province)
+                    city = query.get("city", [""])[0].strip()
+                    district = query.get("district", [""])[0].strip()
+                    payload = state.get_sample_distribution(province, city, district, region)
+                    payload["debug"] = {
+                        "receivedQuery": {
+                            "region": query.get("region", [""])[0].strip() or None,
+                            "region_area": query.get("region_area", [""])[0].strip() or None,
+                            "area": query.get("area", [""])[0].strip() or None,
+                            "province": province or None,
+                            "city": city or None,
+                            "district": district or None,
+                        },
+                        "parsedScope": payload.get("scope") or {},
+                    }
                     self.write_json({"ok": True, "data": payload})
+                except ValueError as exc:
+                    self.write_json({"ok": False, "error": str(exc)}, status=400)
                 except Exception as exc:  # noqa: BLE001 - return error to page for graceful fallback.
                     traceback.print_exc()
-                    self.write_json({"ok": False, "error": str(exc)}, status=500)
+                    scope = normalize_report_scope(region, province, city, district)
+                    payload = empty_sample_distribution_payload(scope, str(exc))
+                    payload["debug"] = {
+                        "receivedQuery": {
+                            "region": query.get("region", [""])[0].strip() or None,
+                            "region_area": query.get("region_area", [""])[0].strip() or None,
+                            "area": query.get("area", [""])[0].strip() or None,
+                            "province": province or None,
+                            "city": city or None,
+                            "district": district or None,
+                        },
+                        "parsedScope": payload.get("scope") or {},
+                    }
+                    self.write_json({"ok": True, "data": payload, "warning": str(exc)})
+                return
+
+            if self.is_sample_situation_path(parsed.path):
+                self.write_sample_situation_analysis(parsed)
                 return
 
             if parsed.path == "/api/survey-purpose":
-                region = query.get("region", ["陕西省"])[0].strip() or "陕西省"
-                major_name = query.get("major_name", ["无人机应用技术"])[0].strip() or "无人机应用技术"
+                province = query.get("province", [""])[0].strip()
+                city = query.get("city", [""])[0].strip()
+                district = query.get("district", [""])[0].strip()
+                region = query.get("region", [""])[0].strip()
+                major_name = (
+                    query.get("major_title", [""])[0].strip()
+                    or query.get("major_name", [""])[0].strip()
+                    or query.get("major", [""])[0].strip()
+                    or "相关专业"
+                )
+                raw_grade = query.get("grade", [""])[0].strip()
+                grade_label = (
+                    query.get("grade_label", [""])[0].strip()
+                    or REPORT_GRADE_LABELS.get(raw_grade, raw_grade)
+                    or "相关层次"
+                )
                 school_name = query.get("school_name", [""])[0].strip()
                 refresh = query.get("refresh", ["0"])[0] == "1"
                 try:
-                    payload = state.get_survey_purpose(region, major_name, school_name, refresh=refresh)
+                    payload = state.get_survey_purpose(
+                        region=region,
+                        major_name=major_name,
+                        school_name=school_name,
+                        refresh=refresh,
+                        grade_label=grade_label,
+                        province=province,
+                        city=city,
+                        district=district,
+                    )
                     self.write_json({"ok": True, "data": payload})
                 except Exception as exc:  # noqa: BLE001 - return error to page for graceful fallback.
                     traceback.print_exc()
@@ -3341,6 +10645,7 @@ def make_handler(state: PolicyContentState):
 
             if parsed.path == "/api/dify/application-fields":
                 cache = load_application_fields_cache()
+                cache = ensure_cached_markdown_images(cache, save_application_fields_cache)
                 self.write_json(
                     {
                         "ok": True,
@@ -3359,6 +10664,7 @@ def make_handler(state: PolicyContentState):
                     )
                     return
                 cache = load_application_fields_cache()
+                cache = ensure_cached_markdown_images(cache, save_application_fields_cache)
                 if not refresh and cache.get(field):
                     self.write_json(
                         {"ok": True, "field": field, "answer": cache[field], "cached": True}
@@ -3386,6 +10692,7 @@ def make_handler(state: PolicyContentState):
 
             if parsed.path == "/api/dify/sections":
                 cache = load_dify_sections_cache()
+                cache = ensure_cached_markdown_images(cache, save_dify_sections_cache)
                 self.write_json(
                     {
                         "ok": True,
@@ -3405,6 +10712,7 @@ def make_handler(state: PolicyContentState):
                     )
                     return
                 cache = load_dify_sections_cache()
+                cache = ensure_cached_markdown_images(cache, save_dify_sections_cache)
                 if not refresh and cache.get(section_id):
                     self.write_json(
                         {"ok": True, "id": section_id, "answer": cache[section_id], "cached": True}
@@ -3431,8 +10739,12 @@ def make_handler(state: PolicyContentState):
                 return
 
             refresh = query.get("refresh", ["1"])[0] != "0"
+            region = query.get("region", [""])[0].strip()
+            province = query.get("province", [""])[0].strip()
+            city = query.get("city", [""])[0].strip()
+            district = query.get("district", [""])[0].strip()
             try:
-                payload = state.get_payload(refresh=refresh)
+                payload = state.get_payload(refresh=refresh, raw_province=province, raw_city=city, raw_district=district, raw_region=region)
                 self.write_json({"ok": True, "data": payload})
             except Exception as exc:  # noqa: BLE001 - return error to page for graceful fallback.
                 traceback.print_exc()
@@ -3440,6 +10752,22 @@ def make_handler(state: PolicyContentState):
 
         def do_POST(self) -> None:  # noqa: N802
             parsed = urlparse(self.path)
+            if self.is_sample_situation_path(parsed.path):
+                try:
+                    body = _read_json_body(self, max_bytes=2_000_000)
+                except Exception as exc:  # noqa: BLE001
+                    traceback.print_exc()
+                    self.write_json(
+                        {
+                            "ok": False,
+                            "error": f"样本情况说明请求解析失败：{exc}",
+                            "message": f"样本情况说明请求解析失败：{exc}",
+                            "generatedAt": datetime.now().astimezone().isoformat(timespec="seconds"),
+                        }
+                    )
+                    return
+                self.write_sample_situation_analysis(parsed, body)
+                return
             if parsed.path == "/api/regional-major-match-analysis":
                 try:
                     body = _read_json_body(self)
@@ -3449,9 +10777,9 @@ def make_handler(state: PolicyContentState):
                     cache_key = _analysis_pack_cache_key(pack)
                     cached = _regional_major_match_cache.get(cache_key)
                     if cached:
-                        self.write_json({"ok": True, "data": {**cached, "cached": True}})
+                        self.write_json({"ok": True, "data": {**cached, "content": _sanitize_analysis_content(str(cached.get("content") or "")), "cached": True}})
                         return
-                    content = _call_regional_major_match_llm(pack)
+                    content = _sanitize_analysis_content(_call_regional_major_match_llm(pack))
                     payload = {
                         "content": content,
                         "cacheKey": cache_key,
@@ -3460,6 +10788,20 @@ def make_handler(state: PolicyContentState):
                     }
                     _regional_major_match_cache[cache_key] = payload
                     self.write_json({"ok": True, "data": payload})
+                except Exception as exc:  # noqa: BLE001 - keep page responsive with explicit error.
+                    traceback.print_exc()
+                    self.write_json({"ok": False, "error": str(exc)}, status=500)
+                return
+            if parsed.path == "/api/section-analysis":
+                try:
+                    body = _read_json_body(self)
+                    section = int(body.get("section") or 0)
+                    province = str(body.get("province") or "").strip()
+                    major = str(body.get("major") or "").strip()
+                    payload = state.get_section_analysis(section, province, major)
+                    self.write_json({"ok": True, "data": payload})
+                except ValueError as exc:
+                    self.write_json({"ok": False, "error": str(exc)}, status=400)
                 except Exception as exc:  # noqa: BLE001 - keep page responsive with explicit error.
                     traceback.print_exc()
                     self.write_json({"ok": False, "error": str(exc)}, status=500)
@@ -3539,7 +10881,7 @@ def make_handler(state: PolicyContentState):
                 super().log_message(format, *args)
 
         def write_json(self, payload: dict[str, Any], status: int = 200) -> None:
-            body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+            body = json.dumps(sanitize_report_body_citations(payload), ensure_ascii=False).encode("utf-8")
             self.send_response(status)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
@@ -3608,6 +10950,12 @@ def make_handler(state: PolicyContentState):
             try:
                 emit({"step": "generate", "status": "queued", "message": "工作流启动：准备内容生成"})
                 payload = state.run_payload_with_progress(emit)
+                query = parse_qs(urlparse(self.path).query)
+                province = query.get("province", [""])[0].strip()
+                city = query.get("city", [""])[0].strip()
+                district = query.get("district", [""])[0].strip()
+                region = query.get("region", [""])[0].strip()
+                payload = state.attach_regional_policy_background(payload, province, city, district, refresh=True, raw_region=region)
                 emit({"step": "present", "status": "running", "message": "正在呈现到页面"})
                 emit({"step": "present", "status": "done", "message": "页面呈现完成", "payload": payload})
                 emit({"step": "done", "status": "done", "message": "完整工作流已完成"})

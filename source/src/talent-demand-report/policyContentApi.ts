@@ -3,7 +3,10 @@ const macroBackgroundPath = '/api/macro-background';
 const surveyPurposePath = '/api/survey-purpose';
 const industryChainPath = '/api/industry-chain';
 const sampleDistributionPath = '/api/sample-distribution';
+const sampleSituationPath = '/api/sample-situation-analysis';
+const sampleSituationFallbackPaths = ['/api/sample-situation'];
 const regionalIndustryMapPath = '/api/regional-industry-map';
+const regionalPolicyBackgroundPath = '/api/regional-policy-background';
 const talentDemandMapPath = '/api/talent-demand-map';
 const policyStorePath = '/api/policy-store';
 const difyApplicationFieldsPath = '/api/dify/application-fields';
@@ -58,8 +61,29 @@ export function getSampleDistributionEndpoint() {
     return `${getPolicyContentBaseUrl()}${sampleDistributionPath}`;
 }
 
+export function getSampleSituationEndpoint() {
+    const explicitEndpoint = import.meta.env.VITE_SAMPLE_SITUATION_ENDPOINT;
+    if (explicitEndpoint) return trimTrailingSlash(explicitEndpoint);
+
+    return `${getPolicyContentBaseUrl()}${sampleSituationPath}`;
+}
+
+export function getSampleSituationEndpoints() {
+    const explicitEndpoint = import.meta.env.VITE_SAMPLE_SITUATION_ENDPOINT;
+    if (explicitEndpoint) return [trimTrailingSlash(explicitEndpoint)];
+
+    return Array.from(new Set([
+        `${getPolicyContentBaseUrl()}${sampleSituationPath}`,
+        ...sampleSituationFallbackPaths.map(path => `${getPolicyContentBaseUrl()}${path}`)
+    ]));
+}
+
 export function getRegionalIndustryMapEndpoint() {
     return `${getPolicyContentBaseUrl()}${regionalIndustryMapPath}`;
+}
+
+export function getRegionalPolicyBackgroundEndpoint() {
+    return `${getPolicyContentBaseUrl()}${regionalPolicyBackgroundPath}`;
 }
 
 export function getTalentDemandMapEndpoint() {
