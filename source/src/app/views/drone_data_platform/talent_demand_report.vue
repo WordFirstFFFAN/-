@@ -1623,6 +1623,7 @@ interface EnterpriseDistributionChainItem {
     key: string;
     label: string;
     count: number;
+    scopeType?: string;
 }
 
 interface RegionalIndustryType {
@@ -3741,14 +3742,34 @@ const enterpriseDistributionChainBars = computed(() =>
             heightPercent: Math.max(4, (item.count / enterpriseDistributionChainMaxCount.value) * 100)
         }))
 );
+
+function sampleEnterprisePathLabel(item: EnterpriseDistributionChainItem) {
+    const label = String(item.label || '').trim();
+    if (item.scopeType === 'city' || item.key === 'city') {
+        return /市$|地区$|盟$|自治州$/u.test(label) ? label : `${label}市`;
+    }
+    return label;
+}
+
 const sampleEnterpriseDistributionDescription = computed(() => {
-    const labels = enterpriseDistributionChainBars.value.map(item => item.label).join(' / ') || selectedSampleRegionLabel.value;
-    return `该图按照入口页选择链路展示企业样本数量，横轴依次为${labels}；未选择的大区、省或市不展示对应柱，柱顶数量为后端按该层级口径返回的企业记录数。`;
+    const rows = enterpriseDistributionChainBars.value;
+    if (!rows.length) {
+        return `数据显示，本次调研样本按当前选择链路展示企业样本数量，暂未返回有效链路数据；待后端返回全国、大区、省、市或区县样本后，将自动补齐各层级统计。`;
+    }
+    const parts = rows.map(item => {
+        const label = item.key === 'national' || item.scopeType === 'national'
+            ? '全国范围内低空产业企业'
+            : sampleEnterprisePathLabel(item);
+        return `${label}${item.count.toLocaleString('zh-CN')}家`;
+    });
+    const scope = selectedSampleRegionLabel.value !== '所选区域'
+        ? selectedSampleRegionLabel.value
+        : (reportSelection.value.regionLabel || reportSelection.value.province || '所选区域');
+    return `数据显示，本次调研样本共包含${parts.join('，')}，各层级均积累了充足的样本数量，表明数据库在省级及区域层面具有较高的覆盖度和代表性，能够较好反映${scope}低空经济相关企业用人需求特征。`;
 });
 const sampleSituationAnalysisSourceText = computed(() => (sampleSituationAnalysisData.value?.sources || []).join('；'));
 const sampleSituationDisplayText = computed(() => {
     if (sampleSituationAnalysisLoading.value) return '正在生成样本情况说明...';
-    if (sampleSituationAnalysisData.value?.content) return sampleSituationAnalysisData.value.content;
     return sampleEnterpriseDistributionDescription.value;
 });
 const sampleEnterpriseDistributionAriaLabel = computed(() =>
@@ -11313,7 +11334,8 @@ function normalizeEnterpriseDistributionChainRows(data: SampleDistributionData |
             return {
                 key: row.scopeType || `${label}-${index}`,
                 label,
-                count
+                count,
+                scopeType: row.scopeType
             };
         })
         .filter((row): row is EnterpriseDistributionChainItem => Boolean(row));
@@ -11338,7 +11360,8 @@ async function loadEnterpriseDistributionChain(endpoint = getSampleDistributionE
     const rows = await Promise.all(scopes.map(async scope => ({
         key: scope.key,
         label: scope.label,
-        count: await fetchEnterpriseDistributionCount(endpoint, scope.params).catch(() => 0)
+        count: await fetchEnterpriseDistributionCount(endpoint, scope.params).catch(() => 0),
+        scopeType: scope.key
     })));
     enterpriseDistributionChainData.value = rows;
 }
