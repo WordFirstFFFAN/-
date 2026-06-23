@@ -135,7 +135,7 @@
                                 <span v-if="provinceSchoolDistributionLoading">正在实时查询省域院校布点数据...</span>
                                 <span v-else-if="provinceSchoolDistributionError">省域院校布点查询失败：{{ provinceSchoolDistributionError }}</span>
                                 <span v-else>
-                                    数据口径：{{ reportSelection.province || '所选省份' }} · {{ reportSelection.gradeLabel || selectedSchoolLevel }} · {{ reportSelection.majorTitle }}，命中院校 {{ provinceSchoolDistributionTotal.toLocaleString('zh-CN') }} 所
+                                    {{ provinceSchoolDistributionStatusText }}
                                 </span>
                             </div>
                             <div
@@ -147,7 +147,7 @@
                                 v-if="provinceSchoolDistributionTotal <= 0 && !provinceSchoolDistributionLoading && !provinceSchoolDistributionError"
                                 class="province-school-distribution-empty"
                             >
-                                {{ provinceSchoolDistributionUsingReference ? '当前专业精确布点为 0，地图暂按所选省份同层级院校布点作为参考底图。' : '当前筛选条件下暂无可绘制的省域院校布点，待院校专业建设数据库补充后再生成市级分布图。' }}
+                                {{ provinceSchoolDistributionUsingReference ? '下方地图为同层级院校资源参考分布，用于辅助判断省域办学承载基础。' : '当前口径下暂无可绘制的院校布点，待数据库补齐后将自动生成市级分布图。' }}
                             </p>
                         </section>
                         <section v-if="section.id === 'industry-scale'" class="industry-scale-figure" aria-label="低空经济市场规模趋势图">
@@ -3010,7 +3010,11 @@ const provinceSchoolDistributionDescription = computed(() => {
     const rows = Array.from(uniqueRows.values());
     const total = rows.length;
     if (!total) {
-        return `当前暂未查询到${province}${major}专业${levelText}院校布点数据，待院校专业建设数据库补充后，可进一步分析省域整体布局和各市分布特征。`;
+        const referenceTotal = provinceSchoolDistributionReferenceRows.value.length;
+        if (referenceTotal > 0) {
+            return `现有数据库尚未收录${province}${levelText}“${major}”专业布点。为保持省域空间判断的连续性，下方地图同步展示${province}${level || '同层级'}院校资源参考分布，可用于观察本省相关办学承载基础；待该专业布点数据补齐后，再进一步形成专业维度的城市分布与建设特色分析。`;
+        }
+        return `现有数据库尚未收录${province}${levelText}“${major}”专业布点，省域院校建设分析暂以数据补齐后生成的结果为准。`;
     }
     const cityCountMap = new Map<string, number>();
     for (const row of rows) {
@@ -3064,7 +3068,10 @@ const provinceSchoolDistributionAnalysisText = computed(() => {
     if (provinceSchoolDistributionTotal.value > 0) {
         return '省域院校专业建设特色分析待 DeepSeek 联网生成。';
     }
-    return '当前院校布点样本不足，暂不生成省域院校专业建设特色分析。';
+    if (provinceSchoolDistributionReferenceRows.value.length > 0) {
+        return '当前专业精确样本尚未形成，暂不展开专业建设特色判断；下方地图仅作为同层级院校资源参考。';
+    }
+    return '当前专业精确样本尚未形成，省域院校专业建设特色分析待数据库补齐后生成。';
 });
 const provinceSchoolDistributionUniqueRows = computed(() => {
     const uniqueRows = new Map<number | string, ProvinceSchoolDistributionItem>();
@@ -3096,6 +3103,17 @@ const provinceSchoolDistributionMapScopeText = computed(() => {
     if (!provinceSchoolDistributionUsingReference.value) return schoolMajorSelectedScopeText.value;
     const level = reportSelection.value.gradeLabel || (selectedSchoolLevel.value === '全层次' ? '' : selectedSchoolLevel.value);
     return `${level || '同层级'}院校布点参考`;
+});
+const provinceSchoolDistributionStatusText = computed(() => {
+    const province = reportSelection.value.province || '所选省份';
+    const level = reportSelection.value.gradeLabel || selectedSchoolLevel.value || '所选层级';
+    const major = reportSelection.value.majorTitle || selectedSchoolMajorOption.value?.title || '所选专业';
+    const exactTotal = provinceSchoolDistributionTotal.value;
+    const referenceTotal = provinceSchoolDistributionReferenceRows.value.length;
+    const referenceText = exactTotal <= 0 && referenceTotal > 0
+        ? `；地图参考同层级院校 ${referenceTotal.toLocaleString('zh-CN')} 所`
+        : '';
+    return `数据口径：${province} · ${level} · ${major}，专业精确命中 ${exactTotal.toLocaleString('zh-CN')} 所${referenceText}`;
 });
 const provinceSchoolDistributionCityRows = computed(() => {
     const cityMap = new Map<string, { city: string; count: number; schools: string[] }>();
