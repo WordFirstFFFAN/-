@@ -17132,9 +17132,23 @@ onBeforeUnmount(() => {
     font-style: italic;
 }
 
+.report-article table {
+    font-family: "HarmonyOS Sans SC", "Microsoft YaHei", Arial, sans-serif;
+}
+
 .report-article table th,
 .report-article table td {
+    font-family: inherit !important;
     font-size: 14px !important;
+    line-height: 1.65 !important;
+}
+
+.report-article table th {
+    font-weight: 900 !important;
+}
+
+.report-article table td {
+    font-weight: 700 !important;
 }
 
 </style>
@@ -17154,11 +17168,28 @@ onBeforeUnmount(() => {
     margin-top: 18px;
 }
 
+.report-article table,
+.export-table {
+    font-family: "HarmonyOS Sans SC", "Microsoft YaHei", Arial, sans-serif;
+}
+
 .report-article table th,
 .report-article table td,
 .export-table th,
 .export-table td {
+    font-family: inherit !important;
     font-size: 14px !important;
+    line-height: 1.65 !important;
+}
+
+.report-article table th,
+.export-table th {
+    font-weight: 900 !important;
+}
+
+.report-article table td,
+.export-table td {
+    font-weight: 700 !important;
 }
 
 @media print {
