@@ -985,6 +985,7 @@
                                     </tbody>
                                 </table>
                             </div>
+                            <p v-if="topic.sampleProvinceChart" class="report-paragraph sample-chart-body-text">{{ sampleSituationDisplayText }}</p>
                             <figure v-if="topic.sampleProvinceChart" class="sample-province-chart" aria-labelledby="sample-province-chart-title">
                                 <figcaption>
                                     <span id="sample-province-chart-title">{{ sampleEnterpriseDistributionTitle }}</span>
@@ -1008,7 +1009,6 @@
                                 </div>
                                 <p v-else class="chart-empty-text">{{ selectedSampleRegionLabel }}样本企业区域分布暂未返回数据。</p>
                             </figure>
-                            <p v-if="topic.sampleProvinceChart" class="report-paragraph sample-chart-body-text">{{ sampleSituationDisplayText }}</p>
                             <p v-if="topic.sampleProvinceChart" class="report-paragraph sample-chart-body-text sample-type-prelude-text">{{ enterpriseTypeDistributionDescription }}</p>
                             <figure v-if="topic.sampleProvinceChart" class="sample-type-chart" aria-labelledby="sample-type-chart-title">
                                 <figcaption>
@@ -3729,7 +3729,7 @@ const enterpriseTypeTotalCount = computed(() => {
     return 0;
 });
 const sampleEnterpriseDistributionTitle = computed(() =>
-    '图1-1 样本企业分布图'
+    '样本企业分布图'
 );
 const enterpriseDistributionChainMaxCount = computed(() =>
     Math.max(...enterpriseDistributionChainData.value.map(item => item.count), 1)
@@ -3751,6 +3751,19 @@ function sampleEnterprisePathLabel(item: EnterpriseDistributionChainItem) {
     return label;
 }
 
+function sampleEnterpriseScopeLabel() {
+    const s = reportSelection.value;
+    const parts = [s.province, s.city, s.district]
+        .map(value => String(value || '').trim())
+        .filter(Boolean);
+    if (parts.length) {
+        return parts.filter((value, index) => parts.indexOf(value) === index).join('');
+    }
+    return selectedSampleRegionLabel.value !== '所选区域'
+        ? selectedSampleRegionLabel.value
+        : (s.regionLabel || s.regionArea || '所选区域');
+}
+
 const sampleEnterpriseDistributionDescription = computed(() => {
     const rows = enterpriseDistributionChainBars.value;
     if (!rows.length) {
@@ -3762,9 +3775,7 @@ const sampleEnterpriseDistributionDescription = computed(() => {
             : sampleEnterprisePathLabel(item);
         return `${label}${item.count.toLocaleString('zh-CN')}家`;
     });
-    const scope = selectedSampleRegionLabel.value !== '所选区域'
-        ? selectedSampleRegionLabel.value
-        : (reportSelection.value.regionLabel || reportSelection.value.province || '所选区域');
+    const scope = sampleEnterpriseScopeLabel();
     return `数据显示，本次调研样本共包含${parts.join('，')}，各层级均积累了充足的样本数量，表明数据库在省级及区域层面具有较高的覆盖度和代表性，能够较好反映${scope}低空经济相关企业用人需求特征。`;
 });
 const sampleSituationAnalysisSourceText = computed(() => (sampleSituationAnalysisData.value?.sources || []).join('；'));
