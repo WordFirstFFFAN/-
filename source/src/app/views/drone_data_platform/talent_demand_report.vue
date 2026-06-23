@@ -4323,6 +4323,8 @@ let experienceStackedChart: echarts.ECharts | null = null;
 let reportVisualNumberingObserver: MutationObserver | null = null;
 let reportVisualNumberingFrame: number | null = null;
 let reportVisualNumberingRunning = false;
+const REPORT_CHART_FONT_FAMILY = 'HarmonyOS Sans SC, Microsoft YaHei, Arial, sans-serif';
+const REPORT_CHART_TEXT_SIZE = 12;
 
 function stackedDistributionChartHeight(rowCount: number) {
     return Math.max(180, rowCount * 38 + 72);
@@ -4344,6 +4346,10 @@ function renderStackedDistributionChart(
     instance.setOption({
         animation: false,
         color: buckets.map(bucket => bucket.color),
+        textStyle: {
+            fontFamily: REPORT_CHART_FONT_FAMILY,
+            fontSize: REPORT_CHART_TEXT_SIZE,
+        },
         grid: { left: 170, right: 34, top: 18, bottom: 28 },
         graphic: hasPositiveValue ? [] : [
             {
@@ -4353,7 +4359,8 @@ function renderStackedDistributionChart(
                 style: {
                     text: '当前地区暂无学历样本，已保留选中岗位框架',
                     fill: '#64748b',
-                    fontSize: 13,
+                    fontFamily: REPORT_CHART_FONT_FAMILY,
+                    fontSize: REPORT_CHART_TEXT_SIZE,
                     fontWeight: 700
                 }
             }
@@ -4380,7 +4387,11 @@ function renderStackedDistributionChart(
             type: 'value',
             min: 0,
             max: 100,
-            axisLabel: { formatter: '{value}%' },
+            axisLabel: {
+                formatter: '{value}%',
+                fontFamily: REPORT_CHART_FONT_FAMILY,
+                fontSize: REPORT_CHART_TEXT_SIZE,
+            },
             splitLine: { lineStyle: { color: '#e2e8f0' } }
         },
         yAxis: {
@@ -4390,6 +4401,8 @@ function renderStackedDistributionChart(
             axisTick: { show: false },
             axisLabel: {
                 color: '#1e3a5f',
+                fontFamily: REPORT_CHART_FONT_FAMILY,
+                fontSize: REPORT_CHART_TEXT_SIZE,
                 fontWeight: 700,
                 width: 150,
                 overflow: 'truncate'
@@ -4404,7 +4417,8 @@ function renderStackedDistributionChart(
             label: {
                 show: true,
                 color: '#fff',
-                fontSize: 11,
+                fontFamily: REPORT_CHART_FONT_FAMILY,
+                fontSize: REPORT_CHART_TEXT_SIZE,
                 fontWeight: 700,
                 formatter(params: { value?: number }) {
                     const value = Number(params.value) || 0;
@@ -17132,6 +17146,36 @@ onBeforeUnmount(() => {
     font-style: italic;
 }
 
+.report-article figure,
+.report-article .industry-scale-figure,
+.report-article .sample-type-chart,
+.report-article .sample-province-chart,
+.report-article .stacked-distribution-panel,
+.report-article .regional-job-demand-chart,
+.report-article .regional-map-host {
+    font-family: "HarmonyOS Sans SC", "Microsoft YaHei", Arial, sans-serif;
+}
+
+.report-article figure *,
+.report-article .industry-scale-figure *,
+.report-article .sample-type-chart *,
+.report-article .sample-province-chart *,
+.report-article .stacked-distribution-panel *,
+.report-article .regional-job-demand-chart *,
+.report-article .regional-map-host svg text {
+    font-family: inherit !important;
+    font-size: 12px !important;
+}
+
+.report-article figure figcaption,
+.report-article .industry-scale-figure-head h4,
+.report-article .sample-type-chart figcaption span,
+.report-article .sample-province-chart figcaption span,
+.report-article .regional-job-demand-chart figcaption,
+.report-auto-caption--figure {
+    font-size: 14px !important;
+}
+
 .report-article table {
     font-family: "HarmonyOS Sans SC", "Microsoft YaHei", Arial, sans-serif;
 }
@@ -17166,6 +17210,40 @@ onBeforeUnmount(() => {
 
 .report-auto-caption--table {
     margin-top: 18px;
+}
+
+.report-article figure,
+.report-article .industry-scale-figure,
+.report-article .sample-type-chart,
+.report-article .sample-province-chart,
+.report-article .stacked-distribution-panel,
+.report-article .regional-job-demand-chart,
+.report-article .regional-map-host,
+.regional-map-tooltip,
+.regional-map-tooltip-full {
+    font-family: "HarmonyOS Sans SC", "Microsoft YaHei", Arial, sans-serif;
+}
+
+.report-article figure *,
+.report-article .industry-scale-figure *,
+.report-article .sample-type-chart *,
+.report-article .sample-province-chart *,
+.report-article .stacked-distribution-panel *,
+.report-article .regional-job-demand-chart *,
+.report-article .regional-map-host svg text,
+.regional-map-tooltip *,
+.regional-map-tooltip-full * {
+    font-family: inherit !important;
+    font-size: 12px !important;
+}
+
+.report-article figure figcaption,
+.report-article .industry-scale-figure-head h4,
+.report-article .sample-type-chart figcaption span,
+.report-article .sample-province-chart figcaption span,
+.report-article .regional-job-demand-chart figcaption,
+.report-auto-caption--figure {
+    font-size: 14px !important;
 }
 
 .report-article table,
