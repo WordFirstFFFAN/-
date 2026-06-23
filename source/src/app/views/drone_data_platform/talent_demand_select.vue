@@ -104,28 +104,12 @@
                             </div>
                             <div class="tdr-region-selects">
                                 <el-select
-                                    v-model="selectedArea"
-                                    class="tdr-select"
-                                    :class="{ 'tdr-select--placeholder': selectedArea === '全国' }"
-                                    placeholder="地区"
-                                    filterable
-                                    @change="onAreaChange"
-                                >
-                                    <el-option
-                                        v-for="opt in areaOptions"
-                                        :key="opt.value"
-                                        :label="opt.label"
-                                        :value="opt.value"
-                                    />
-                                </el-select>
-                                <el-select
                                     v-model="selectedProvince"
                                     class="tdr-select"
                                     :class="{ 'tdr-select--placeholder': !selectedProvince }"
                                     placeholder="省"
                                     filterable
                                     clearable
-                                    :disabled="selectedArea === '全国'"
                                     :loading="provincesLoading"
                                     @change="onProvinceChange"
                                 >
@@ -152,6 +136,15 @@
                                         :label="opt.shortLabel"
                                         :value="opt.value"
                                     />
+                                </el-select>
+                                <el-select
+                                    v-model="selectedArea"
+                                    class="tdr-select tdr-select--readonly"
+                                    :class="{ 'tdr-select--placeholder': selectedArea === '全国' }"
+                                    placeholder="地区"
+                                    disabled
+                                >
+                                    <el-option :label="selectedArea" :value="selectedArea" />
                                 </el-select>
                             </div>
                             <p v-if="regionValidationMessage" class="tdr-field-hint tdr-field-hint--warning">
@@ -287,15 +280,22 @@ const heroTags = [
 ] as const;
 
 const AREA_OPTIONS = ['全国', '华北', '东北', '华东', '华中', '华南', '西南', '西北'] as const;
-const AREA_PROVINCE_MAP: Record<Exclude<typeof AREA_OPTIONS[number], '全国'>, string[]> = {
-    华北: ['河北省', '山西省', '山东省', '内蒙古自治区', '北京市', '天津市'],
-    东北: ['黑龙江省', '吉林省', '辽宁省'],
-    华东: ['安徽省', '江苏省', '浙江省', '上海市'],
-    华中: ['河南省', '湖北省', '湖南省', '江西省'],
-    华南: ['福建省', '广东省', '广西壮族自治区', '海南省'],
-    西南: ['云南省', '贵州省', '四川省', '西藏自治区', '重庆市'],
+type AreaOption = typeof AREA_OPTIONS[number];
+const AREA_PROVINCE_MAP: Record<Exclude<AreaOption, '全国'>, string[]> = {
+    华北: ['北京市', '天津市', '河北省', '山西省', '内蒙古自治区'],
+    东北: ['辽宁省', '吉林省', '黑龙江省'],
+    华东: ['上海市', '江苏省', '浙江省', '安徽省', '福建省', '江西省', '山东省'],
+    华中: ['河南省', '湖北省', '湖南省'],
+    华南: ['广东省', '广西壮族自治区', '海南省'],
+    西南: ['重庆市', '四川省', '贵州省', '云南省', '西藏自治区'],
     西北: ['陕西省', '甘肃省', '青海省', '宁夏回族自治区', '新疆维吾尔自治区']
 };
+const PROVINCE_AREA_MAP = Object.entries(AREA_PROVINCE_MAP).reduce<Record<string, AreaOption>>((map, [area, provinces]) => {
+    provinces.forEach((province) => {
+        map[province] = area as AreaOption;
+    });
+    return map;
+}, {});
 
 interface ProvinceOption {
     value: string;
@@ -333,7 +333,7 @@ const majorsLoading = ref(true);
 const selectedMajorId = ref<number | null>(null);
 const selectedGrade = ref<string>(GRADE_OPTIONS[0].value);
 
-const selectedArea = ref<typeof AREA_OPTIONS[number]>('全国');
+const selectedArea = ref<AreaOption>('全国');
 const provinceOptions = ref<ProvinceOption[]>([]);
 const cityOptions = ref<ProvinceOption[]>([]);
 const provincesLoading = ref(false);
@@ -363,13 +363,10 @@ const selectedGradeLabel = computed(() =>
     GRADE_OPTIONS.find((item) => item.value === selectedGrade.value)?.label || ''
 );
 
-const areaOptions = computed(() => AREA_OPTIONS.map((value) => ({ value, label: value })));
-
 const filteredProvinceOptions = computed(() => {
-    if (selectedArea.value === '全国') return [];
-    const allowed = AREA_PROVINCE_MAP[selectedArea.value as Exclude<typeof AREA_OPTIONS[number], '全国'>] || [];
-    const optionMap = new Map(provinceOptions.value.map((opt) => [opt.value, opt]));
-    return allowed.map((name) => optionMap.get(name) || { value: name, shortLabel: cleanProvinceToolbarLabel(name) });
+    if (provinceOptions.value.length) return provinceOptions.value;
+    const fallback = Object.values(AREA_PROVINCE_MAP).flat();
+    return Array.from(new Set(fallback)).map((name) => ({ value: name, shortLabel: cleanProvinceToolbarLabel(name) }));
 });
 
 const l1Positions = computed(() =>
@@ -562,9 +559,6 @@ const summaryText = computed(() => {
 });
 
 const regionValidationMessage = computed(() => {
-    if (selectedArea.value !== '全国' && !selectedProvince.value) {
-        return '已选择大区，请继续选择省份后生成报告。';
-    }
     return '';
 });
 
@@ -741,14 +735,13 @@ async function loadCities() {
     }
 }
 
-function onAreaChange() {
-    selectedProvince.value = '';
-    selectedCity.value = '';
-    cityOptions.value = [];
+function resolveAreaByProvince(province: string): AreaOption {
+    return PROVINCE_AREA_MAP[province] || '全国';
 }
 
 function onProvinceChange() {
     selectedCity.value = '';
+    selectedArea.value = resolveAreaByProvince(selectedProvince.value);
     void loadCities();
 }
 
@@ -1165,6 +1158,21 @@ function parseRegionOptions(payload: { data?: { items?: RegionApiItem[] }; items
 
     :deep(.el-select__caret) {
         color: #94a3b8;
+    }
+}
+
+.tdr-select--readonly {
+    :deep(.el-select__wrapper.is-disabled) {
+        cursor: default;
+        background: #f8fafc;
+        border-color: #e2e8f0;
+        box-shadow: none;
+    }
+
+    :deep(.el-select__selected-item),
+    :deep(.el-select__placeholder) {
+        color: #64748b;
+        font-weight: 700;
     }
 }
 
