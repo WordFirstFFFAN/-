@@ -701,6 +701,9 @@
                                         </tr>
                                     </tbody>
                                 </table>
+                                <p v-if="regionalAllJobDemandAnalysis" class="report-paragraph job-group-demand-analysis regional-all-job-demand-analysis">
+                                    {{ regionalAllJobDemandAnalysis }}
+                                </p>
                                 <div class="job-group-hot-title job-group-all-title">地区级全部岗位需求降序表</div>
                                 <table class="talent-rank-table job-group-table regional-all-job-table">
                                     <colgroup>
@@ -4113,6 +4116,74 @@ const selectedJobGroupDemandAnalysis = computed(() => {
     const feature = summarizeJobGroupDemandFeature(rows);
     const talentFocus = Array.from(new Set(rows.map(jobGroupDemandTalentPhrase))).slice(0, 3).join('、');
     return `根据重点关注岗位在${scope}的招聘需求量排序，${topPhrase}${ranking}，体现了${scope}低空产业企业“${feature}”的用人特征，即当前阶段对${talentFocus}等落地型人才的需求较为集中。`;
+});
+
+function regionalAllJobCategoryLabel(row: JobGroupDisplayRow): string {
+    const type = row.type || inferJobGroupType(row.name);
+    const normalized = normalizeJobTitle(row.name);
+    if (/教员|教练|讲师|培训|教师|老师|助教/.test(normalized)) return '实操教学类';
+    if (/飞手|操控|驾驶|飞行|植保|巡检|测绘|航测|航拍|作业/.test(normalized)) return '作业执行类';
+    if (/销售|市场|商务|客户|售前|售后|方案/.test(normalized)) return '市场销售类';
+    if (/项目经理|运营|产品经理|交付/.test(normalized)) return '项目运营类';
+    if (type === '行业应用类') return '应用服务类';
+    if (type === '技术支持与销售类') return '市场销售类';
+    if (type === '飞行操控类') return '作业执行类';
+    if (type === '装调检修类') return '装调运维类';
+    if (type === '研发设计类') return '研发设计类';
+    return '综合服务类';
+}
+
+function isResearchOrDesignJob(row: JobGroupDisplayRow): boolean {
+    const type = row.type || inferJobGroupType(row.name);
+    const normalized = normalizeJobTitle(row.name);
+    return type === '研发设计类' || /研发|算法|Slam|SLAM|飞控|硬件|软件|嵌入式|测试|结构|设计|仿真|系统工程师/.test(normalized);
+}
+
+function formatJobDemandList(rows: JobGroupDisplayRow[]): string {
+    const items = rows.map(row => `${row.name}（${formatDemandCount(row.regionalDemandCount ?? null)}人）`);
+    if (items.length <= 1) return items[0] || '';
+    return `${items.slice(0, -1).join('、')}和${items[items.length - 1]}`;
+}
+
+const regionalAllJobDemandAnalysis = computed(() => {
+    const rows = getRegionalAllJobRows()
+        .filter(row => typeof row.regionalDemandCount === 'number')
+        .sort((a, b) => (b.regionalDemandCount ?? 0) - (a.regionalDemandCount ?? 0))
+        .slice(0, TALENT_RANK_DISPLAY_LIMIT);
+    if (!rows.length) return '';
+    const scope = formatJobDemandScopeText();
+    const categoryCounts = new Map<string, number>();
+    for (const row of rows) {
+        const label = regionalAllJobCategoryLabel(row);
+        categoryCounts.set(label, (categoryCounts.get(label) || 0) + 1);
+    }
+    const topCategories = Array.from(categoryCounts.entries())
+        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'zh-CN'))
+        .slice(0, 3)
+        .map(([label]) => label);
+    const categoryText = topCategories.length
+        ? `${topCategories.slice(0, -1).join('、')}${topCategories.length > 1 ? '和' : ''}${topCategories[topCategories.length - 1]}`
+        : '应用服务类和作业执行类';
+    const topRows = rows.slice(0, Math.min(5, rows.length));
+    const topText = formatJobDemandList(topRows);
+    const researchRows = rows
+        .filter(isResearchOrDesignJob)
+        .sort((a, b) => {
+            const aCount = a.regionalDemandCount ?? Number.MAX_SAFE_INTEGER;
+            const bCount = b.regionalDemandCount ?? Number.MAX_SAFE_INTEGER;
+            if (aCount !== bCount) return aCount - bCount;
+            return (b.regionalDemandRank ?? 0) - (a.regionalDemandRank ?? 0);
+        })
+        .slice(0, 2);
+    const lowRows = researchRows.length ? researchRows : rows.slice(-2);
+    const lowText = formatJobDemandList(lowRows);
+    const lowTypeText = researchRows.length ? '研发设计类岗位' : '尾部岗位';
+    const topPhrase = rows.length >= 20 ? '排序前20的岗位' : '当前可统计岗位';
+    const topRankPhrase = topRows.length >= 5 ? '排名前5位的岗位依次为' : '当前排名靠前的岗位主要为';
+    const lowClause = lowRows.length
+        ? `与此同时，${lowText}等${lowTypeText}需求相对较少，这在一定程度上与${scope}的低空产业生态特征有关：当前本地招聘释放更多集中在运营服务、场景作业、培训交付和市场推广环节，而高端研发与核心技术攻关岗位通常更依赖总部研发中心、整机制造龙头或研发资源富集城市，因此在当前区域口径下释放数量相对有限。`
+        : '';
+    return `从整体来看，${scope}低空产业企业招聘需求量${topPhrase}多以${categoryText}为主，一线落地型岗位占据主导。其中，${topRankPhrase}${topText}，充分体现了${scope}低空产业企业对具备实操教学能力、飞行作业技能、行业应用交付能力及客户商务沟通能力的一线复合型人才的需求较为迫切。${lowClause}`;
 });
 const provinceScopeLabel = jobDemandScopeLabel;
 const experienceDistributionScopeLabel = computed(() => `${jobDemandScopeLabel.value} · 全行业`);
