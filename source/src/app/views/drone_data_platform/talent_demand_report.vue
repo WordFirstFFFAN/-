@@ -651,108 +651,112 @@
                                 <p v-else-if="salaryStackedDistributionError" class="chart-empty-text">按选中岗位拆分的薪资区间数据暂不可用。</p>
                                 <p v-else class="chart-empty-text">当前地区和选中岗位暂无可展示的薪资区间堆叠数据。</p>
                             </div>
-                            <div v-if="topic.jobGroupRows && topic.jobGroupRows.length" class="talent-rank-table-wrap job-group-table-wrap" aria-label="面向岗位群表格">
+                            <div v-if="topic.jobGroupRows && topic.jobGroupRows.length" class="job-group-table-wrap" aria-label="面向岗位群表格">
                                 <div class="job-group-hot-title">{{ selectedJobGroupDemandTableTitle }}</div>
                                 <p v-if="selectedJobGroupDemandAnalysis" class="report-paragraph job-group-demand-analysis">
                                     {{ selectedJobGroupDemandAnalysis }}
                                 </p>
-                                <table class="talent-rank-table job-group-table">
-                                    <colgroup>
-                                        <col class="job-group-table-col--type" />
-                                        <col class="job-group-table-col--name" />
-                                        <col class="job-group-table-col--duty" />
-                                        <col class="job-group-table-col--demand" />
-                                        <col class="job-group-table-col--rank" />
-                                    </colgroup>
-                                    <thead>
-                                        <tr>
-                                            <th>岗位类型</th>
-                                            <th>岗位名称</th>
-                                            <th>岗位职责</th>
-                                            <th>地区级岗位需求量</th>
-                                            <th>地区级岗位需求量排序</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <tr v-for="row in getJobGroupRows(topic.jobGroupRows)" :key="row.key">
-                                            <td class="job-group-table-type">
-                                                <span>{{ row.type }}</span>
-                                            </td>
-                                            <td class="job-group-table-name">
-                                                <span>{{ row.name }}</span>
-                                            </td>
-                                            <td>
-                                                <ol class="job-group-point-list">
-                                                    <li v-for="item in row.responsibilities" :key="item">{{ item }}</li>
-                                                </ol>
-                                            </td>
-                                            <td class="job-group-demand-count">
-                                                {{ formatDemandCount(row.regionalDemandCount ?? null) }}
-                                            </td>
-                                            <td class="job-group-demand-rank">
-                                                {{ formatDemandRank(row.regionalDemandRank ?? null) }}
-                                            </td>
-                                        </tr>
-                                        <tr v-if="jobGroupRankLoading && !getJobGroupRows(topic.jobGroupRows).length">
-                                            <td colspan="5">正在查询地区级岗位需求 Top20...</td>
-                                        </tr>
-                                        <tr v-else-if="!getJobGroupRows(topic.jobGroupRows).length">
-                                            <td colspan="5">暂无当前地区筛选条件下的岗位群需求数据。</td>
-                                        </tr>
-                                    </tbody>
-                                </table>
+                                <div class="talent-rank-table-wrap job-group-table-inner-wrap">
+                                    <table class="talent-rank-table job-group-table">
+                                        <colgroup>
+                                            <col class="job-group-table-col--type" />
+                                            <col class="job-group-table-col--name" />
+                                            <col class="job-group-table-col--duty" />
+                                            <col class="job-group-table-col--demand" />
+                                            <col class="job-group-table-col--rank" />
+                                        </colgroup>
+                                        <thead>
+                                            <tr>
+                                                <th>岗位类型</th>
+                                                <th>岗位名称</th>
+                                                <th>岗位职责</th>
+                                                <th>地区级岗位需求量</th>
+                                                <th>地区级岗位需求量排序</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr v-for="row in getJobGroupRows(topic.jobGroupRows)" :key="row.key">
+                                                <td class="job-group-table-type">
+                                                    <span>{{ row.type }}</span>
+                                                </td>
+                                                <td class="job-group-table-name">
+                                                    <span>{{ row.name }}</span>
+                                                </td>
+                                                <td>
+                                                    <ol class="job-group-point-list">
+                                                        <li v-for="item in row.responsibilities" :key="item">{{ item }}</li>
+                                                    </ol>
+                                                </td>
+                                                <td class="job-group-demand-count">
+                                                    {{ formatDemandCount(row.regionalDemandCount ?? null) }}
+                                                </td>
+                                                <td class="job-group-demand-rank">
+                                                    {{ formatDemandRank(row.regionalDemandRank ?? null) }}
+                                                </td>
+                                            </tr>
+                                            <tr v-if="jobGroupRankLoading && !getJobGroupRows(topic.jobGroupRows).length">
+                                                <td colspan="5">正在查询地区级岗位需求 Top20...</td>
+                                            </tr>
+                                            <tr v-else-if="!getJobGroupRows(topic.jobGroupRows).length">
+                                                <td colspan="5">暂无当前地区筛选条件下的岗位群需求数据。</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
                                 <p v-if="regionalAllJobDemandAnalysis" class="report-paragraph job-group-demand-analysis regional-all-job-demand-analysis">
                                     {{ regionalAllJobDemandAnalysis }}
                                 </p>
                                 <div class="job-group-hot-title job-group-all-title">地区级全部岗位需求降序表</div>
-                                <table class="talent-rank-table job-group-table regional-all-job-table">
-                                    <colgroup>
-                                        <col class="job-group-table-col--type" />
-                                        <col class="job-group-table-col--name" />
-                                        <col class="job-group-table-col--duty" />
-                                        <col class="job-group-table-col--demand" />
-                                        <col class="job-group-table-col--rank" />
-                                    </colgroup>
-                                    <thead>
-                                        <tr>
-                                            <th>岗位类型</th>
-                                            <th>岗位名称</th>
-                                            <th>岗位职责</th>
-                                            <th>地区级岗位需求量</th>
-                                            <th>地区级岗位需求量排序</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <tr v-for="row in getRegionalAllJobRows()" :key="row.key">
-                                            <td class="job-group-table-type">
-                                                <span>{{ row.type }}</span>
-                                            </td>
-                                            <td class="job-group-table-name">
-                                                <span>{{ row.name }}</span>
-                                            </td>
-                                            <td>
-                                                <ol class="job-group-point-list">
-                                                    <li v-for="item in row.responsibilities" :key="item">{{ item }}</li>
-                                                </ol>
-                                            </td>
-                                            <td class="job-group-demand-count">
-                                                {{ formatDemandCount(row.regionalDemandCount ?? null) }}
-                                            </td>
-                                            <td class="job-group-demand-rank">
-                                                {{ formatDemandRank(row.regionalDemandRank ?? null) }}
-                                            </td>
-                                        </tr>
-                                        <tr v-if="regionalAllJobRankLoading && !getRegionalAllJobRows().length">
-                                            <td colspan="5">正在查询地区级全部岗位需求 Top20...</td>
-                                        </tr>
-                                        <tr v-else-if="regionalAllJobRankError && !getRegionalAllJobRows().length">
-                                            <td colspan="5">地区级全部岗位需求查询失败：{{ regionalAllJobRankError }}</td>
-                                        </tr>
-                                        <tr v-else-if="!getRegionalAllJobRows().length">
-                                            <td colspan="5">暂无当前地区下的全部岗位需求数据。</td>
-                                        </tr>
-                                    </tbody>
-                                </table>
+                                <div class="talent-rank-table-wrap job-group-table-inner-wrap">
+                                    <table class="talent-rank-table job-group-table regional-all-job-table">
+                                        <colgroup>
+                                            <col class="job-group-table-col--type" />
+                                            <col class="job-group-table-col--name" />
+                                            <col class="job-group-table-col--duty" />
+                                            <col class="job-group-table-col--demand" />
+                                            <col class="job-group-table-col--rank" />
+                                        </colgroup>
+                                        <thead>
+                                            <tr>
+                                                <th>岗位类型</th>
+                                                <th>岗位名称</th>
+                                                <th>岗位职责</th>
+                                                <th>地区级岗位需求量</th>
+                                                <th>地区级岗位需求量排序</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr v-for="row in getRegionalAllJobRows()" :key="row.key">
+                                                <td class="job-group-table-type">
+                                                    <span>{{ row.type }}</span>
+                                                </td>
+                                                <td class="job-group-table-name">
+                                                    <span>{{ row.name }}</span>
+                                                </td>
+                                                <td>
+                                                    <ol class="job-group-point-list">
+                                                        <li v-for="item in row.responsibilities" :key="item">{{ item }}</li>
+                                                    </ol>
+                                                </td>
+                                                <td class="job-group-demand-count">
+                                                    {{ formatDemandCount(row.regionalDemandCount ?? null) }}
+                                                </td>
+                                                <td class="job-group-demand-rank">
+                                                    {{ formatDemandRank(row.regionalDemandRank ?? null) }}
+                                                </td>
+                                            </tr>
+                                            <tr v-if="regionalAllJobRankLoading && !getRegionalAllJobRows().length">
+                                                <td colspan="5">正在查询地区级全部岗位需求 Top20...</td>
+                                            </tr>
+                                            <tr v-else-if="regionalAllJobRankError && !getRegionalAllJobRows().length">
+                                                <td colspan="5">地区级全部岗位需求查询失败：{{ regionalAllJobRankError }}</td>
+                                            </tr>
+                                            <tr v-else-if="!getRegionalAllJobRows().length">
+                                                <td colspan="5">暂无当前地区下的全部岗位需求数据。</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
                             </div>
                             <div v-if="topic.id === 'knowledge-requirement'" class="talent-rank-table-wrap job-capability-table-wrap" aria-label="岗位能力要求表格">
                                 <table class="talent-rank-table job-capability-table">
@@ -2108,6 +2112,8 @@ interface TalentDemandRankRequestSnapshot {
     includeMajor?: boolean;
     includePositions?: boolean;
     province: string;
+    city: string;
+    district: string;
     regionArea: string;
     selectionContext: string;
     majorId: number;
@@ -10330,19 +10336,23 @@ function buildTalentRankRequestSnapshot(
     const includeMajor = options.includeMajor !== false;
     const includePositions = options.includePositions !== false;
     const selectedRegionArea = String(s.regionArea || '').trim();
-    const shouldUseRegionArea = rankScope !== 'national' && Boolean(selectedRegionArea && selectedRegionArea !== '全国');
     const province =
         normalizeRegionalPolicyProvinceName(s.province)
         || normalizeRegionalPolicyProvinceName(selectedProvince.value)
         || normalizeRegionalPolicyProvinceName(s.regionLabel)
         || String(s.province || selectedProvince.value || '').trim();
     const useNationalScope = rankScope === 'national';
+    const city = useNationalScope ? '' : String(s.city || selectedCity.value || '').trim();
+    const district = useNationalScope ? '' : String(s.district || selectedDistrict.value || '').trim();
+    const shouldUseRegionArea = rankScope !== 'national' && Boolean(selectedRegionArea && selectedRegionArea !== '全国' && !province && !city && !district);
     const snapshot: TalentDemandRankRequestSnapshot = {
         limit,
         rankScope,
         includeMajor,
         includePositions,
         province: useNationalScope || shouldUseRegionArea || province === '全国' ? '' : province,
+        city,
+        district,
         regionArea: useNationalScope ? '' : selectedRegionArea,
         selectionContext: useNationalScope || !includePositions ? '' : reportSelectionContext.value,
         majorId: useNationalScope || !includeMajor ? 0 : s.majorId,
@@ -10361,6 +10371,8 @@ function buildTalentRankRequestSnapshot(
         includeMajor: snapshot.includeMajor,
         includePositions: snapshot.includePositions,
         province: snapshot.province || '全国',
+        city: snapshot.city,
+        district: snapshot.district,
         regionArea: snapshot.regionArea,
         selectionContext: snapshot.selectionContext,
         majorId: snapshot.majorId,
@@ -10397,6 +10409,8 @@ function applyTalentRankSnapshotParams(url: URL, snapshot: TalentDemandRankReque
         url.searchParams.set('region', snapshot.regionArea);
         url.searchParams.set('region_area', snapshot.regionArea);
     }
+    if (snapshot.city) url.searchParams.set('city', snapshot.city);
+    if (snapshot.district) url.searchParams.set('district', snapshot.district);
     if (snapshot.positionL1Ids.length) url.searchParams.set('position_l1_ids', snapshot.positionL1Ids.join(','));
     if (snapshot.positionL2Ids.length) url.searchParams.set('position_l2_ids', snapshot.positionL2Ids.join(','));
     if (snapshot.effectivePositionIds.length) url.searchParams.set('position_ids', snapshot.effectivePositionIds.join(','));
