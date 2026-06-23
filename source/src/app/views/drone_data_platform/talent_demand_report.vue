@@ -5127,7 +5127,7 @@ function keyEnterpriseRecruitmentTableTitle(topic: Pick<ReportNode, 'id' | 'titl
         '极飞',
         '峰飞航空'
     ].find(name => title.includes(name));
-    return `${matched || title || '重点企业'}企业招聘信息表`;
+    return `${matched || title || '重点企业'}企业热门岗位招聘信息表`;
 }
 
 function hasPositiveRecruitmentMatch(row: KeyEnterpriseRecruitmentRow) {
