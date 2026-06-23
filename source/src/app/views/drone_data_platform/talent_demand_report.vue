@@ -990,7 +990,7 @@
                                     <span id="sample-province-chart-title">{{ sampleEnterpriseDistributionTitle }}</span>
                                     <small>数据来源：锐思数据库 resset_lecocompinduinfo，本机 MySQL 实时核验 {{ provinceEnterpriseTotalCount.toLocaleString('zh-CN') }} 条；{{ sampleDistributionStatusText }}</small>
                                 </figcaption>
-                                <p class="chart-explain-text">{{ sampleSituationDisplayText }}</p>
+                                <p class="report-paragraph sample-chart-body-text">{{ sampleSituationDisplayText }}</p>
                                 <p v-if="sampleSituationAnalysisSourceText" class="industry-scale-source-text">
                                     来源：{{ sampleSituationAnalysisSourceText }}
                                 </p>
@@ -1009,7 +1009,7 @@
                                 </div>
                                 <p v-else class="chart-empty-text">{{ selectedSampleRegionLabel }}样本企业区域分布暂未返回数据。</p>
                             </figure>
-                            <p v-if="topic.sampleProvinceChart" class="chart-explain-text sample-type-prelude-text">{{ enterpriseTypeDistributionDescription }}</p>
+                            <p v-if="topic.sampleProvinceChart" class="report-paragraph sample-chart-body-text sample-type-prelude-text">{{ enterpriseTypeDistributionDescription }}</p>
                             <figure v-if="topic.sampleProvinceChart" class="sample-type-chart" aria-labelledby="sample-type-chart-title">
                                 <figcaption>
                                     <span id="sample-type-chart-title">图1-2 {{ enterpriseTypeScopeLabel }}样本企业类型分布（按企业登记类型归并）</span>
@@ -16233,6 +16233,10 @@ onBeforeUnmount(() => {
 
 .province-key-enterprises .report-paragraph {
     margin-bottom: 10px;
+}
+
+.sample-chart-body-text {
+    margin: 10px 0 14px !important;
 }
 
 .province-key-enterprises-table {
