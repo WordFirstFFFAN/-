@@ -1174,6 +1174,10 @@ function parseRegionOptions(payload: { data?: { items?: RegionApiItem[] }; items
         color: #64748b;
         font-weight: 700;
     }
+
+    :deep(.el-select__suffix) {
+        display: none;
+    }
 }
 
 .tdr-region-selects {
