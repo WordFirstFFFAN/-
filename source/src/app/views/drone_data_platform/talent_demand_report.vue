@@ -12432,6 +12432,7 @@ const REPORT_FIGURE_SELECTOR = [
     '.province-school-distribution-map-block',
     '.regional-industry-map-inline',
     '.talent-demand-map-inline',
+    '.stacked-distribution-panel',
     '.school-major-map-host',
 ].join(',');
 const REPORT_TABLE_TITLE_SELECTOR = 'h3,h4,h5,h6,.job-group-hot-title,.export-table-title';
@@ -12451,6 +12452,7 @@ function getTopLevelReportVisuals(root: HTMLElement, selector: string): HTMLElem
         .filter(isReportVisualVisible);
     const candidateSet = new Set(candidates);
     return candidates.filter(element => {
+        if (element.classList.contains('stacked-distribution-panel')) return true;
         const parentCandidate = element.parentElement?.closest(selector);
         return !parentCandidate || !candidateSet.has(parentCandidate as HTMLElement);
     });
@@ -12458,7 +12460,7 @@ function getTopLevelReportVisuals(root: HTMLElement, selector: string): HTMLElem
 
 function findFigureCaptionTarget(element: HTMLElement): HTMLElement | null {
     const heading = element.querySelector<HTMLElement>(
-        ':scope > .industry-scale-figure-head h4, :scope > h4, :scope > h5, :scope > h6, :scope > header h4, :scope > header h5, :scope > header h6'
+        ':scope > .industry-scale-figure-head h4, :scope > .stacked-distribution-head strong, :scope > h4, :scope > h5, :scope > h6, :scope > header h4, :scope > header h5, :scope > header h6'
     );
     if (heading) return heading;
     const figcaption = element.querySelector<HTMLElement>(':scope > figcaption');
@@ -17171,6 +17173,7 @@ onBeforeUnmount(() => {
 .report-article .industry-scale-figure-head h4,
 .report-article .sample-type-chart figcaption span,
 .report-article .sample-province-chart figcaption span,
+.report-article .stacked-distribution-head strong,
 .report-article .regional-job-demand-chart figcaption,
 .report-auto-caption--figure {
     font-size: 14px !important;
@@ -17241,6 +17244,7 @@ onBeforeUnmount(() => {
 .report-article .industry-scale-figure-head h4,
 .report-article .sample-type-chart figcaption span,
 .report-article .sample-province-chart figcaption span,
+.report-article .stacked-distribution-head strong,
 .report-article .regional-job-demand-chart figcaption,
 .report-auto-caption--figure {
     font-size: 14px !important;
