@@ -4056,12 +4056,7 @@ const experiencePieGradient = computed(() => {
 });
 const jobDemandScopeLabel = computed(() => reportSelection.value.regionArea || reportSelection.value.province || selectedProvince.value || '全国');
 const selectedJobGroupDemandTableTitle = computed(() => {
-    const selection = reportSelection.value;
-    const rawScope = selection.district || selection.city || selection.province || selection.regionArea || '全国';
-    const scopeLabel = selection.regionArea && !selection.province && !selection.city && !selection.district
-        ? (/区$|大区$/u.test(selection.regionArea) ? selection.regionArea : `${selection.regionArea}区`)
-        : rawScope;
-    return `（${scopeLabel}）级别的选中岗位招聘需求数据表`;
+    return '地区级的选中岗位招聘需求数据表';
 });
 const provinceScopeLabel = jobDemandScopeLabel;
 const experienceDistributionScopeLabel = computed(() => `${jobDemandScopeLabel.value} · 全行业`);
