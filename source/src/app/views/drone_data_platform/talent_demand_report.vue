@@ -17208,13 +17208,32 @@ onBeforeUnmount(() => {
     font-size: 16px !important;
 }
 
-.report-article .industry-scale-figure-head p,
-.report-article .industry-scale-panel figcaption {
+.report-numbered-figure-title,
+.report-auto-caption--figure,
+.report-article .industry-scale-figure-head h4,
+.report-article .industry-scale-panel figcaption,
+.report-article .sample-province-chart figcaption > span,
+.report-article .sample-type-chart figcaption > span,
+.report-article .stacked-distribution-head strong,
+.report-article .regional-job-demand-chart figcaption,
+.report-article .industry-chain-figure > h5 {
     color: #000000 !important;
     font-family: "HarmonyOS Sans SC", "Microsoft YaHei", Arial, sans-serif !important;
     font-size: 16px !important;
     font-weight: 900 !important;
     line-height: 1.45 !important;
+    text-align: center !important;
+    text-indent: 0 !important;
+}
+
+.report-article .industry-scale-figure-head p,
+.report-article .sample-province-chart figcaption small,
+.report-article .sample-type-chart figcaption small {
+    color: #475569 !important;
+    font-family: "HarmonyOS Sans SC", "Microsoft YaHei", Arial, sans-serif !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    line-height: 1.5 !important;
     text-align: center !important;
     text-indent: 0 !important;
 }
@@ -17314,13 +17333,32 @@ onBeforeUnmount(() => {
     font-size: 16px !important;
 }
 
-.report-article .industry-scale-figure-head p,
-.report-article .industry-scale-panel figcaption {
+.report-numbered-figure-title,
+.report-auto-caption--figure,
+.report-article .industry-scale-figure-head h4,
+.report-article .industry-scale-panel figcaption,
+.report-article .sample-province-chart figcaption > span,
+.report-article .sample-type-chart figcaption > span,
+.report-article .stacked-distribution-head strong,
+.report-article .regional-job-demand-chart figcaption,
+.report-article .industry-chain-figure > h5 {
     color: #000000 !important;
     font-family: "HarmonyOS Sans SC", "Microsoft YaHei", Arial, sans-serif !important;
     font-size: 16px !important;
     font-weight: 900 !important;
     line-height: 1.45 !important;
+    text-align: center !important;
+    text-indent: 0 !important;
+}
+
+.report-article .industry-scale-figure-head p,
+.report-article .sample-province-chart figcaption small,
+.report-article .sample-type-chart figcaption small {
+    color: #475569 !important;
+    font-family: "HarmonyOS Sans SC", "Microsoft YaHei", Arial, sans-serif !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    line-height: 1.5 !important;
     text-align: center !important;
     text-indent: 0 !important;
 }
