@@ -184,6 +184,7 @@
                         <p v-if="section.id === 'industry-scale'" class="report-paragraph">
                             {{ industryScalePostParagraph }}
                         </p>
+                        <p v-if="section.id === 'regional-spatial-layout'" class="chart-explain-text">{{ regionalSpatialLayoutDescription }}</p>
                         <div v-if="section.id === 'regional-spatial-layout'" class="regional-industry-map-inline">
                             <div class="regional-industry-map-status">
                                 <span v-if="regionalIndustryMapLoading">正在实时查询地区企业数据...</span>
@@ -192,7 +193,6 @@
                                     数据来源：锐思数据库，样本企业 {{ regionalIndustryDisplayTotal.toLocaleString('zh-CN') }} 家，更新时间 {{ regionalIndustryDisplayGeneratedAt }}
                                 </span>
                             </div>
-                            <p class="chart-explain-text">{{ regionalSpatialLayoutDescription }}</p>
                             <div class="export-download-bar export-download-bar--simple" data-export-bar>
                                 <span class="export-download-bar-hint">下载报告时，本图将自动替换为「31 省份样本企业产业类型表」。</span>
                                 <button type="button" class="export-download-button" @click="triggerReportDownload(['全国'])">
@@ -1094,6 +1094,7 @@
                                     {{ regionalPolicyBackgroundEmptyText }}
                                 </p>
                             </div>
+                            <p v-if="topic.id === 'regional-spatial-layout'" class="chart-explain-text">{{ regionalSpatialLayoutDescription }}</p>
                             <div v-if="topic.id === 'regional-spatial-layout'" class="regional-industry-map-inline">
                                 <div class="regional-industry-map-status">
                                     <span v-if="regionalIndustryMapLoading">正在实时查询地区企业数据...</span>
@@ -1102,7 +1103,6 @@
                                         数据来源：锐思数据库，样本企业 {{ regionalIndustryDisplayTotal.toLocaleString('zh-CN') }} 家，更新时间 {{ regionalIndustryDisplayGeneratedAt }}
                                     </span>
                                 </div>
-                                <p class="chart-explain-text">{{ regionalSpatialLayoutDescription }}</p>
                                 <div
                                     class="regional-map-host regional-industry-map-host"
                                     data-regional-industry-map-host
