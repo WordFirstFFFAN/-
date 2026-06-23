@@ -17187,8 +17187,7 @@ onBeforeUnmount(() => {
 .report-article .sample-type-chart,
 .report-article .sample-province-chart,
 .report-article .stacked-distribution-panel,
-.report-article .regional-job-demand-chart,
-.report-article .regional-map-host {
+.report-article .regional-job-demand-chart {
     font-family: "HarmonyOS Sans SC", "Microsoft YaHei", Arial, sans-serif;
 }
 
@@ -17197,8 +17196,7 @@ onBeforeUnmount(() => {
 .report-article .sample-type-chart *,
 .report-article .sample-province-chart *,
 .report-article .stacked-distribution-panel *,
-.report-article .regional-job-demand-chart *,
-.report-article .regional-map-host svg text {
+.report-article .regional-job-demand-chart * {
     font-family: inherit !important;
     font-size: 12px !important;
 }
@@ -17292,7 +17290,6 @@ onBeforeUnmount(() => {
 .report-article .sample-province-chart,
 .report-article .stacked-distribution-panel,
 .report-article .regional-job-demand-chart,
-.report-article .regional-map-host,
 .regional-map-tooltip,
 .regional-map-tooltip-full {
     font-family: "HarmonyOS Sans SC", "Microsoft YaHei", Arial, sans-serif;
@@ -17304,7 +17301,6 @@ onBeforeUnmount(() => {
 .report-article .sample-province-chart *,
 .report-article .stacked-distribution-panel *,
 .report-article .regional-job-demand-chart *,
-.report-article .regional-map-host svg text,
 .regional-map-tooltip *,
 .regional-map-tooltip-full * {
     font-family: inherit !important;
