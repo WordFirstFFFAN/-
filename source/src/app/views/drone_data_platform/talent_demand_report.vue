@@ -1008,7 +1008,7 @@
                                 <p v-else class="chart-empty-text">{{ selectedSampleRegionLabel }}样本企业区域分布暂未返回数据。</p>
                             </figure>
                             <p v-if="topic.sampleProvinceChart" class="report-paragraph sample-chart-body-text sample-type-prelude-text">{{ enterpriseTypeDistributionDescription }}</p>
-                            <figure v-if="topic.sampleProvinceChart" class="sample-type-chart" aria-labelledby="sample-type-chart-title">
+                            <figure v-if="topic.sampleProvinceChart" class="sample-type-chart sample-enterprise-type-chart" aria-labelledby="sample-type-chart-title">
                                 <figcaption>
                                     <span id="sample-type-chart-title">图1-2 {{ enterpriseTypeScopeLabel }}样本企业类型分布（按企业登记类型归并）</span>
                                     <small>按 CompType 字段实时归并为国有、私营、外资、港澳台等类型，共 {{ enterpriseTypeTotalCount.toLocaleString('zh-CN') }} 条。</small>
@@ -13372,7 +13372,7 @@ onBeforeUnmount(() => {
 .sample-province-chart {
     margin: 20px 0 24px;
     padding: 0;
-    border-top: 2px solid #20384f;
+    border-top: 0;
     border-bottom: 1px solid #c9d4df;
     background: transparent;
 }
@@ -13535,6 +13535,10 @@ onBeforeUnmount(() => {
     border-top: 2px solid #20384f;
     border-bottom: 1px solid #c9d4df;
     background: transparent;
+}
+
+.sample-enterprise-type-chart {
+    border-top: 0;
 }
 
 .education-pie-toolbar {
@@ -14443,8 +14447,8 @@ onBeforeUnmount(() => {
 
 .industry-chain-figure {
     margin: 26px 0 30px;
-    padding-top: 12px;
-    border-top: 2px solid #20384f;
+    padding-top: 0;
+    border-top: 0;
 }
 
 .industry-chain-figure > h5 {
@@ -15439,8 +15443,8 @@ onBeforeUnmount(() => {
 
 .stacked-distribution-panel {
     margin-top: 14px;
-    padding-top: 10px;
-    border-top: 1px solid rgba(148, 163, 184, 0.28);
+    padding-top: 0;
+    border-top: 0;
 }
 
 .stacked-distribution-head {
@@ -16130,6 +16134,7 @@ onBeforeUnmount(() => {
     width: min(88%, 860px);
     max-width: 100%;
     margin: 0 auto;
+    border-top: 0;
 }
 
 .talent-demand-rank-table {
