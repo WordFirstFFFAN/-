@@ -1169,13 +1169,23 @@ function parseRegionOptions(payload: { data?: { items?: RegionApiItem[] }; items
         box-shadow: none;
     }
 
+    :deep(.el-select__wrapper.is-focused),
+    :deep(.el-select__wrapper.is-hovering),
+    :deep(.el-select__wrapper:hover) {
+        border-color: #e2e8f0;
+        box-shadow: none;
+    }
+
     :deep(.el-select__selected-item),
     :deep(.el-select__placeholder) {
         color: #64748b;
         font-weight: 700;
     }
 
-    :deep(.el-select__suffix) {
+    :deep(.el-select__suffix),
+    :deep(.el-select__suffix-inner),
+    :deep(.el-select__caret),
+    :deep(.el-icon) {
         display: none;
     }
 }
@@ -1184,6 +1194,13 @@ function parseRegionOptions(payload: { data?: { items?: RegionApiItem[] }; items
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 10px;
+}
+
+:global(.tdr-select--readonly .el-select__suffix),
+:global(.tdr-select--readonly .el-select__suffix-inner),
+:global(.tdr-select--readonly .el-select__caret),
+:global(.tdr-select--readonly .el-icon) {
+    display: none !important;
 }
 
 .tdr-position-count {
