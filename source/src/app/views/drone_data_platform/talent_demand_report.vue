@@ -17203,6 +17203,13 @@ onBeforeUnmount(() => {
     font-size: 12px !important;
 }
 
+.report-numbered-table-title,
+.report-numbered-figure-title,
+.report-auto-caption--figure,
+.report-auto-caption--table {
+    font-size: 16px !important;
+}
+
 .report-article table {
     font-family: "HarmonyOS Sans SC", "Microsoft YaHei", Arial, sans-serif;
 }
@@ -17291,6 +17298,13 @@ onBeforeUnmount(() => {
 .regional-map-tooltip-full * {
     font-family: inherit !important;
     font-size: 12px !important;
+}
+
+.report-numbered-table-title,
+.report-numbered-figure-title,
+.report-auto-caption--figure,
+.report-auto-caption--table {
+    font-size: 16px !important;
 }
 
 .report-article table,
