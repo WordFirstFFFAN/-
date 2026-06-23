@@ -12502,6 +12502,8 @@ function findTableCaptionTarget(table: HTMLTableElement): HTMLElement | null {
 }
 
 function applyReportVisualNumber(target: HTMLElement, kind: '图' | '表', index: number, fallbackTitle: string): void {
+    target.classList.toggle('report-numbered-figure-title', kind === '图');
+    target.classList.toggle('report-numbered-table-title', kind === '表');
     const cleanTitle = stripReportVisualNumberPrefix(target.textContent || fallbackTitle) || fallbackTitle;
     const nextText = `${kind}${index} ${cleanTitle}`;
     if ((target.textContent || '').trim() !== nextText) {
@@ -12535,6 +12537,9 @@ function renumberReportVisuals(): void {
     reportVisualNumberingObserver?.disconnect();
     try {
         root.querySelectorAll<HTMLElement>('.report-auto-caption[data-report-auto-caption="1"]').forEach(node => node.remove());
+        root.querySelectorAll<HTMLElement>('.report-numbered-figure-title,.report-numbered-table-title').forEach(node => {
+            node.classList.remove('report-numbered-figure-title', 'report-numbered-table-title');
+        });
 
         const figures = getTopLevelReportVisuals(root, REPORT_FIGURE_SELECTOR);
         figures.forEach((figure, index) => {
@@ -14891,6 +14896,33 @@ onBeforeUnmount(() => {
     margin-top: 18px;
 }
 
+.report-numbered-table-title,
+.report-auto-caption--table {
+    display: block !important;
+    width: 100% !important;
+    margin: 18px 0 12px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    color: #000000 !important;
+    font-family: "HarmonyOS Sans SC", "Microsoft YaHei", Arial, sans-serif !important;
+    font-size: 16px !important;
+    font-weight: 900 !important;
+    line-height: 1.45 !important;
+    text-align: center !important;
+    text-indent: 0 !important;
+}
+
+.talent-rank-head:has(.report-numbered-table-title) {
+    display: block;
+    margin: 18px 0 12px;
+    text-align: center;
+}
+
+.talent-rank-head:has(.report-numbered-table-title) .talent-rank-kicker {
+    display: none;
+}
+
 .policy-layout-block > h4,
 .policy-layout-block > h5 {
     margin: 0 0 16px;
@@ -17213,6 +17245,33 @@ onBeforeUnmount(() => {
 
 .report-auto-caption--table {
     margin-top: 18px;
+}
+
+.report-numbered-table-title,
+.report-auto-caption--table {
+    display: block !important;
+    width: 100% !important;
+    margin: 18px 0 12px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    color: #000000 !important;
+    font-family: "HarmonyOS Sans SC", "Microsoft YaHei", Arial, sans-serif !important;
+    font-size: 16px !important;
+    font-weight: 900 !important;
+    line-height: 1.45 !important;
+    text-align: center !important;
+    text-indent: 0 !important;
+}
+
+.talent-rank-head:has(.report-numbered-table-title) {
+    display: block;
+    margin: 18px 0 12px;
+    text-align: center;
+}
+
+.talent-rank-head:has(.report-numbered-table-title) .talent-rank-kicker {
+    display: none;
 }
 
 .report-article figure,
