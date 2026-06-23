@@ -141,8 +141,8 @@ KEY_ENTERPRISE_RECRUITMENT_CONFIGS = (
 REPORT_MACRO_REGIONS: dict[str, tuple[str, ...]] = {
     "华北": ("北京市", "天津市", "河北省", "山西省", "内蒙古自治区"),
     "东北": ("辽宁省", "吉林省", "黑龙江省"),
-    "华东": ("上海市", "江苏省", "浙江省", "安徽省", "福建省", "江西省", "山东省"),
-    "华中": ("河南省", "湖北省", "湖南省"),
+    "华东": ("上海市", "江苏省", "浙江省", "安徽省", "福建省", "山东省"),
+    "华中": ("河南省", "湖北省", "湖南省", "江西省"),
     "华南": ("广东省", "广西壮族自治区", "海南省"),
     "西南": ("重庆市", "四川省", "贵州省", "云南省", "西藏自治区"),
     "西北": ("陕西省", "甘肃省", "青海省", "宁夏回族自治区", "新疆维吾尔自治区"),
@@ -1473,8 +1473,8 @@ DIRECT_ADMIN_PROVINCES = {"北京市", "上海市", "天津市", "重庆市"}
 MACRO_REGION_PROVINCES: dict[str, tuple[str, ...]] = {
     "华北": ("北京市", "天津市", "河北省", "山西省", "内蒙古自治区"),
     "东北": ("辽宁省", "吉林省", "黑龙江省"),
-    "华东": ("上海市", "江苏省", "浙江省", "安徽省", "福建省", "江西省", "山东省"),
-    "华中": ("河南省", "湖北省", "湖南省"),
+    "华东": ("上海市", "江苏省", "浙江省", "安徽省", "福建省", "山东省"),
+    "华中": ("河南省", "湖北省", "湖南省", "江西省"),
     "华南": ("广东省", "广西壮族自治区", "海南省"),
     "西南": ("重庆市", "四川省", "贵州省", "云南省", "西藏自治区"),
     "西北": ("陕西省", "甘肃省", "青海省", "宁夏回族自治区", "新疆维吾尔自治区"),
@@ -5127,6 +5127,22 @@ class PolicyContentState:
             raw_city = normalize_talent_demand_city(row.get("raw_city") or "")
             return format_talent_demand_city_scope(raw_city) if raw_city else "未知城市"
 
+        expected_city_labels: list[str] = []
+        if province:
+            try:
+                expected_city_labels = [
+                    format_talent_demand_city_scope(item)
+                    for item in region_city_options(self.region_db_config(), province, exclude_overseas=True)
+                    if format_talent_demand_city_scope(item)
+                ]
+            except Exception:
+                expected_city_labels = [
+                    format_talent_demand_city_scope(city_name)
+                    for city_name, mapped_province in CITY_TO_PROVINCE.items()
+                    if mapped_province == province and format_talent_demand_city_scope(city_name)
+                ]
+            expected_city_labels = list(dict.fromkeys(expected_city_labels))
+
         city_counts: dict[str, int] = {}
         city_title_counts: dict[str, dict[str, int]] = {}
         for row in province_rows:
@@ -5139,11 +5155,15 @@ class PolicyContentState:
             bucket = city_title_counts.setdefault(label, {})
             bucket[title] = bucket.get(title, 0) + count
 
+        for label in expected_city_labels:
+            city_counts.setdefault(label, 0)
+            city_title_counts.setdefault(label, {})
+
         province_total = sum(city_counts.values())
         fallback = ""
         fallback_reason = ""
         rows_out: list[dict[str, Any]]
-        if province and province_total >= min_total and len([count for count in city_counts.values() if count > 0]) >= min_city_rows:
+        if province and province_total > 0:
             rows_out = []
             for rank, (label, count) in enumerate(sorted(city_counts.items(), key=lambda item: (-item[1], item[0])), start=1):
                 top_titles = [
@@ -5181,9 +5201,13 @@ class PolicyContentState:
                 title = clean_recruitment_job_name(row.get("title") or "") or TALENT_DEMAND_UNKNOWN_TITLE
                 bucket = region_title_counts.setdefault(row_province, {})
                 bucket[title] = bucket.get(title, 0) + count
+            for province_name in region_provinces:
+                region_counts.setdefault(province_name, 0)
+                region_title_counts.setdefault(province_name, {})
             total = sum(region_counts.values())
             rows_out = []
-            for rank, (label, count) in enumerate(sorted(region_counts.items(), key=lambda item: (-item[1], item[0])), start=1):
+            region_order = {province_name: index for index, province_name in enumerate(region_provinces)}
+            for rank, (label, count) in enumerate(sorted(region_counts.items(), key=lambda item: (-item[1], region_order.get(item[0], 999), item[0])), start=1):
                 top_titles = [
                     {"title": title, "count": title_count}
                     for title, title_count in sorted(region_title_counts.get(label, {}).items(), key=lambda item: (-item[1], item[0]))[:5]

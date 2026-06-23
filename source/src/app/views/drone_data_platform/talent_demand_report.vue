@@ -5924,8 +5924,7 @@ function normalizeRegionalJobDemandScopeData(data: RegionalJobDemandScopeData): 
 const regionalJobDemandScopeRows = computed(() => {
     const rows = regionalJobDemandScopeData.value?.chartRows || regionalJobDemandScopeData.value?.rows || [];
     return normalizeRegionalJobDemandScopeRows(rows)
-        .sort((a, b) => b.count - a.count)
-        .slice(0, 12);
+        .sort((a, b) => b.count - a.count);
 });
 
 const regionalJobDemandScopeMaxCount = computed(() => Math.max(...regionalJobDemandScopeRows.value.map(row => row.count), 1));
