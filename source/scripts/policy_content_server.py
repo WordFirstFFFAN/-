@@ -154,9 +154,8 @@ def normalize_talent_demand_city(raw_city: str) -> str:
     city = (raw_city or "").strip()
     if not city:
         return ""
-    for suffix in TALENT_DEMAND_CITY_SUFFIXES:
-        if city.endswith(suffix):
-            return city[: -len(suffix)] or city
+    if city.endswith("市") and len(city) > 1:
+        return city[:-1] or city
     return city
 
 
@@ -164,7 +163,7 @@ def format_talent_demand_city_scope(city: str) -> str:
     normalized = normalize_talent_demand_city(city)
     if not normalized:
         return ""
-    if normalized.endswith(TALENT_DEMAND_CITY_SUFFIXES):
+    if normalized.endswith(("特别行政区", "自治州", "地区", "盟", "市", "县", "区")):
         return normalized
     return f"{normalized}市"
 
