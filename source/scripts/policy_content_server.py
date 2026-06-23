@@ -3327,7 +3327,7 @@ class PolicyContentState:
 
     def industry_scale_cache_key(self, province: str, city: str, major: str) -> str:
         if province:
-            return "||".join(("province-v2", province or "-", major or "-"))
+            return "||".join(("province-sample-v1", province or "-", major or "-"))
         return "||".join(("national-v1", major or "-"))
 
     def industry_scale_filter_payload(self, province: str, city: str, major: str) -> dict[str, Any]:
@@ -3437,7 +3437,7 @@ class PolicyContentState:
         city_rows = sorted(city_rows, key=lambda row: _safe_int(row.get("count")), reverse=True)
         top_cities = city_rows[:5]
         city_text = "、".join(
-            f"{row.get('label') or row.get('region') or '未知'}（{_safe_int(row.get('count')):,}家）"
+            f"{row.get('label') or row.get('region') or '未知'}({_safe_int(row.get('count')):,}家)"
             for row in top_cities
         )
 
@@ -3470,19 +3470,20 @@ class PolicyContentState:
         if not total:
             return None
 
-        city_clause = f"，企业主要集聚于{city_text}" if city_text else ""
-        chain_clause = f"从产业链环节看，企业主要分布在{chain_text}。" if chain_text else ""
+        city_clause = f"，其中样本主要集中在{city_text}" if city_text else ""
+        chain_clause = f"从产业链环节看，数据库已识别的企业主要分布在{chain_text}。" if chain_text else ""
         category_clause = f"细分业态中，{category_text}等方向较为突出。" if category_text else ""
         content = (
-            f"从省级产业主体口径看，{province_label}低空经济相关企业共{total:,}家{city_clause}。"
+            f"从省级样本口径看，{province_label}低空经济相关企业样本共{total:,}家{city_clause}。"
             f"{chain_clause}{category_clause}"
         )
         analysis = (
             f"总体来看，{province_label}低空经济产业呈现“核心城市集聚、产业链多环节协同、应用服务与装备配套并进”的发展特征。"
-            "企业向核心城市集中，反映出研发制造、运营服务和场景落地对产业基础、配套资源和市场空间的依赖；"
-            "中游制造、下游应用服务和上游支撑环节同步分布，说明区域低空经济正在从单一飞行服务向装备配套、系统集成、运营保障和行业应用协同延伸。"
+            "企业分布向头部城市集中，说明产业发展对城市产业基础、配套资源和场景承载能力依赖较强；"
+            "中游、下游与上游环节同步出现，表明区域低空经济正在由单一应用服务向装备配套、系统集成、运营保障和行业应用协同延伸。"
         )
         generated_at = datetime.now().astimezone().isoformat(timespec="seconds")
+        is_database_template = reason == "database-template"
         return {
             "content": content,
             "analysis": analysis,
@@ -3494,11 +3495,11 @@ class PolicyContentState:
                 }
             ],
             "generatedAt": generated_at,
-            "fallback": True,
-            "fallbackReason": reason,
+            "fallback": not is_database_template,
+            "fallbackReason": "" if is_database_template else reason,
             "cachePath": str(self.industry_scale_cache_path()),
             "filter": self.industry_scale_filter_payload(province, city, major),
-            "scope": "province-local-fallback",
+            "scope": "province-sample-template" if is_database_template else "province-local-fallback",
             "localSample": {
                 "enterpriseTotal": total,
                 "topCities": top_cities,
@@ -3720,11 +3721,6 @@ class PolicyContentState:
         if not text:
             return ""
         replacements = (
-            ("从省级样本口径看", "从省级产业主体口径看"),
-            ("其中样本主要集中在", "企业主要集聚于"),
-            ("数据库已识别的企业", "企业"),
-            ("企业样本共", "企业共"),
-            ("相关企业样本共", "相关企业共"),
             ("企业样本基础", "产业基础"),
             ("样本基础", "产业基础"),
         )
@@ -3846,6 +3842,20 @@ class PolicyContentState:
                 "scope": "province",
                 "cacheKey": key,
             }
+
+        local_payload = self.local_industry_scale_fallback_payload(province, city, major, "database-template")
+        if local_payload:
+            local_payload = {
+                **local_payload,
+                "cached": False,
+                "filter": self.industry_scale_filter_payload(province, city, major),
+                "cacheKey": key,
+                "staleCacheRemoved": stale_removed,
+            }
+            cache.setdefault("items", {})[key] = local_payload
+            cache["updatedAt"] = local_payload.get("generatedAt") or datetime.now().astimezone().isoformat(timespec="seconds")
+            self.save_industry_scale_cache(cache)
+            return local_payload
 
         api_key = os.getenv("DEEPSEEK_API_KEY", "")
         if not api_key:
