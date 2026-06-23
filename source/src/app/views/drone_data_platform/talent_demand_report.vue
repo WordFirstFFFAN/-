@@ -152,11 +152,10 @@
                         </section>
                         <section v-if="section.id === 'industry-scale'" class="industry-scale-figure" aria-label="低空经济市场规模趋势图">
                             <div class="industry-scale-figure-head">
-                                <h4>图2-1 低空经济市场规模趋势</h4>
+                                <h4>中国低空经济市场规模（亿元）</h4>
                                 <p>数据来源：赛迪顾问、国家发展改革委。</p>
                             </div>
-                            <figure class="industry-scale-panel industry-scale-panel--trend" aria-labelledby="low-altitude-market-title">
-                                <figcaption id="low-altitude-market-title">低空经济市场规模（亿元）</figcaption>
+                            <figure class="industry-scale-panel industry-scale-panel--trend" aria-label="中国低空经济市场规模（亿元）">
                                 <div class="industry-scale-trend-chart" role="img" aria-label="2021年2911.8亿元，2022年3780.7亿元，2023年5069.5亿元，2024E 6702.5亿元，2025E 8591.7亿元">
                                     <span class="industry-scale-axis-title">市场规模（亿元）</span>
                                     <span class="industry-scale-growth-arrow" aria-hidden="true"></span>
@@ -268,11 +267,10 @@
                                 </p>
                                 <section class="industry-scale-figure" aria-label="低空经济市场规模趋势图">
                                     <div class="industry-scale-figure-head">
-                                        <h4>图2-1 低空经济市场规模趋势</h4>
+                                        <h4>中国低空经济市场规模（亿元）</h4>
                                         <p>数据来源：赛迪顾问、国家发展改革委。</p>
                                     </div>
-                                    <figure class="industry-scale-panel industry-scale-panel--trend" aria-labelledby="low-altitude-market-title-topic">
-                                        <figcaption id="low-altitude-market-title-topic">低空经济市场规模（亿元）</figcaption>
+                                    <figure class="industry-scale-panel industry-scale-panel--trend" aria-label="中国低空经济市场规模（亿元）">
                                         <div class="industry-scale-trend-chart" role="img" aria-label="2021年2911.8亿元，2022年3780.7亿元，2023年5069.5亿元，2024E 6702.5亿元，2025E 8591.7亿元">
                                             <span class="industry-scale-axis-title">市场规模（亿元）</span>
                                             <div class="industry-scale-trend-y-axis" aria-hidden="true">
