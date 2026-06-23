@@ -17132,6 +17132,11 @@ onBeforeUnmount(() => {
     font-style: italic;
 }
 
+.report-article table th,
+.report-article table td {
+    font-size: 14px !important;
+}
+
 </style>
 
 <style lang="scss">
@@ -17147,6 +17152,13 @@ onBeforeUnmount(() => {
 
 .report-auto-caption--table {
     margin-top: 18px;
+}
+
+.report-article table th,
+.report-article table td,
+.export-table th,
+.export-table td {
+    font-size: 14px !important;
 }
 
 @media print {
