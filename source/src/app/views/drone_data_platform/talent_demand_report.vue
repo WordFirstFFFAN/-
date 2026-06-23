@@ -990,7 +990,6 @@
                                     <span id="sample-province-chart-title">{{ sampleEnterpriseDistributionTitle }}</span>
                                     <small>数据来源：锐思数据库 resset_lecocompinduinfo，本机 MySQL 实时核验 {{ provinceEnterpriseTotalCount.toLocaleString('zh-CN') }} 条；{{ sampleDistributionStatusText }}</small>
                                 </figcaption>
-                                <p class="report-paragraph sample-chart-body-text">{{ sampleSituationDisplayText }}</p>
                                 <p v-if="sampleSituationAnalysisSourceText" class="industry-scale-source-text">
                                     来源：{{ sampleSituationAnalysisSourceText }}
                                 </p>
@@ -1009,6 +1008,7 @@
                                 </div>
                                 <p v-else class="chart-empty-text">{{ selectedSampleRegionLabel }}样本企业区域分布暂未返回数据。</p>
                             </figure>
+                            <p v-if="topic.sampleProvinceChart" class="report-paragraph sample-chart-body-text">{{ sampleSituationDisplayText }}</p>
                             <p v-if="topic.sampleProvinceChart" class="report-paragraph sample-chart-body-text sample-type-prelude-text">{{ enterpriseTypeDistributionDescription }}</p>
                             <figure v-if="topic.sampleProvinceChart" class="sample-type-chart" aria-labelledby="sample-type-chart-title">
                                 <figcaption>
