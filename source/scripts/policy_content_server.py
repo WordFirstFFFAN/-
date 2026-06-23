@@ -3470,18 +3470,17 @@ class PolicyContentState:
         if not total:
             return None
 
-        city_clause = f"，其中样本主要集中在{city_text}" if city_text else ""
-        chain_clause = f"从产业链环节看，数据库已识别的企业主要分布在{chain_text}。" if chain_text else ""
+        city_clause = f"，企业主要集聚于{city_text}" if city_text else ""
+        chain_clause = f"从产业链环节看，企业主要分布在{chain_text}。" if chain_text else ""
         category_clause = f"细分业态中，{category_text}等方向较为突出。" if category_text else ""
         content = (
-            f"从省级样本口径看，{province_label}低空经济相关企业样本共{total:,}家{city_clause}。"
+            f"从省级产业主体口径看，{province_label}低空经济相关企业共{total:,}家{city_clause}。"
             f"{chain_clause}{category_clause}"
-            f"结合全国低空经济市场由千亿级向万亿级扩张的总体趋势，{province_label}已形成观察省域低空经济产业承载力和产业链结构的样本基础。"
         )
         analysis = (
-            f"总体来看，{province_label}低空经济企业样本在城市集聚、产业链环节和细分业态上已经呈现一定层次。"
-            "中游制造、下游应用服务和上游支撑环节的样本同步出现，说明区域产业并非单一飞行服务场景，而是正在向装备配套、系统集成、运营保障和行业应用协同延伸。"
-            f"这些数据可为后续观察{province_label}低空产业空间分布、企业类型结构和岗位需求来源提供基础。"
+            f"总体来看，{province_label}低空经济产业呈现“核心城市集聚、产业链多环节协同、应用服务与装备配套并进”的发展特征。"
+            "企业向核心城市集中，反映出研发制造、运营服务和场景落地对产业基础、配套资源和市场空间的依赖；"
+            "中游制造、下游应用服务和上游支撑环节同步分布，说明区域低空经济正在从单一飞行服务向装备配套、系统集成、运营保障和行业应用协同延伸。"
         )
         generated_at = datetime.now().astimezone().isoformat(timespec="seconds")
         return {
@@ -3490,7 +3489,7 @@ class PolicyContentState:
             "sources": [
                 {
                     "index": 1,
-                    "title": "锐思数据库低空经济企业样本表 resset_lecocompinduinfo",
+                    "title": "锐思数据库低空经济企业数据表 resset_lecocompinduinfo",
                     "url": "",
                 }
             ],
@@ -3711,18 +3710,32 @@ class PolicyContentState:
     def deterministic_industry_scale_talent_analysis(self, province: str, city: str, major: str) -> str:
         province_label = province or "全国"
         return (
-            f"总体来看，{province_label}低空经济产业样本已具备从企业集聚、产业链环节和细分业态三个维度进行观察的基础。"
+            f"总体来看，{province_label}低空经济产业已形成从企业集聚、产业链环节和细分业态三个维度进行观察的基础。"
             "企业分布越集中，越能反映区域产业承载和场景落地的核心城市；产业链环节越完整，越能说明低空经济正在从单一应用向装备配套、系统集成、运营保障和行业服务协同延伸。"
-            "这些结构性特征可作为后续判断区域产业成熟度和岗位需求来源的重要依据。"
+            "这些结构性特征可作为后续判断区域产业成熟度、空间集聚水平和产业链支撑条件的重要依据。"
         )
 
     def sanitize_industry_scale_content(self, content: str) -> str:
         text = str(content or "").strip()
         if not text:
             return ""
+        replacements = (
+            ("从省级样本口径看", "从省级产业主体口径看"),
+            ("其中样本主要集中在", "企业主要集聚于"),
+            ("数据库已识别的企业", "企业"),
+            ("企业样本共", "企业共"),
+            ("相关企业样本共", "相关企业共"),
+            ("企业样本基础", "产业基础"),
+            ("样本基础", "产业基础"),
+        )
+        for source, target in replacements:
+            text = text.replace(source, target)
         drop_patterns = (
             r"用户选定",
             r"后续报告",
+            r"人才",
+            r"岗位",
+            r"需求",
             r"人才需求分析",
             r"人才培养",
             r"课程",
@@ -3759,8 +3772,14 @@ class PolicyContentState:
             r"布局",
             r"近\d+",
         )
-        industry_patterns = r"产业|企业|集聚|区域|城市|链|环节|业态|样本|市场|规模|承载|应用|服务"
-        blocked_patterns = r"课程|实训|院校|专业建设|人才培养|培养方案|用户选定|后续报告"
+        text = (
+            text.replace("企业样本", "企业")
+            .replace("产业样本", "产业")
+            .replace("样本同步出现", "企业同步分布")
+            .replace("样本", "")
+        )
+        industry_patterns = r"产业|企业|集聚|区域|城市|链|环节|业态|市场|规模|承载|应用|服务|装备|系统|运营"
+        blocked_patterns = r"课程|实训|院校|专业建设|人才|岗位|需求|培养方案|用户选定|后续报告"
         sentences = [
             item.strip()
             for item in re.split(r"(?<=[。！？；])", text)
@@ -3783,9 +3802,16 @@ class PolicyContentState:
         analysis = str(payload.get("analysis") or "")
         cleaned_content = self.sanitize_industry_scale_content(content)
         cleaned = self.sanitize_industry_scale_analysis(content, analysis, province, city, major)
-        if cleaned == analysis and cleaned_content == content:
+        cleaned_sources = []
+        for source in payload.get("sources") or []:
+            if isinstance(source, dict):
+                title = str(source.get("title") or "").replace("企业样本表", "企业数据表").replace("样本表", "数据表")
+                cleaned_sources.append({**source, "title": title})
+            else:
+                cleaned_sources.append(source)
+        if cleaned == analysis and cleaned_content == content and cleaned_sources == (payload.get("sources") or []):
             return payload
-        return {**payload, "content": cleaned_content, "analysis": cleaned}
+        return {**payload, "content": cleaned_content, "analysis": cleaned, "sources": cleaned_sources}
 
     def get_industry_scale(self, raw_province: str, raw_city: str = "", raw_major: str = "", refresh: bool = False) -> dict[str, Any]:
         normalized_raw_province = normalize_industry_scale_alias(raw_province or "", INDUSTRY_SCALE_PROVINCE_ALIASES)
