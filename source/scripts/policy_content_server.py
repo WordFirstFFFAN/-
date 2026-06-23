@@ -3473,17 +3473,15 @@ class PolicyContentState:
         city_clause = f"，其中样本主要集中在{city_text}" if city_text else ""
         chain_clause = f"从产业链环节看，数据库已识别的企业主要分布在{chain_text}。" if chain_text else ""
         category_clause = f"细分业态中，{category_text}等方向较为突出。" if category_text else ""
-        city_context = f"{city_label}作为用户选定的分析城市，可在后续报告中作为省内重点承载区域进一步观察。" if city_label else ""
         content = (
             f"从省级样本口径看，{province_label}低空经济相关企业样本共{total:,}家{city_clause}。"
             f"{chain_clause}{category_clause}"
-            f"结合全国低空经济市场由千亿级向万亿级扩张的总体趋势，{province_label}已具备开展{major_label}人才需求分析的企业样本基础。"
-            f"{city_context}"
+            f"结合全国低空经济市场由千亿级向万亿级扩张的总体趋势，{province_label}已形成观察省域低空经济产业承载力和产业链结构的样本基础。"
         )
         analysis = (
-            f"上述企业样本说明，{province_label}{major_label}相关人才培养不能只围绕飞行操控岗位展开，"
-            "还应覆盖低空装备制造、系统集成、测试验证、运维保障、行业应用服务和数据处理等岗位链条。"
-            "院校后续可将省内企业集聚城市和重点业态作为校企合作、实训项目设计和就业岗位画像的重要依据。"
+            f"总体来看，{province_label}低空经济企业样本在城市集聚、产业链环节和细分业态上已经呈现一定层次。"
+            "中游制造、下游应用服务和上游支撑环节的样本同步出现，说明区域产业并非单一飞行服务场景，而是正在向装备配套、系统集成、运营保障和行业应用协同延伸。"
+            f"这些数据可为后续观察{province_label}低空产业空间分布、企业类型结构和岗位需求来源提供基础。"
         )
         generated_at = datetime.now().astimezone().isoformat(timespec="seconds")
         return {
@@ -3690,11 +3688,11 @@ class PolicyContentState:
                 "role": "system",
                 "content": (
                     "你是人才需求报告的数据分析师。只输出一个 JSON 对象，不要输出 Markdown 代码块。"
-                    "content 写产业规模数据段，必须包含关键数字和引用编号；analysis 写分析总结，解释产业规模对人才需求的含义。"
+                    "content 写产业规模数据段，必须包含关键数字和引用编号；analysis 写产业规模分析总结，解释产业基础、区域集聚、产业链完整度和样本观察价值。"
                     "content 中每一个关键数字或政策定位句末都必须标注来源编号，如 [1][2]。"
                     "本任务主口径是省级。即使用户传入 city，也不得以城市作为产业规模主语或开头；城市只能作为省内案例。"
                     "analysis 不得重复 content 中已经出现的产业规模、企业数量、政策名称、城市布局和引用编号；"
-                    "analysis 只写对岗位需求、能力结构、课程实训和专业建设的影响。"
+                    "analysis 不要展开课程、实训、院校专业建设，不要出现“用户选定的分析城市”这类模板话。"
                     "不要把无关网页、股市信息、单位换算、招生网页作为依据。"
                 ),
             },
@@ -3711,15 +3709,37 @@ class PolicyContentState:
         ]
 
     def deterministic_industry_scale_talent_analysis(self, province: str, city: str, major: str) -> str:
-        major_label = major or "低空经济相关专业"
-        city_label = format_talent_demand_city_scope(city) if city else ""
-        city_clause = f"{city_label}等省内节点城市" if city_label else "省内重点城市"
+        province_label = province or "全国"
         return (
-            f"从人才需求看，上述产业基础会把{major_label}相关岗位需求从单一飞行操控延伸到整机与关键部件研发、"
-            "测试验证、低空基础设施建设、运营服务和场景交付等环节。"
-            f"对于{city_clause}，院校专业建设应围绕工程设计、系统集成、通信导航、运维保障、数据处理和安全管理配置课程与实训，"
-            "提升学生对制造端、运营端和行业应用端的复合适配能力。"
+            f"总体来看，{province_label}低空经济产业样本已具备从企业集聚、产业链环节和细分业态三个维度进行观察的基础。"
+            "企业分布越集中，越能反映区域产业承载和场景落地的核心城市；产业链环节越完整，越能说明低空经济正在从单一应用向装备配套、系统集成、运营保障和行业服务协同延伸。"
+            "这些结构性特征可作为后续判断区域产业成熟度和岗位需求来源的重要依据。"
         )
+
+    def sanitize_industry_scale_content(self, content: str) -> str:
+        text = str(content or "").strip()
+        if not text:
+            return ""
+        drop_patterns = (
+            r"用户选定",
+            r"后续报告",
+            r"人才需求分析",
+            r"人才培养",
+            r"课程",
+            r"实训",
+            r"院校",
+        )
+        sentences = [
+            item.strip()
+            for item in re.split(r"(?<=[。！？；])", text)
+            if item.strip()
+        ]
+        kept = [
+            sentence
+            for sentence in sentences
+            if not any(re.search(pattern, sentence) for pattern in drop_patterns)
+        ]
+        return "".join(kept).strip() or text
 
     def sanitize_industry_scale_analysis(self, content: str, analysis: str, province: str, city: str, major: str) -> str:
         text = re.sub(r"\[\d+(?:\]\[\d+)*\]", "", str(analysis or "")).strip()
@@ -3739,7 +3759,8 @@ class PolicyContentState:
             r"布局",
             r"近\d+",
         )
-        talent_patterns = r"人才|岗位|专业|院校|培养|课程|实训|能力|需求|就业"
+        industry_patterns = r"产业|企业|集聚|区域|城市|链|环节|业态|样本|市场|规模|承载|应用|服务"
+        blocked_patterns = r"课程|实训|院校|专业建设|人才培养|培养方案|用户选定|后续报告"
         sentences = [
             item.strip()
             for item in re.split(r"(?<=[。！？；])", text)
@@ -3747,9 +3768,10 @@ class PolicyContentState:
         ]
         kept: list[str] = []
         for sentence in sentences:
-            has_talent_signal = re.search(talent_patterns, sentence)
+            has_industry_signal = re.search(industry_patterns, sentence)
+            blocked = re.search(blocked_patterns, sentence)
             repeats_fact = any(re.search(pattern, sentence) for pattern in repeated_fact_patterns)
-            if has_talent_signal and not repeats_fact:
+            if has_industry_signal and not blocked and not repeats_fact:
                 kept.append(sentence)
         cleaned = "".join(kept).strip()
         if len(cleaned) >= 45:
@@ -3759,10 +3781,11 @@ class PolicyContentState:
     def sanitize_industry_scale_payload(self, payload: dict[str, Any], province: str, city: str, major: str) -> dict[str, Any]:
         content = str(payload.get("content") or "")
         analysis = str(payload.get("analysis") or "")
+        cleaned_content = self.sanitize_industry_scale_content(content)
         cleaned = self.sanitize_industry_scale_analysis(content, analysis, province, city, major)
-        if cleaned == analysis:
+        if cleaned == analysis and cleaned_content == content:
             return payload
-        return {**payload, "analysis": cleaned}
+        return {**payload, "content": cleaned_content, "analysis": cleaned}
 
     def get_industry_scale(self, raw_province: str, raw_city: str = "", raw_major: str = "", refresh: bool = False) -> dict[str, Any]:
         normalized_raw_province = normalize_industry_scale_alias(raw_province or "", INDUSTRY_SCALE_PROVINCE_ALIASES)
