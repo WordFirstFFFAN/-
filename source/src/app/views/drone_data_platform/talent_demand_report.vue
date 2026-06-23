@@ -4070,7 +4070,7 @@ const experiencePieGradient = computed(() => {
 });
 const jobDemandScopeLabel = computed(() => reportSelection.value.regionArea || reportSelection.value.province || selectedProvince.value || '全国');
 const selectedJobGroupDemandTableTitle = computed(() => {
-    return '地区级的选中岗位招聘需求数据表';
+    return '选中岗位招聘数据表';
 });
 
 function formatJobDemandScopeText(): string {
