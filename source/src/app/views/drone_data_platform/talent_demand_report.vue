@@ -16183,7 +16183,8 @@ onBeforeUnmount(() => {
 .regional-major-analysis-content p,
 .school-major-map-analysis,
 .national-demand-analysis-text,
-.school-province-distribution-paragraph {
+.school-province-distribution-paragraph,
+.chart-explain-text {
     margin: 0 0 14px;
     color: #07101e;
     font-size: 16px;
@@ -16201,7 +16202,8 @@ onBeforeUnmount(() => {
 .regional-major-analysis-content p:last-child,
 .school-major-map-analysis:last-child,
 .national-demand-analysis-text:last-child,
-.school-province-distribution-paragraph:last-child {
+.school-province-distribution-paragraph:last-child,
+.chart-explain-text:last-child {
     margin-bottom: 0;
 }
 
