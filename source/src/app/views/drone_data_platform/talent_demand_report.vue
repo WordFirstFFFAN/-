@@ -139,10 +139,17 @@
                                 </span>
                             </div>
                             <div
+                                v-if="provinceSchoolDistributionTotal > 0"
                                 class="regional-map-host regional-industry-map-host province-school-distribution-map-host"
                                 data-province-school-distribution-map-host
                                 aria-label="所选省份院校专业建设市级分布图"
                             ></div>
+                            <p
+                                v-else-if="!provinceSchoolDistributionLoading && !provinceSchoolDistributionError"
+                                class="province-school-distribution-empty"
+                            >
+                                当前筛选条件下暂无可绘制的省域院校布点，待院校专业建设数据库补充后再生成市级分布图。
+                            </p>
                         </section>
                         <section v-if="section.id === 'industry-scale'" class="industry-scale-figure" aria-label="低空经济市场规模趋势图">
                             <div class="industry-scale-figure-head">
@@ -14905,6 +14912,18 @@ onBeforeUnmount(() => {
 
 .province-school-distribution-map-block {
     margin: 10px 0 18px;
+}
+
+.province-school-distribution-empty {
+    margin: 10px 0 0;
+    padding: 14px 16px;
+    color: #475569;
+    background: #f8fafc;
+    border: 1px solid #dbe5f1;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.7;
 }
 
 .province-school-distribution-map-host svg {
