@@ -4856,11 +4856,15 @@ class PolicyContentState:
         if has_position_filter:
             rel_filter = position_relation_filter_sql(position_ids, l1_ids, l2_ids, l3_ids)
             relation_subquery = f"""
-                SELECT job_id, l3_position_id, MAX(match_confidence) AS match_score
+                SELECT job_id,
+                       l1_position_id,
+                       l2_position_id,
+                       l3_position_id,
+                       MAX(match_confidence) AS match_score
                 FROM lengjing.ylt_claw_job_position_relation
                 WHERE {rel_filter}
                   AND l3_position_id > 0
-                GROUP BY job_id, l3_position_id
+                GROUP BY job_id, l1_position_id, l2_position_id, l3_position_id
             """
             position_filter_mode = "structured"
         elif has_position_title_filter:
@@ -4875,7 +4879,11 @@ class PolicyContentState:
                 )
             position_title_filter = " OR ".join(title_clauses) if title_clauses else "1=1"
             relation_subquery = f"""
-                SELECT rel.job_id, rel.l3_position_id, MAX(rel.match_confidence) AS match_score
+                SELECT rel.job_id,
+                       rel.l1_position_id,
+                       rel.l2_position_id,
+                       rel.l3_position_id,
+                       MAX(rel.match_confidence) AS match_score
                 FROM lengjing.ylt_claw_job_position_relation rel
                 LEFT JOIN lengjing.ylt_claw_positions p
                   ON p.id IN (rel.l1_position_id, rel.l2_position_id, rel.l3_position_id)
@@ -4885,16 +4893,20 @@ class PolicyContentState:
                 WHERE rel.match_confidence > 0
                   AND rel.l3_position_id > 0
                   AND ({position_title_filter})
-                GROUP BY rel.job_id, rel.l3_position_id
+                GROUP BY rel.job_id, rel.l1_position_id, rel.l2_position_id, rel.l3_position_id
             """
             position_filter_mode = "positionTitle"
         else:
             relation_subquery = """
-                SELECT job_id, l3_position_id, MAX(match_confidence) AS match_score
+                SELECT job_id,
+                       l1_position_id,
+                       l2_position_id,
+                       l3_position_id,
+                       MAX(match_confidence) AS match_score
                 FROM lengjing.ylt_claw_job_position_relation
                 WHERE match_confidence > 0
                   AND l3_position_id > 0
-                GROUP BY job_id, l3_position_id
+                GROUP BY job_id, l1_position_id, l2_position_id, l3_position_id
             """
             position_filter_mode = "none"
 
@@ -4903,38 +4915,80 @@ class PolicyContentState:
             SELECT COALESCE(NULLIF(TRIM(j.province), ''), '') AS raw_province,
                    COALESCE(NULLIF(TRIM(j.city), ''), '') AS raw_city,
                    COALESCE(NULLIF(TRIM(j.county), ''), '') AS raw_county,
+                   rel.l1_position_id AS l1_position_id,
+                   rel.l2_position_id AS l2_position_id,
                    rel.l3_position_id AS l3_position_id,
+                   COALESCE(NULLIF(TRIM(p1.title), ''), '') AS l1_title,
+                   COALESCE(NULLIF(TRIM(p2.title), ''), '') AS l2_title,
                    COALESCE(NULLIF(TRIM(p3.title), ''), NULLIF(TRIM(REPLACE(REPLACE(j.title, CHAR(13), ' '), CHAR(10), ' ')), ''), '') AS title,
                    COUNT(DISTINCT j.id) AS cnt
             FROM lengjing.ylt_claw_jobs j
             JOIN (
                 {relation_subquery}
             ) rel ON rel.job_id = j.id
+            LEFT JOIN lengjing.ylt_claw_positions p1
+              ON p1.id = rel.l1_position_id
+             AND COALESCE(p1.delete_time, 0) = 0
+            LEFT JOIN lengjing.ylt_claw_positions p2
+              ON p2.id = rel.l2_position_id
+             AND COALESCE(p2.delete_time, 0) = 0
             LEFT JOIN lengjing.ylt_claw_positions p3
               ON p3.id = rel.l3_position_id
              AND COALESCE(p3.delete_time, 0) = 0
             WHERE j.status = 1 AND j.delete_time = 0
               {major_filter}
               {title_filter}
-            GROUP BY raw_province, raw_city, raw_county, rel.l3_position_id, title;
+            GROUP BY raw_province, raw_city, raw_county, rel.l1_position_id, rel.l2_position_id, rel.l3_position_id, l1_title, l2_title, title;
             """
         )
 
         national_counts: dict[str, int] = {}
         regional_counts: dict[str, int] = {}
+        national_category_counts: dict[str, dict[tuple[str, str], int]] = {}
+        regional_category_counts: dict[str, dict[tuple[str, str], int]] = {}
+
+        def add_position_category(
+            target: dict[str, dict[tuple[str, str], int]],
+            title: str,
+            row: dict[str, str],
+            count: int,
+        ) -> None:
+            l1_title = str(row.get("l1_title") or "").strip()
+            l2_title = str(row.get("l2_title") or "").strip()
+            if not (l1_title or l2_title):
+                return
+            bucket = target.setdefault(title, {})
+            key = (l1_title, l2_title)
+            bucket[key] = bucket.get(key, 0) + count
+
+        def best_position_category(
+            source: dict[str, dict[tuple[str, str], int]],
+            title: str,
+        ) -> dict[str, str]:
+            bucket = source.get(title) or {}
+            if not bucket:
+                return {"positionCategoryL1": "", "positionCategoryL2": ""}
+            (l1_title, l2_title), _count = sorted(
+                bucket.items(),
+                key=lambda item: (-item[1], item[0][0], item[0][1]),
+            )[0]
+            return {"positionCategoryL1": l1_title, "positionCategoryL2": l2_title}
 
         for row in rows:
             raw_title = (row.get("title") or "").strip() or TALENT_DEMAND_UNKNOWN_TITLE
             title = clean_recruitment_job_name(raw_title) or raw_title
             count = int(row.get("cnt", "0") or 0)
             national_counts[title] = national_counts.get(title, 0) + count
+            add_position_category(national_category_counts, title, row, count)
 
             if not province and not regional_rank_district and not region_provinces:
                 regional_counts[title] = regional_counts.get(title, 0) + count
+                add_position_category(regional_category_counts, title, row, count)
                 continue
             if not job_row_matches_scope(row, province, regional_rank_city, regional_rank_district, region_provinces):
                 continue
             regional_counts[title] = regional_counts.get(title, 0) + count
+            add_position_category(regional_category_counts, title, row, count)
 
         national_counts = filter_zero_match_job_counts(national_counts, applied_major)
         regional_counts = filter_zero_match_job_counts(regional_counts, applied_major)
@@ -4952,6 +5006,7 @@ class PolicyContentState:
                         continue
                     title = clean_recruitment_job_name(row.get("title") or "") or TALENT_DEMAND_UNKNOWN_TITLE
                     fallback_counts[title] = fallback_counts.get(title, 0) + _safe_int(row.get("cnt"))
+                    add_position_category(regional_category_counts, title, row, _safe_int(row.get("cnt")))
                 fallback_counts = filter_zero_match_job_counts(fallback_counts, applied_major)
                 if sum(fallback_counts.values()) >= 20 or fallback_scope == "province":
                     regional_counts = fallback_counts
@@ -4968,11 +5023,13 @@ class PolicyContentState:
         ]
         position_profile_map = self.get_position_profile_map(profile_titles)
         for item in national_ranked:
+            item.update(best_position_category(national_category_counts, str(item.get("title") or "")))
             responsibility = talent_rank_responsibility_from_title(item["title"])
             item["responsibility"] = responsibility
             item["jobDuty"] = responsibility
             item["responsibilityRequirement"] = responsibility
         for item in regional_ranked:
+            item.update(best_position_category(regional_category_counts, str(item.get("title") or "")))
             responsibility = talent_rank_responsibility_from_title(item["title"])
             item["responsibility"] = responsibility
             item["jobDuty"] = responsibility
@@ -4987,6 +5044,8 @@ class PolicyContentState:
                 "title": item["title"],
                 "count": int(regional_by_title.get(item["title"], {}).get("count", 0) or 0),
                 "rank": regional_by_title.get(item["title"], {}).get("rank"),
+                "positionCategoryL1": regional_by_title.get(item["title"], {}).get("positionCategoryL1") or item.get("positionCategoryL1") or "",
+                "positionCategoryL2": regional_by_title.get(item["title"], {}).get("positionCategoryL2") or item.get("positionCategoryL2") or "",
                 "positionProfile": item.get("positionProfile") or regional_by_title.get(item["title"], {}).get("positionProfile"),
             }
             for item in national
@@ -4997,6 +5056,8 @@ class PolicyContentState:
                 "title": item["title"],
                 "nationalCount": item["count"],
                 "nationalRank": item["rank"],
+                "positionCategoryL1": item.get("positionCategoryL1") or "",
+                "positionCategoryL2": item.get("positionCategoryL2") or "",
                 "responsibility": item.get("responsibility") or talent_rank_responsibility_from_title(str(item.get("title") or "")),
                 "jobDuty": item.get("jobDuty") or talent_rank_responsibility_from_title(str(item.get("title") or "")),
                 "responsibilityRequirement": item.get("responsibilityRequirement") or talent_rank_responsibility_from_title(str(item.get("title") or "")),
@@ -5016,6 +5077,8 @@ class PolicyContentState:
                 "count": int(item.get("count", 0) or 0),
                 "rank": item.get("rank"),
                 "percent": round(int(item.get("count", 0) or 0) * 100 / job_sample_count, 2) if job_sample_count else 0,
+                "positionCategoryL1": item.get("positionCategoryL1") or "",
+                "positionCategoryL2": item.get("positionCategoryL2") or "",
                 "responsibility": item.get("responsibility") or talent_rank_responsibility_from_title(str(item.get("title") or "")),
                 "jobDuty": item.get("jobDuty") or talent_rank_responsibility_from_title(str(item.get("title") or "")),
                 "responsibilityRequirement": item.get("responsibilityRequirement") or talent_rank_responsibility_from_title(str(item.get("title") or "")),
