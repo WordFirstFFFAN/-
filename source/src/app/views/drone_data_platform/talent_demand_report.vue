@@ -147,7 +147,7 @@
                                 v-if="provinceSchoolDistributionTotal <= 0 && !provinceSchoolDistributionLoading && !provinceSchoolDistributionError"
                                 class="province-school-distribution-empty"
                             >
-                                当前筛选条件下暂无可绘制的省域院校布点，待院校专业建设数据库补充后再生成市级分布图。
+                                {{ provinceSchoolDistributionUsingReference ? '当前专业精确布点为 0，地图暂按所选省份同层级院校布点作为参考底图。' : '当前筛选条件下暂无可绘制的省域院校布点，待院校专业建设数据库补充后再生成市级分布图。' }}
                             </p>
                         </section>
                         <section v-if="section.id === 'industry-scale'" class="industry-scale-figure" aria-label="低空经济市场规模趋势图">
@@ -2783,6 +2783,7 @@ const schoolMajorMapData = ref<SchoolMajorMapData | null>(null);
 const schoolMajorMapLoading = ref(false);
 const schoolMajorMapError = ref('');
 const provinceSchoolDistributionData = ref<ProvinceSchoolDistributionData | null>(null);
+const provinceSchoolDistributionReferenceData = ref<ProvinceSchoolDistributionData | null>(null);
 const provinceSchoolDistributionLoading = ref(false);
 const provinceSchoolDistributionError = ref('');
 const provinceSchoolDistributionAnalysisData = ref<ProvinceSchoolDistributionAnalysisData | null>(null);
@@ -3074,9 +3075,31 @@ const provinceSchoolDistributionUniqueRows = computed(() => {
     return Array.from(uniqueRows.values());
 });
 const provinceSchoolDistributionTotal = computed(() => provinceSchoolDistributionUniqueRows.value.length);
+const provinceSchoolDistributionReferenceRows = computed(() => {
+    const uniqueRows = new Map<number | string, ProvinceSchoolDistributionItem>();
+    for (const row of provinceSchoolDistributionReferenceData.value?.list || []) {
+        const key = row.id || `${row.title}|${row.city}|${row.county}`;
+        if (!uniqueRows.has(key)) uniqueRows.set(key, row);
+    }
+    return Array.from(uniqueRows.values());
+});
+const provinceSchoolDistributionMapRows = computed(() => (
+    provinceSchoolDistributionUniqueRows.value.length
+        ? provinceSchoolDistributionUniqueRows.value
+        : provinceSchoolDistributionReferenceRows.value
+));
+const provinceSchoolDistributionUsingReference = computed(() => (
+    provinceSchoolDistributionUniqueRows.value.length <= 0
+    && provinceSchoolDistributionReferenceRows.value.length > 0
+));
+const provinceSchoolDistributionMapScopeText = computed(() => {
+    if (!provinceSchoolDistributionUsingReference.value) return schoolMajorSelectedScopeText.value;
+    const level = reportSelection.value.gradeLabel || (selectedSchoolLevel.value === '全层次' ? '' : selectedSchoolLevel.value);
+    return `${level || '同层级'}院校布点参考`;
+});
 const provinceSchoolDistributionCityRows = computed(() => {
     const cityMap = new Map<string, { city: string; count: number; schools: string[] }>();
-    for (const row of provinceSchoolDistributionUniqueRows.value) {
+    for (const row of provinceSchoolDistributionMapRows.value) {
         const city = row.city || row.county || '未标明城市';
         const existing = cityMap.get(city) || { city, count: 0, schools: [] };
         existing.count += 1;
@@ -9256,7 +9279,7 @@ function buildProvinceSchoolDistributionTooltip(cityName: string, row?: { city: 
         .join('');
     return [
         `<div class="regional-map-tooltip-title">${escapeTooltipText(title)}</div>`,
-        `<div class="regional-industry-tooltip-row"><span>${escapeTooltipText(schoolMajorSelectedScopeText.value)}</span><strong>${row.count.toLocaleString('zh-CN')}所</strong></div>`,
+        `<div class="regional-industry-tooltip-row"><span>${escapeTooltipText(provinceSchoolDistributionMapScopeText.value)}</span><strong>${row.count.toLocaleString('zh-CN')}所</strong></div>`,
         schoolList ? `<div class="regional-map-tooltip-subtitle">代表院校</div>${schoolList}` : ''
     ].join('');
 }
@@ -11700,9 +11723,11 @@ async function loadProvinceSchoolDistribution() {
     const requestId = ++provinceSchoolDistributionRequestId;
     const selection = reportSelection.value;
     provinceSchoolDistributionError.value = '';
+    provinceSchoolDistributionReferenceData.value = null;
     const effectiveMajorId = resolveEffectiveSchoolMajorId();
     if (!selection.province || !effectiveMajorId) {
         provinceSchoolDistributionData.value = null;
+        provinceSchoolDistributionReferenceData.value = null;
         provinceSchoolDistributionAnalysisData.value = null;
         provinceSchoolDistributionAnalysisError.value = '';
         nextTick(renderProvinceSchoolDistributionMapInline);
@@ -11710,26 +11735,44 @@ async function loadProvinceSchoolDistribution() {
     }
     provinceSchoolDistributionLoading.value = true;
     try {
-        const url = new URL(getRegionApiEndpoint('/api/claw/school-distribution'), window.location.origin);
-        url.searchParams.set('major_id', String(effectiveMajorId));
-        url.searchParams.set('province', selection.province);
-        url.searchParams.set('limit', '20000');
-        if (selectedSchoolLevelApiType.value) {
-            url.searchParams.set('school_level', selectedSchoolLevelApiType.value);
-        } else if (selection.gradeLabel) {
-            url.searchParams.set('school_level', selection.gradeLabel);
-        }
-        url.searchParams.set('t', String(Date.now()));
-        const response = await fetch(url.toString());
+        const buildUrl = (majorId: number) => {
+            const url = new URL(getRegionApiEndpoint('/api/claw/school-distribution'), window.location.origin);
+            if (majorId > 0) url.searchParams.set('major_id', String(majorId));
+            url.searchParams.set('province', selection.province);
+            url.searchParams.set('limit', '20000');
+            if (selectedSchoolLevelApiType.value) {
+                url.searchParams.set('school_level', selectedSchoolLevelApiType.value);
+            } else if (selection.gradeLabel) {
+                url.searchParams.set('school_level', selection.gradeLabel);
+            }
+            url.searchParams.set('t', String(Date.now()));
+            return url;
+        };
+        const response = await fetch(buildUrl(effectiveMajorId).toString());
         const payload = (await response.json()) as ProvinceSchoolDistributionResponse;
         if (!response.ok || !payload.ok || !payload.data) {
             throw new Error(payload.error || `HTTP ${response.status}`);
         }
         if (requestId === provinceSchoolDistributionRequestId) {
-            provinceSchoolDistributionData.value = {
+            const exactData = {
                 ...payload.data,
                 list: Array.isArray(payload.data.list) ? payload.data.list : []
             };
+            provinceSchoolDistributionData.value = exactData;
+            if (!exactData.list.length) {
+                try {
+                    const referenceResponse = await fetch(buildUrl(0).toString());
+                    const referencePayload = (await referenceResponse.json()) as ProvinceSchoolDistributionResponse;
+                    if (referenceResponse.ok && referencePayload.ok && referencePayload.data && requestId === provinceSchoolDistributionRequestId) {
+                        provinceSchoolDistributionReferenceData.value = {
+                            ...referencePayload.data,
+                            list: Array.isArray(referencePayload.data.list) ? referencePayload.data.list : []
+                        };
+                    }
+                } catch {
+                    provinceSchoolDistributionReferenceData.value = null;
+                }
+            }
             void loadProvinceSchoolDistributionAnalysis(effectiveMajorId);
             nextTick(renderProvinceSchoolDistributionMapInline);
         }
@@ -11737,6 +11780,7 @@ async function loadProvinceSchoolDistribution() {
         if (requestId === provinceSchoolDistributionRequestId) {
             provinceSchoolDistributionError.value = normalizeWorkflowError(error);
             provinceSchoolDistributionData.value = null;
+            provinceSchoolDistributionReferenceData.value = null;
             provinceSchoolDistributionAnalysisData.value = null;
             provinceSchoolDistributionAnalysisError.value = '';
             nextTick(renderProvinceSchoolDistributionMapInline);
