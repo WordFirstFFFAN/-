@@ -17210,6 +17210,17 @@ onBeforeUnmount(() => {
     font-size: 16px !important;
 }
 
+.report-article .industry-scale-figure-head p,
+.report-article .industry-scale-panel figcaption {
+    color: #000000 !important;
+    font-family: "HarmonyOS Sans SC", "Microsoft YaHei", Arial, sans-serif !important;
+    font-size: 16px !important;
+    font-weight: 900 !important;
+    line-height: 1.45 !important;
+    text-align: center !important;
+    text-indent: 0 !important;
+}
+
 .report-article table {
     font-family: "HarmonyOS Sans SC", "Microsoft YaHei", Arial, sans-serif;
 }
@@ -17305,6 +17316,17 @@ onBeforeUnmount(() => {
 .report-auto-caption--figure,
 .report-auto-caption--table {
     font-size: 16px !important;
+}
+
+.report-article .industry-scale-figure-head p,
+.report-article .industry-scale-panel figcaption {
+    color: #000000 !important;
+    font-family: "HarmonyOS Sans SC", "Microsoft YaHei", Arial, sans-serif !important;
+    font-size: 16px !important;
+    font-weight: 900 !important;
+    line-height: 1.45 !important;
+    text-align: center !important;
+    text-indent: 0 !important;
 }
 
 .report-article table,
