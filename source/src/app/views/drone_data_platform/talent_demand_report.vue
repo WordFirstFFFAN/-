@@ -14897,6 +14897,8 @@ onBeforeUnmount(() => {
 }
 
 .report-numbered-table-title,
+.report-numbered-figure-title,
+.report-auto-caption--figure,
 .report-auto-caption--table {
     display: block !important;
     width: 100% !important;
@@ -17201,16 +17203,6 @@ onBeforeUnmount(() => {
     font-size: 12px !important;
 }
 
-.report-article figure figcaption,
-.report-article .industry-scale-figure-head h4,
-.report-article .sample-type-chart figcaption span,
-.report-article .sample-province-chart figcaption span,
-.report-article .stacked-distribution-head strong,
-.report-article .regional-job-demand-chart figcaption,
-.report-auto-caption--figure {
-    font-size: 14px !important;
-}
-
 .report-article table {
     font-family: "HarmonyOS Sans SC", "Microsoft YaHei", Arial, sans-serif;
 }
@@ -17248,6 +17240,8 @@ onBeforeUnmount(() => {
 }
 
 .report-numbered-table-title,
+.report-numbered-figure-title,
+.report-auto-caption--figure,
 .report-auto-caption--table {
     display: block !important;
     width: 100% !important;
@@ -17297,16 +17291,6 @@ onBeforeUnmount(() => {
 .regional-map-tooltip-full * {
     font-family: inherit !important;
     font-size: 12px !important;
-}
-
-.report-article figure figcaption,
-.report-article .industry-scale-figure-head h4,
-.report-article .sample-type-chart figcaption span,
-.report-article .sample-province-chart figcaption span,
-.report-article .stacked-distribution-head strong,
-.report-article .regional-job-demand-chart figcaption,
-.report-auto-caption--figure {
-    font-size: 14px !important;
 }
 
 .report-article table,
