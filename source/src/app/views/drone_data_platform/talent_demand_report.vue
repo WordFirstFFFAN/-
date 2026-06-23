@@ -16176,6 +16176,35 @@ onBeforeUnmount(() => {
     font-weight: 600;
 }
 
+.report-paragraph,
+.policy-table-intro,
+.policy-paragraph,
+.regional-policy-background-text,
+.regional-major-analysis-content p,
+.school-major-map-analysis,
+.national-demand-analysis-text,
+.school-province-distribution-paragraph {
+    margin: 0 0 14px;
+    color: #07101e;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 2;
+    text-align: justify;
+    text-indent: 2em;
+    letter-spacing: 0;
+}
+
+.report-paragraph:last-child,
+.policy-table-intro:last-child,
+.policy-paragraph:last-child,
+.regional-policy-background-text:last-child,
+.regional-major-analysis-content p:last-child,
+.school-major-map-analysis:last-child,
+.national-demand-analysis-text:last-child,
+.school-province-distribution-paragraph:last-child {
+    margin-bottom: 0;
+}
+
 .urgent-talent-table th {
     background: #203d68;
     color: #ffffff;
