@@ -653,6 +653,9 @@
                             </div>
                             <div v-if="topic.jobGroupRows && topic.jobGroupRows.length" class="talent-rank-table-wrap job-group-table-wrap" aria-label="面向岗位群表格">
                                 <div class="job-group-hot-title">{{ selectedJobGroupDemandTableTitle }}</div>
+                                <p v-if="selectedJobGroupDemandAnalysis" class="report-paragraph job-group-demand-analysis">
+                                    {{ selectedJobGroupDemandAnalysis }}
+                                </p>
                                 <table class="talent-rank-table job-group-table">
                                     <colgroup>
                                         <col class="job-group-table-col--type" />
@@ -4059,6 +4062,57 @@ const experiencePieGradient = computed(() => {
 const jobDemandScopeLabel = computed(() => reportSelection.value.regionArea || reportSelection.value.province || selectedProvince.value || '全国');
 const selectedJobGroupDemandTableTitle = computed(() => {
     return '地区级的选中岗位招聘需求数据表';
+});
+
+function formatJobDemandScopeText(): string {
+    const selection = reportSelection.value;
+    if (selection.district) return selection.district;
+    if (selection.city) return selection.city;
+    if (selection.province) return selection.province;
+    if (selection.regionArea && selection.regionArea !== '全国') return `${selection.regionArea}地区`;
+    if (selection.regionLabel && selection.regionLabel !== '全国') return selection.regionLabel;
+    return '全国范围';
+}
+
+function jobGroupDemandTalentPhrase(row: JobGroupDisplayRow): string {
+    const type = row.type || inferJobGroupType(row.name);
+    if (type === '技术支持与销售类') return '客户对接、市场拓展和方案转化';
+    if (type === '行业应用类') return '场景化作业执行和行业应用交付';
+    if (type === '飞行操控类') return '一线飞行操控、教学培训和现场作业';
+    if (type === '装调检修类') return '装备装调、检修维护和运维保障';
+    if (type === '研发设计类') return '技术研发、系统设计和测试验证';
+    const normalized = normalizeJobTitle(row.name);
+    if (/销售|市场|商务|客户|方案/.test(normalized)) return '客户对接、市场拓展和方案转化';
+    if (/植保|巡检|测绘|航测|应用|作业/.test(normalized)) return '场景化作业执行和行业应用交付';
+    if (/教员|教练|飞手|驾驶|操控|飞行/.test(normalized)) return '一线飞行操控、教学培训和现场作业';
+    if (/维修|运维|装调|装配|检修|维护/.test(normalized)) return '装备装调、检修维护和运维保障';
+    if (/研发|算法|飞控|测试|工程师|设计|系统/.test(normalized)) return '技术研发、系统设计和测试验证';
+    return '低空产业岗位能力供给';
+}
+
+function summarizeJobGroupDemandFeature(rows: JobGroupDisplayRow[]): string {
+    const phrases = Array.from(new Set(rows.map(jobGroupDemandTalentPhrase).filter(Boolean)));
+    if (!phrases.length) return '区域产业岗位需求结构逐步分化';
+    if (phrases.length === 1) return `${phrases[0]}需求突出`;
+    if (phrases.length === 2) return `${phrases[0]}与${phrases[1]}并重`;
+    return `${phrases.slice(0, -1).join('、')}与${phrases[phrases.length - 1]}协同`;
+}
+
+const selectedJobGroupDemandAnalysis = computed(() => {
+    const rows = getJobGroupRows(jobGroupTableRows)
+        .filter(row => typeof row.regionalDemandCount === 'number')
+        .sort((a, b) => (b.regionalDemandCount ?? 0) - (a.regionalDemandCount ?? 0))
+        .slice(0, 3);
+    if (!rows.length) return '';
+    const scope = formatJobDemandScopeText();
+    const rankText = rows.map(row => `${row.name}（${formatDemandCount(row.regionalDemandCount ?? null)}人）`);
+    const ranking = rows.length === 1
+        ? rankText[0]
+        : `${rankText.slice(0, -1).join('、')}和${rankText[rankText.length - 1]}`;
+    const topPhrase = rows.length >= 3 ? '排名前3位的岗位依次为' : '当前可统计的重点岗位主要为';
+    const feature = summarizeJobGroupDemandFeature(rows);
+    const talentFocus = Array.from(new Set(rows.map(jobGroupDemandTalentPhrase))).slice(0, 3).join('、');
+    return `根据重点关注岗位在${scope}的招聘需求量排序，${topPhrase}${ranking}，体现了${scope}低空产业企业“${feature}”的用人特征，即当前阶段对${talentFocus}等落地型人才的需求较为集中。`;
 });
 const provinceScopeLabel = jobDemandScopeLabel;
 const experienceDistributionScopeLabel = computed(() => `${jobDemandScopeLabel.value} · 全行业`);
@@ -16635,6 +16689,10 @@ onBeforeUnmount(() => {
 
 .job-group-table-wrap {
     margin: 16px 0 24px;
+}
+
+.job-group-demand-analysis {
+    margin: 0 0 12px;
 }
 
 .job-group-table {
