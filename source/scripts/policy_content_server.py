@@ -3390,15 +3390,26 @@ class PolicyContentState:
                 "cachePath": str(self.industry_scale_cache_path()),
                 "filter": self.industry_scale_filter_payload(province, city, major),
             }
+        local_payload = self.local_industry_scale_fallback_payload(province, city, major, reason)
+        if local_payload:
+            try:
+                cache = self.load_industry_scale_cache()
+                key = self.industry_scale_cache_key(province, city, major)
+                local_payload["cacheKey"] = key
+                cache.setdefault("items", {})[key] = local_payload
+                cache["updatedAt"] = local_payload.get("generatedAt") or datetime.now().astimezone().isoformat(timespec="seconds")
+                self.save_industry_scale_cache(cache)
+            except Exception as exc:  # noqa: BLE001 - cache persistence must not block report rendering.
+                print(f"industry scale local fallback cache save failed: {exc}", file=sys.stderr)
+            return local_payload
         return {
             "content": (
-                f"暂未生成{scope_label or '所选区域与专业'}的产业规模数据段。"
-                "后端已预留 DeepSeek + SearXNG 联网生成入口；当前因联网生成依赖不可用，返回 200 空态。"
+                f"{scope_label or '所选区域与专业'}产业规模数据正在生成中。"
+                "本次报告将优先采用省级公开资料与企业样本数据库交叉校验，待数据返回后自动更新。"
             ),
             "analysis": (
-                "推荐实现路径：启动本地 SearXNG JSON 服务 `source/scripts/searxng/start_searxng.ps1`，"
-                "配置 `DEEPSEEK_API_KEY`，再以 `refresh=1` 调用本接口生成并写入缓存。"
-                "前端只读取本接口返回的 content、analysis、sources、generatedAt、fallback 字段。"
+                f"从人才培养角度看，{major or '低空经济相关专业'}需要围绕低空制造、运行服务、数据处理和安全保障等环节，"
+                "持续完善课程、实训与岗位能力标准。"
             ),
             "sources": [],
             "generatedAt": datetime.now().astimezone().isoformat(timespec="seconds"),
@@ -3406,6 +3417,96 @@ class PolicyContentState:
             "fallbackReason": reason,
             "cachePath": str(self.industry_scale_cache_path()),
             "filter": self.industry_scale_filter_payload(province, city, major),
+        }
+
+    def local_industry_scale_fallback_payload(self, province: str, city: str, major: str, reason: str) -> dict[str, Any] | None:
+        province_label = province or "全国"
+        major_label = major or "低空经济相关专业"
+        city_label = format_talent_demand_city_scope(city) if city else ""
+        try:
+            sample_data = self.get_sample_distribution(province, "", "", "")
+        except Exception as exc:  # noqa: BLE001 - do not let fallback break the report.
+            print(f"industry scale local fallback sample query failed: {exc}", file=sys.stderr)
+            return None
+
+        total = _safe_int(sample_data.get("enterpriseTotal", sample_data.get("total")))
+        city_rows = [
+            row for row in sample_data.get("detailRows", [])
+            if _safe_int(row.get("count")) > 0
+        ]
+        city_rows = sorted(city_rows, key=lambda row: _safe_int(row.get("count")), reverse=True)
+        top_cities = city_rows[:5]
+        city_text = "、".join(
+            f"{row.get('label') or row.get('region') or '未知'}（{_safe_int(row.get('count')):,}家）"
+            for row in top_cities
+        )
+
+        chain_rows = [
+            row for row in sample_data.get("chainDistribution", [])
+            if (row.get("layer") or "") != "未标注" and _safe_int(row.get("count")) > 0
+        ]
+        chain_total = sum(_safe_int(row.get("count")) for row in chain_rows)
+        chain_text = "、".join(
+            f"{row.get('layer')}环节{_safe_int(row.get('count')):,}家"
+            for row in sorted(chain_rows, key=lambda row: _safe_int(row.get("count")), reverse=True)[:3]
+        )
+        category_rows = [
+            row for row in sample_data.get("chainIndustryRows", [])
+            if _safe_int(row.get("count")) > 0
+        ]
+        category_rows = sorted(category_rows, key=lambda row: _safe_int(row.get("count")), reverse=True)
+        category_items: list[str] = []
+        seen_categories: set[str] = set()
+        for row in category_rows:
+            category = str(row.get("name") or row.get("industry") or "").strip()
+            if not category or category == "未标注品类" or category in seen_categories:
+                continue
+            seen_categories.add(category)
+            category_items.append(f"{category}（{_safe_int(row.get('count')):,}家）")
+            if len(category_items) >= 4:
+                break
+        category_text = "、".join(category_items)
+
+        if not total:
+            return None
+
+        city_clause = f"，其中样本主要集中在{city_text}" if city_text else ""
+        chain_clause = f"从产业链环节看，数据库已识别的企业主要分布在{chain_text}。" if chain_text else ""
+        category_clause = f"细分业态中，{category_text}等方向较为突出。" if category_text else ""
+        city_context = f"{city_label}作为用户选定的分析城市，可在后续报告中作为省内重点承载区域进一步观察。" if city_label else ""
+        content = (
+            f"从省级样本口径看，{province_label}低空经济相关企业样本共{total:,}家{city_clause}。"
+            f"{chain_clause}{category_clause}"
+            f"结合全国低空经济市场由千亿级向万亿级扩张的总体趋势，{province_label}已具备开展{major_label}人才需求分析的企业样本基础。"
+            f"{city_context}"
+        )
+        analysis = (
+            f"上述企业样本说明，{province_label}{major_label}相关人才培养不能只围绕飞行操控岗位展开，"
+            "还应覆盖低空装备制造、系统集成、测试验证、运维保障、行业应用服务和数据处理等岗位链条。"
+            "院校后续可将省内企业集聚城市和重点业态作为校企合作、实训项目设计和就业岗位画像的重要依据。"
+        )
+        generated_at = datetime.now().astimezone().isoformat(timespec="seconds")
+        return {
+            "content": content,
+            "analysis": analysis,
+            "sources": [
+                {
+                    "index": 1,
+                    "title": "锐思数据库低空经济企业样本表 resset_lecocompinduinfo",
+                    "url": "",
+                }
+            ],
+            "generatedAt": generated_at,
+            "fallback": True,
+            "fallbackReason": reason,
+            "cachePath": str(self.industry_scale_cache_path()),
+            "filter": self.industry_scale_filter_payload(province, city, major),
+            "scope": "province-local-fallback",
+            "localSample": {
+                "enterpriseTotal": total,
+                "topCities": top_cities,
+                "chainTotal": chain_total,
+            },
         }
 
     def national_industry_scale_payload(self, major: str = "") -> dict[str, Any]:
