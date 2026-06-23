@@ -4320,6 +4320,9 @@ const educationStackedChartRef = ref<HTMLElement | null>(null);
 const experienceStackedChartRef = ref<HTMLElement | null>(null);
 let educationStackedChart: echarts.ECharts | null = null;
 let experienceStackedChart: echarts.ECharts | null = null;
+let reportVisualNumberingObserver: MutationObserver | null = null;
+let reportVisualNumberingFrame: number | null = null;
+let reportVisualNumberingRunning = false;
 
 function stackedDistributionChartHeight(rowCount: number) {
     return Math.max(180, rowCount * 38 + 72);
@@ -12409,6 +12412,172 @@ function toggleRegionalDownloadPanel(): void {
     regionalDownloadPanelOpen.value = false;
 }
 
+const REPORT_FIGURE_SELECTOR = [
+    '.industry-scale-figure',
+    'figure:not(.industry-scale-panel)',
+    '.province-school-distribution-map-block',
+    '.regional-industry-map-inline',
+    '.talent-demand-map-inline',
+    '.school-major-map-host',
+].join(',');
+const REPORT_TABLE_TITLE_SELECTOR = 'h3,h4,h5,h6,.job-group-hot-title,.export-table-title';
+
+function stripReportVisualNumberPrefix(value: string): string {
+    return value
+        .replace(/^\s*(?:图表|图|表)\s*\d+(?:\s*[-—－]\s*\d+)?\s*[:：.．、-]?\s*/u, '')
+        .trim();
+}
+
+function isReportVisualVisible(element: HTMLElement): boolean {
+    return element.getClientRects().length > 0;
+}
+
+function getTopLevelReportVisuals(root: HTMLElement, selector: string): HTMLElement[] {
+    const candidates = Array.from(root.querySelectorAll<HTMLElement>(selector))
+        .filter(isReportVisualVisible);
+    const candidateSet = new Set(candidates);
+    return candidates.filter(element => {
+        const parentCandidate = element.parentElement?.closest(selector);
+        return !parentCandidate || !candidateSet.has(parentCandidate as HTMLElement);
+    });
+}
+
+function findFigureCaptionTarget(element: HTMLElement): HTMLElement | null {
+    const heading = element.querySelector<HTMLElement>(
+        ':scope > .industry-scale-figure-head h4, :scope > h4, :scope > h5, :scope > h6, :scope > header h4, :scope > header h5, :scope > header h6'
+    );
+    if (heading) return heading;
+    const figcaption = element.querySelector<HTMLElement>(':scope > figcaption');
+    if (!figcaption) return null;
+    return figcaption.querySelector<HTMLElement>(':scope > span[id]') || figcaption;
+}
+
+function findPreviousTitleSibling(element: HTMLElement | null): HTMLElement | null {
+    let current = element?.previousElementSibling as HTMLElement | null;
+    while (current) {
+        if (current.matches(REPORT_TABLE_TITLE_SELECTOR)) return current;
+        if (!current.classList.contains('regional-industry-map-status') && !current.classList.contains('talent-rank-meta')) {
+            break;
+        }
+        current = current.previousElementSibling as HTMLElement | null;
+    }
+    return null;
+}
+
+function findTableCaptionTarget(table: HTMLTableElement): HTMLElement | null {
+    const policyBlock = table.closest<HTMLElement>('.policy-layout-block');
+    if (policyBlock) {
+        const heading = policyBlock.querySelector<HTMLElement>(':scope > h4, :scope > h5');
+        if (heading) return heading;
+    }
+    const keyEnterpriseBlock = table.closest<HTMLElement>('.key-enterprise-recruitment');
+    if (keyEnterpriseBlock) {
+        const heading = keyEnterpriseBlock.querySelector<HTMLElement>(':scope > h6');
+        if (heading) return heading;
+    }
+    const siblingTitle = findPreviousTitleSibling(table) || findPreviousTitleSibling(table.parentElement as HTMLElement | null);
+    if (siblingTitle) return siblingTitle;
+    const rankPanel = table.closest<HTMLElement>('.talent-rank-panel');
+    if (rankPanel) {
+        const heading = rankPanel.querySelector<HTMLElement>('.talent-rank-head h5');
+        if (heading) return heading;
+    }
+    return null;
+}
+
+function applyReportVisualNumber(target: HTMLElement, kind: '图' | '表', index: number, fallbackTitle: string): void {
+    const cleanTitle = stripReportVisualNumberPrefix(target.textContent || fallbackTitle) || fallbackTitle;
+    const nextText = `${kind}${index} ${cleanTitle}`;
+    if ((target.textContent || '').trim() !== nextText) {
+        target.textContent = nextText;
+    }
+}
+
+function insertedReportCaption(kind: '图' | '表', index: number, title: string): HTMLElement {
+    const caption = document.createElement('div');
+    caption.className = `report-auto-caption report-auto-caption--${kind === '图' ? 'figure' : 'table'}`;
+    caption.dataset.reportAutoCaption = '1';
+    caption.textContent = `${kind}${index} ${stripReportVisualNumberPrefix(title) || (kind === '图' ? '图示' : '数据表')}`;
+    return caption;
+}
+
+function visualFallbackTitle(element: HTMLElement, kind: '图' | '表'): string {
+    const ariaLabel = element.getAttribute('aria-label') || element.querySelector<HTMLElement>('[aria-label]')?.getAttribute('aria-label') || '';
+    if (ariaLabel) return stripReportVisualNumberPrefix(ariaLabel);
+    return kind === '图' ? '图示' : '数据表';
+}
+
+function tableFallbackTitle(table: HTMLTableElement): string {
+    const wrapper = table.closest<HTMLElement>('.policy-table-wrap, .talent-rank-table-wrap, .urgent-talent-table-wrap, .school-major-data-table-wrap, .key-enterprise-recruitment, .export-table-block');
+    return visualFallbackTitle(wrapper || table, '表').replace(/表格$/u, '表') || '数据表';
+}
+
+function renumberReportVisuals(): void {
+    const root = mainRef.value;
+    if (!root || reportVisualNumberingRunning) return;
+    reportVisualNumberingRunning = true;
+    reportVisualNumberingObserver?.disconnect();
+    try {
+        root.querySelectorAll<HTMLElement>('.report-auto-caption[data-report-auto-caption="1"]').forEach(node => node.remove());
+
+        const figures = getTopLevelReportVisuals(root, REPORT_FIGURE_SELECTOR);
+        figures.forEach((figure, index) => {
+            const captionTarget = findFigureCaptionTarget(figure);
+            const fallbackTitle = visualFallbackTitle(figure, '图');
+            if (captionTarget) {
+                applyReportVisualNumber(captionTarget, '图', index + 1, fallbackTitle);
+                return;
+            }
+            figure.parentElement?.insertBefore(insertedReportCaption('图', index + 1, fallbackTitle), figure);
+        });
+
+        const tables = Array.from(root.querySelectorAll<HTMLTableElement>('table'))
+            .filter(table => !table.closest('.report-auto-caption'))
+            .filter(isReportVisualVisible);
+        tables.forEach((table, index) => {
+            const captionTarget = findTableCaptionTarget(table);
+            const fallbackTitle = tableFallbackTitle(table);
+            if (captionTarget) {
+                applyReportVisualNumber(captionTarget, '表', index + 1, fallbackTitle);
+                return;
+            }
+            const wrapper = table.closest<HTMLElement>('.policy-table-wrap, .talent-rank-table-wrap, .urgent-talent-table-wrap, .school-major-data-table-wrap, .export-table-block') || table;
+            wrapper.parentElement?.insertBefore(insertedReportCaption('表', index + 1, fallbackTitle), wrapper);
+        });
+    } finally {
+        reportVisualNumberingRunning = false;
+        if (reportVisualNumberingObserver && mainRef.value) {
+            reportVisualNumberingObserver.observe(mainRef.value, {
+                childList: true,
+                subtree: true,
+                characterData: true,
+            });
+        }
+    }
+}
+
+function scheduleReportVisualNumbering(): void {
+    if (reportVisualNumberingFrame !== null) return;
+    reportVisualNumberingFrame = window.requestAnimationFrame(() => {
+        reportVisualNumberingFrame = null;
+        renumberReportVisuals();
+    });
+}
+
+function setupReportVisualNumberingObserver(): void {
+    if (!mainRef.value) return;
+    reportVisualNumberingObserver?.disconnect();
+    reportVisualNumberingObserver = new MutationObserver(() => {
+        if (!reportVisualNumberingRunning) scheduleReportVisualNumbering();
+    });
+    reportVisualNumberingObserver.observe(mainRef.value, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+    });
+    scheduleReportVisualNumbering();
+}
+
 onMounted(() => {
     mainRef.value?.addEventListener('scroll', updateActiveSection, { passive: true });
     document.addEventListener('mousedown', handleRegionalDownloadOutsideClick);
@@ -12419,6 +12588,7 @@ onMounted(() => {
     nextTick(renderSchoolMajorMapInline);
     nextTick(renderProvinceSchoolDistributionMapInline);
     nextTick(renderStackedDistributionCharts);
+    nextTick(setupReportVisualNumberingObserver);
     window.addEventListener('resize', resizeStackedDistributionCharts);
     loadPolicyStoreFromJson();
     loadSurveyPurpose();
@@ -12522,6 +12692,11 @@ onBeforeUnmount(() => {
     mainRef.value?.removeEventListener('scroll', updateActiveSection);
     window.removeEventListener('resize', resizeStackedDistributionCharts);
     document.removeEventListener('mousedown', handleRegionalDownloadOutsideClick);
+    reportVisualNumberingObserver?.disconnect();
+    if (reportVisualNumberingFrame !== null) {
+        window.cancelAnimationFrame(reportVisualNumberingFrame);
+        reportVisualNumberingFrame = null;
+    }
     workflowSource?.close();
     educationStackedChart?.dispose();
     experienceStackedChart?.dispose();
@@ -14685,6 +14860,19 @@ onBeforeUnmount(() => {
 
 .policy-layout-block {
     margin: 18px 0 28px;
+}
+
+.report-auto-caption {
+    margin: 14px 0 10px;
+    color: #000000;
+    font-size: 16px;
+    font-weight: 900;
+    line-height: 1.45;
+    text-align: center;
+}
+
+.report-auto-caption--table {
+    margin-top: 18px;
 }
 
 .policy-layout-block > h4,
@@ -16948,6 +17136,19 @@ onBeforeUnmount(() => {
 
 <style lang="scss">
 /* 全局打印样式 (非 scoped)，仅在 body.exporting-report + @media print 下生效 */
+.report-auto-caption {
+    margin: 14px 0 10px;
+    color: #000000;
+    font-size: 16px;
+    font-weight: 900;
+    line-height: 1.45;
+    text-align: center;
+}
+
+.report-auto-caption--table {
+    margin-top: 18px;
+}
+
 @media print {
     body.exporting-report {
         background: #ffffff !important;
