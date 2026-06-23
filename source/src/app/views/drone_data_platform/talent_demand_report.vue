@@ -139,13 +139,12 @@
                                 </span>
                             </div>
                             <div
-                                v-if="provinceSchoolDistributionTotal > 0"
                                 class="regional-map-host regional-industry-map-host province-school-distribution-map-host"
                                 data-province-school-distribution-map-host
                                 aria-label="所选省份院校专业建设市级分布图"
                             ></div>
                             <p
-                                v-else-if="!provinceSchoolDistributionLoading && !provinceSchoolDistributionError"
+                                v-if="provinceSchoolDistributionTotal <= 0 && !provinceSchoolDistributionLoading && !provinceSchoolDistributionError"
                                 class="province-school-distribution-empty"
                             >
                                 当前筛选条件下暂无可绘制的省域院校布点，待院校专业建设数据库补充后再生成市级分布图。
