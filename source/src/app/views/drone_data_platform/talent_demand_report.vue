@@ -1009,12 +1009,12 @@
                                 </div>
                                 <p v-else class="chart-empty-text">{{ selectedSampleRegionLabel }}样本企业区域分布暂未返回数据。</p>
                             </figure>
+                            <p v-if="topic.sampleProvinceChart" class="chart-explain-text sample-type-prelude-text">{{ enterpriseTypeDistributionDescription }}</p>
                             <figure v-if="topic.sampleProvinceChart" class="sample-type-chart" aria-labelledby="sample-type-chart-title">
                                 <figcaption>
                                     <span id="sample-type-chart-title">图1-2 {{ enterpriseTypeScopeLabel }}样本企业类型分布（按企业登记类型归并）</span>
                                     <small>按 CompType 字段实时归并为国有、私营、外资、港澳台等类型，共 {{ enterpriseTypeTotalCount.toLocaleString('zh-CN') }} 条。</small>
                                 </figcaption>
-                                <p class="chart-explain-text">{{ enterpriseTypeDistributionDescription }}</p>
                                 <p v-if="sampleDistributionLoading" class="chart-empty-text">正在读取{{ enterpriseTypeScopeLabel }}样本企业类型分布数据...</p>
                                 <div v-else-if="enterpriseTypeDistribution.length" class="sample-type-pie-layout">
                                     <div
@@ -3728,7 +3728,7 @@ const enterpriseTypeTotalCount = computed(() => {
     return 0;
 });
 const sampleEnterpriseDistributionTitle = computed(() =>
-    `图1-1 ${selectedSampleRegionLabel.value}企业分布图`
+    '图1-1 样本企业分布图'
 );
 const enterpriseDistributionChainMaxCount = computed(() =>
     Math.max(...enterpriseDistributionChainData.value.map(item => item.count), 1)
