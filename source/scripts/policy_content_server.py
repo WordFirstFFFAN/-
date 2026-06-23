@@ -479,6 +479,67 @@ PROVINCE_SHORT_TO_FULL.update({full: full for full in (
     "香港特别行政区",
     "澳门特别行政区",
 )})
+PROVINCE_ADCODE_MAP: dict[str, str] = {
+    "北京市": "110000",
+    "天津市": "120000",
+    "河北省": "130000",
+    "山西省": "140000",
+    "内蒙古自治区": "150000",
+    "辽宁省": "210000",
+    "吉林省": "220000",
+    "黑龙江省": "230000",
+    "上海市": "310000",
+    "江苏省": "320000",
+    "浙江省": "330000",
+    "安徽省": "340000",
+    "福建省": "350000",
+    "江西省": "360000",
+    "山东省": "370000",
+    "河南省": "410000",
+    "湖北省": "420000",
+    "湖南省": "430000",
+    "广东省": "440000",
+    "广西壮族自治区": "450000",
+    "海南省": "460000",
+    "重庆市": "500000",
+    "四川省": "510000",
+    "贵州省": "520000",
+    "云南省": "530000",
+    "西藏自治区": "540000",
+    "陕西省": "610000",
+    "甘肃省": "620000",
+    "青海省": "630000",
+    "宁夏回族自治区": "640000",
+    "新疆维吾尔自治区": "650000",
+    "香港特别行政区": "810000",
+    "澳门特别行政区": "820000",
+}
+CITY_GEOJSON_USER_AGENT = "talent-demand-report/1.0"
+
+
+def fetch_regional_industry_city_geo(raw_province: str) -> dict[str, Any]:
+    province = PROVINCE_SHORT_TO_FULL.get((raw_province or "").strip(), (raw_province or "").strip())
+    if not province:
+        raise ValueError("Missing province")
+    adcode = PROVINCE_ADCODE_MAP.get(province)
+    if not adcode:
+        raise ValueError(f"{province}暂无省级行政区划代码")
+    url = f"https://geo.datav.aliyun.com/areas_v3/bound/{adcode}_full.json"
+    request = Request(url, headers={"User-Agent": CITY_GEOJSON_USER_AGENT})
+    with urlopen(request, timeout=30) as response:
+        raw = response.read()
+    payload = json.loads(raw.decode("utf-8-sig"))
+    features = payload.get("features")
+    if not isinstance(features, list) or not features:
+        raise ValueError(f"{province}市级地图数据为空")
+    payload.setdefault("type", "FeatureCollection")
+    return {
+        "province": province,
+        "adcode": adcode,
+        "source": url,
+        "featureCount": len(features),
+        "geojson": payload,
+    }
 CITY_TO_PROVINCE: dict[str, str] = {
     "北京": "北京市",
     "北京市": "北京市",
@@ -9607,6 +9668,7 @@ def make_handler(state: PolicyContentState):
                 "/api/policy-store",
                 "/api/industry-chain",
                 "/api/regional-industry-map",
+                "/api/regional-industry-city-geo",
                 "/api/regional-policy-background",
                 "/api/talent-demand-map",
                 "/api/talent-demand-national-analysis",
@@ -9801,6 +9863,31 @@ def make_handler(state: PolicyContentState):
                 try:
                     payload = state.get_industry_chain()
                     self.write_json({"ok": True, "data": payload})
+                except Exception as exc:  # noqa: BLE001 - return error to page for graceful fallback.
+                    traceback.print_exc()
+                    self.write_json({"ok": False, "error": str(exc)}, status=500)
+                return
+
+            if parsed.path == "/api/regional-industry-city-geo":
+                province = (
+                    query.get("province", [""])[0]
+                    or query.get("selectedProvince", [""])[0]
+                    or query.get("provinceName", [""])[0]
+                ).strip()
+                try:
+                    payload = fetch_regional_industry_city_geo(province)
+                    self.write_json(
+                        {
+                            "ok": True,
+                            "province": payload["province"],
+                            "adcode": payload["adcode"],
+                            "source": payload["source"],
+                            "featureCount": payload["featureCount"],
+                            "data": payload["geojson"],
+                        }
+                    )
+                except ValueError as exc:
+                    self.write_json({"ok": False, "error": str(exc)}, status=400)
                 except Exception as exc:  # noqa: BLE001 - return error to page for graceful fallback.
                     traceback.print_exc()
                     self.write_json({"ok": False, "error": str(exc)}, status=500)

@@ -183,8 +183,8 @@
                             <div class="regional-industry-map-status">
                                 <span v-if="regionalIndustryMapLoading">正在实时查询地区企业数据...</span>
                                 <span v-else-if="regionalIndustryMapError">实时查询失败：{{ regionalIndustryMapError }}</span>
-                                <span v-else-if="regionalIndustryMapData">
-                                    数据来源：锐思数据库，样本企业 {{ regionalIndustryMapData.total.toLocaleString('zh-CN') }} 家，更新时间 {{ regionalIndustryMapData.generatedAt }}
+                                <span v-else-if="regionalIndustryMapData || regionalIndustryScopedMapData">
+                                    数据来源：锐思数据库，样本企业 {{ regionalIndustryDisplayTotal.toLocaleString('zh-CN') }} 家，更新时间 {{ regionalIndustryDisplayGeneratedAt }}
                                 </span>
                             </div>
                             <p class="chart-explain-text">{{ regionalSpatialLayoutDescription }}</p>
@@ -1094,8 +1094,8 @@
                                 <div class="regional-industry-map-status">
                                     <span v-if="regionalIndustryMapLoading">正在实时查询地区企业数据...</span>
                                     <span v-else-if="regionalIndustryMapError">实时查询失败：{{ regionalIndustryMapError }}</span>
-                                    <span v-else-if="regionalIndustryMapData">
-                                        数据来源：锐思数据库，样本企业 {{ regionalIndustryMapData.total.toLocaleString('zh-CN') }} 家，更新时间 {{ regionalIndustryMapData.generatedAt }}
+                                    <span v-else-if="regionalIndustryMapData || regionalIndustryScopedMapData">
+                                        数据来源：锐思数据库，样本企业 {{ regionalIndustryDisplayTotal.toLocaleString('zh-CN') }} 家，更新时间 {{ regionalIndustryDisplayGeneratedAt }}
                                     </span>
                                 </div>
                                 <p class="chart-explain-text">{{ regionalSpatialLayoutDescription }}</p>
@@ -2631,6 +2631,16 @@ const regionalIndustryCityGeo = ref<GeoCollection | null>(null);
 const regionalIndustryCityGeoProvince = ref('');
 const regionalIndustryCityGeoLoading = ref(false);
 const regionalIndustryCityGeoError = ref('');
+const regionalIndustryDisplayTotal = computed(() => {
+    const scopedTotal = Number(regionalIndustryScopedMapData.value?.total) || 0;
+    const liveTotal = Number(regionalIndustryMapData.value?.total) || 0;
+    return scopedTotal || liveTotal;
+});
+const regionalIndustryDisplayGeneratedAt = computed(() => (
+    regionalIndustryScopedMapData.value?.generatedAt
+    || regionalIndustryMapData.value?.generatedAt
+    || ''
+));
 const industryScaleApiData = ref<IndustryScaleApiData | null>(null);
 const industryScaleApiLoading = ref(false);
 const industryScaleApiError = ref('');
@@ -7653,35 +7663,6 @@ const fallbackReportSections = computed<ReportNode[]>(() => [
                     { id: 'certificate-system', title: '5.证书体系逐步完善，但种类繁多、含金量不一', level: 3, paragraphs: [placeholder], children: [] },
                     { id: 'teacher-team', title: '6.师资队伍建设呈现“引进来”与“走出去”并重趋势', level: 3, paragraphs: [placeholder], children: [] }
                 ]
-            },
-            {
-                id: 'existing-problems',
-                title: '（三）存在问题',
-                level: 2,
-                paragraphs: [placeholder],
-                children: [
-                    { id: 'homogeneous-training-target', title: '1.培养目标同质化，缺乏差异化定位', level: 3, paragraphs: [placeholder], children: [] },
-                    { id: 'similar-course-setting', title: '2.课程设置趋同，前沿技术覆盖不足', level: 3, paragraphs: [placeholder], children: [] },
-                    { id: 'practice-disconnect', title: '3.实践教学“重飞轻修、重操轻维”，与岗位真实需求脱节', level: 3, paragraphs: [placeholder], children: [] },
-                    { id: 'teacher-structure-imbalance', title: '4.师资结构失衡，“双师型”教师数量不足、质量不高', level: 3, paragraphs: [placeholder], children: [] },
-                    { id: 'cooperation-not-deep', title: '5.校企合作“合而不深”，企业参与动力不足', level: 3, paragraphs: [placeholder], children: [] },
-                    { id: 'structural-root', title: '6.同质化背后的结构性根源', level: 3, paragraphs: [placeholder], children: [] }
-                ]
-            },
-            {
-                id: 'optimization-suggestions',
-                title: '（四）优化建议',
-                level: 2,
-                paragraphs: [placeholder],
-                children: [
-                    { id: 'overall-optimization', title: '1.总体优化思路：从“规模扩张”转向“内涵提升”', level: 3, paragraphs: [placeholder], children: [] },
-                    { id: 'regional-layout-optimization', title: '2.区域布局优化：与岗位需求挂钩，缩小供需错配', level: 3, paragraphs: [placeholder], children: [] },
-                    { id: 'level-structure-optimization', title: '3.层次结构优化：加快发展本科层次职业教育', level: 3, paragraphs: [placeholder], children: [] },
-                    { id: 'major-direction-optimization', title: '4.专业方向优化：引导差异化、特色化发展', level: 3, paragraphs: [placeholder], children: [] },
-                    { id: 'course-system-optimization', title: '5.课程体系优化：引入前沿技术，强化实践能力', level: 3, paragraphs: [placeholder], children: [] },
-                    { id: 'teacher-team-optimization', title: '6.师资队伍优化：“内培外引”双轮驱动', level: 3, paragraphs: [placeholder], children: [] },
-                    { id: 'industry-education-integration', title: '7.产教融合深化：从“校企合作”走向“校企共生”', level: 3, paragraphs: [placeholder], children: [] }
-                ]
             }
         ]
     },
@@ -11556,11 +11537,14 @@ async function loadRegionalIndustryCityGeo() {
             regionalIndustryCityGeo.value = JSON.parse(embeddedGeoJsonText) as GeoCollection;
             return;
         }
-        const adcode = regionalIndustryProvinceAdcode(province);
-        if (!adcode) throw new Error(`${province}暂无省级行政区划代码`);
-        const response = await fetch(`https://geo.datav.aliyun.com/areas_v3/bound/${adcode}_full.json`, { cache: 'force-cache' });
+        const url = new URL(getRegionApiEndpoint('/api/regional-industry-city-geo'), window.location.origin);
+        url.searchParams.set('province', province);
+        url.searchParams.set('t', String(Date.now()));
+        const response = await fetch(url.toString(), { cache: 'no-store' });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const geo = (await response.json()) as GeoCollection;
+        const payload = await response.json() as { ok?: boolean; data?: GeoCollection; error?: string };
+        if (payload.ok === false) throw new Error(payload.error || '省内市级地图数据查询失败');
+        const geo = (payload.data || payload) as GeoCollection;
         if (!Array.isArray(geo.features) || !geo.features.length) throw new Error('省内市级地图数据为空');
         regionalIndustryCityGeo.value = geo;
     } catch (error) {
