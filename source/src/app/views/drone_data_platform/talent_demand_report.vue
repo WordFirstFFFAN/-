@@ -1201,6 +1201,24 @@
                                     暂无{{ provinceApplicationScenariosProvinceLabel }}低空经济应用场景内容。
                                 </p>
                             </section>
+                            <p
+                                v-if="topic.id === 'demand-gap' && nationalDemandAnalysisLoading"
+                                class="national-demand-analysis-text national-demand-analysis-text--muted"
+                            >
+                                正在生成全国人才需求分布分析...
+                            </p>
+                            <p v-else-if="topic.id === 'demand-gap' && nationalDemandAnalysisData?.content" class="report-paragraph national-demand-analysis-text">
+                                {{ nationalDemandAnalysisData.content }}
+                            </p>
+                            <p
+                                v-else-if="topic.id === 'demand-gap' && nationalDemandAnalysisError"
+                                class="national-demand-analysis-text national-demand-analysis-text--muted"
+                            >
+                                全国人才需求分布分析暂未生成，以下地图仍按实时岗位数据展示。
+                            </p>
+                            <p v-if="topic.id === 'demand-gap' && nationalDemandAnalysisSourceText" class="national-demand-analysis-source">
+                                来源：{{ nationalDemandAnalysisSourceText }}
+                            </p>
                             <section
                                 v-if="topic.id === 'demand-gap'"
                                 class="regional-industry-map-inline talent-demand-map-inline"
@@ -1214,24 +1232,6 @@
                                         {{ talentDemandMapData.total.toLocaleString('zh-CN') }} 个，更新时间 {{ talentDemandMapData.generatedAt }}
                                     </span>
                                 </div>
-                                <p
-                                    v-if="nationalDemandAnalysisLoading"
-                                    class="national-demand-analysis-text national-demand-analysis-text--muted"
-                                >
-                                    正在生成全国人才需求分布分析...
-                                </p>
-                                <p v-else-if="nationalDemandAnalysisData?.content" class="report-paragraph national-demand-analysis-text">
-                                    {{ nationalDemandAnalysisData.content }}
-                                </p>
-                                <p
-                                    v-else-if="nationalDemandAnalysisError"
-                                    class="national-demand-analysis-text national-demand-analysis-text--muted"
-                                >
-                                    全国人才需求分布分析暂未生成，以下地图仍按实时岗位数据展示。
-                                </p>
-                                <p v-if="nationalDemandAnalysisSourceText" class="national-demand-analysis-source">
-                                    来源：{{ nationalDemandAnalysisSourceText }}
-                                </p>
                                 <div
                                     class="regional-map-host talent-demand-map-host"
                                     data-talent-demand-map-host
