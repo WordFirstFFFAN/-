@@ -1249,7 +1249,7 @@
                                 <header class="talent-rank-head">
                                     <div>
                                         <span class="talent-rank-kicker">全国岗位</span>
-                                        <h5 id="talent-rank-title-main">全国级岗位需求表</h5>
+                                        <h5 id="talent-rank-title-main">全国低空产业企业招聘热度TOP20岗位情况</h5>
                                     </div>
                                 </header>
 
@@ -1263,13 +1263,15 @@
                                     <table class="talent-rank-table talent-demand-rank-table" aria-readonly="true">
                                         <thead>
                                             <tr>
+                                                <th>岗位热度排序</th>
                                                 <th>岗位名称</th>
                                                 <th>需求量</th>
                                                 <th>岗位职责</th>
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            <tr v-for="row in talentRankRows" :key="row.key">
+                                            <tr v-for="(row, index) in talentRankRows" :key="row.key">
+                                                <td>{{ index + 1 }}</td>
                                                 <td>
                                                     <span>{{ row.title }}</span>
                                                 </td>
@@ -1277,10 +1279,10 @@
                                                 <td class="talent-demand-duty-cell">{{ row.responsibility }}</td>
                                             </tr>
                                             <tr v-if="!talentRankLoading && talentRankError && !talentRankRows.length">
-                                                <td colspan="3">接口暂不可用，当前表格暂无可展示排名数据。</td>
+                                                <td colspan="4">接口暂不可用，当前表格暂无可展示排名数据。</td>
                                             </tr>
                                             <tr v-else-if="!talentRankLoading && !talentRankRows.length">
-                                                <td colspan="3">暂无当前筛选条件下的岗位需求排名数据。</td>
+                                                <td colspan="4">暂无当前筛选条件下的岗位需求排名数据。</td>
                                             </tr>
                                         </tbody>
                                     </table>
@@ -16145,17 +16147,22 @@ onBeforeUnmount(() => {
 
 .talent-demand-rank-table th:first-child,
 .talent-demand-rank-table td:first-child {
-    width: 28%;
+    width: 14%;
 }
 
 .talent-demand-rank-table th:nth-child(2),
 .talent-demand-rank-table td:nth-child(2) {
-    width: 18%;
+    width: 26%;
 }
 
 .talent-demand-rank-table th:nth-child(3),
 .talent-demand-rank-table td:nth-child(3) {
-    width: 54%;
+    width: 18%;
+}
+
+.talent-demand-rank-table th:nth-child(4),
+.talent-demand-rank-table td:nth-child(4) {
+    width: 42%;
 }
 
 .talent-demand-duty-cell {
