@@ -139,10 +139,11 @@
                                 </el-select>
                                 <el-select
                                     v-model="selectedArea"
-                                    class="tdr-select tdr-select--readonly"
+                                    class="tdr-select tdr-select--auto-region"
                                     :class="{ 'tdr-select--placeholder': selectedArea === '全国' }"
                                     placeholder="地区"
                                     disabled
+                                    popper-class="tdr-region-disabled-popper"
                                 >
                                     <el-option :label="selectedArea" :value="selectedArea" />
                                 </el-select>
@@ -279,16 +280,25 @@ const heroTags = [
     { text: '一键生成', variant: 'amber' }
 ] as const;
 
-const AREA_OPTIONS = ['全国', '华北', '东北', '华东', '华中', '华南', '西南', '西北'] as const;
+const AREA_OPTIONS = ['全国', '华北', '东北', '华东', '华中', '华南', '西南', '西北', '中国港澳台'] as const;
 type AreaOption = typeof AREA_OPTIONS[number];
 const AREA_PROVINCE_MAP: Record<Exclude<AreaOption, '全国'>, string[]> = {
-    华北: ['北京市', '天津市', '河北省', '山西省', '内蒙古自治区'],
-    东北: ['辽宁省', '吉林省', '黑龙江省'],
-    华东: ['上海市', '江苏省', '浙江省', '安徽省', '福建省', '山东省'],
+    华北: ['河北省', '山西省', '山东省', '内蒙古自治区', '北京市', '天津市'],
+    东北: ['黑龙江省', '吉林省', '辽宁省'],
+    华东: ['安徽省', '江苏省', '浙江省', '上海市'],
     华中: ['河南省', '湖北省', '湖南省', '江西省'],
-    华南: ['广东省', '广西壮族自治区', '海南省'],
-    西南: ['重庆市', '四川省', '贵州省', '云南省', '西藏自治区'],
-    西北: ['陕西省', '甘肃省', '青海省', '宁夏回族自治区', '新疆维吾尔自治区']
+    华南: ['福建省', '广东省', '广西壮族自治区', '海南省'],
+    西南: ['云南省', '贵州省', '四川省', '西藏自治区', '重庆市'],
+    西北: ['陕西省', '甘肃省', '青海省', '宁夏回族自治区', '新疆维吾尔自治区'],
+    中国港澳台: ['中国台湾', '中国香港', '中国澳门']
+};
+const PROVINCE_AREA_ALIASES: Record<string, string> = {
+    台湾: '中国台湾',
+    台湾省: '中国台湾',
+    香港: '中国香港',
+    香港特别行政区: '中国香港',
+    澳门: '中国澳门',
+    澳门特别行政区: '中国澳门'
 };
 const PROVINCE_AREA_MAP = Object.entries(AREA_PROVINCE_MAP).reduce<Record<string, AreaOption>>((map, [area, provinces]) => {
     provinces.forEach((province) => {
@@ -736,7 +746,8 @@ async function loadCities() {
 }
 
 function resolveAreaByProvince(province: string): AreaOption {
-    return PROVINCE_AREA_MAP[province] || '全国';
+    const normalized = PROVINCE_AREA_ALIASES[province] || province;
+    return PROVINCE_AREA_MAP[normalized] || '全国';
 }
 
 function onProvinceChange() {
@@ -1118,13 +1129,7 @@ function parseRegionOptions(payload: { data?: { items?: RegionApiItem[] }; items
     width: 100%;
 
     :deep(.el-select__wrapper) {
-        min-height: 56px;
-        padding: 12px 20px;
-        border-radius: 16px;
-        border: 1.5px solid #e2e8f0;
-        box-shadow: rgba(0, 0, 0, 0.06) 0 1px 4px;
         background: #fff;
-        box-sizing: border-box;
     }
 
     :deep(.el-select__wrapper.is-focused) {
@@ -1161,46 +1166,31 @@ function parseRegionOptions(payload: { data?: { items?: RegionApiItem[] }; items
     }
 }
 
-.tdr-select--readonly {
-    :deep(.el-select__wrapper.is-disabled) {
-        cursor: default;
-        background: #f8fafc;
-        border-color: #e2e8f0;
-        box-shadow: none;
-    }
-
-    :deep(.el-select__wrapper.is-focused),
-    :deep(.el-select__wrapper.is-hovering),
-    :deep(.el-select__wrapper:hover) {
-        border-color: #e2e8f0;
-        box-shadow: none;
-    }
-
-    :deep(.el-select__selected-item),
-    :deep(.el-select__placeholder) {
-        color: #64748b;
-        font-weight: 700;
-    }
-
-    :deep(.el-select__suffix),
-    :deep(.el-select__suffix-inner),
-    :deep(.el-select__caret),
-    :deep(.el-icon) {
-        display: none;
-    }
-}
-
 .tdr-region-selects {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 10px;
 }
 
-:global(.tdr-select--readonly .el-select__suffix),
-:global(.tdr-select--readonly .el-select__suffix-inner),
-:global(.tdr-select--readonly .el-select__caret),
-:global(.tdr-select--readonly .el-icon) {
-    display: none !important;
+.tdr-select--auto-region {
+    pointer-events: none;
+
+    :deep(.el-select__wrapper.is-disabled) {
+        cursor: default;
+        background: #f8fafc;
+        border-color: #e2e8f0;
+        box-shadow: rgba(0, 0, 0, 0.06) 0 1px 4px;
+    }
+
+    :deep(.el-select__suffix) {
+        display: none;
+    }
+
+    :deep(.el-select__placeholder),
+    :deep(.el-select__selected-item) {
+        color: #64748b;
+        font-weight: 600;
+    }
 }
 
 .tdr-position-count {

@@ -528,7 +528,7 @@
   ],
   "policyCount": 9,
   "storePolicyCount": 9,
-  "generatedAt": "2026-06-22T03:00:04",
+  "generatedAt": "2026-06-25T03:00:24",
   "storePolicyTables": [
     {
       "title": "产业政策",
@@ -708,5 +708,5 @@
       ]
     }
   ],
-  "storeUpdatedAt": "2026-06-22T03:00:04"
+  "storeUpdatedAt": "2026-06-25T03:00:24"
 }
