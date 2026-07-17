@@ -9,6 +9,7 @@ model, removes dead-link rows, and returns clean policy tables as JSON.
 from __future__ import annotations
 
 import argparse
+import gzip
 import html
 import hashlib
 import hmac
@@ -28,12 +29,17 @@ from pathlib import Path
 from typing import Any, Callable
 from urllib.error import HTTPError
 from urllib.parse import parse_qs, quote_plus, urlparse
-from urllib.request import Request, urlopen
+from urllib.request import ProxyHandler, Request, build_opener, urlopen
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
+from report_snapshot_codec import (  # noqa: E402
+    ReportSnapshotError,
+    decode_report_snapshot,
+    encode_report_snapshot,
+)
 from policy_content_workflow import (  # noqa: E402
     DEFAULT_BASE_URL,
     DEFAULT_MODEL,
@@ -105,7 +111,57 @@ ADMIN_SCRIPT_REGISTRY: list[dict[str, Any]] = [
     },
 ]
 ADMIN_SCRIPT_BY_KEY = {item["key"]: item for item in ADMIN_SCRIPT_REGISTRY}
-POSITION_PROFILE_TABLE = "ylt_claw_position_capability_descriptions"
+POSITION_PROFILE_TABLE = "ylt_claw_positions"
+POSITION_PROFILE_CAPABILITY_WHERE = "position_id IS NOT NULL"
+POSITION_PROFILE_ID_SQL = "COALESCE(position_id, id)"
+POSITION_PROFILE_TITLE_SQL = "COALESCE(NULLIF(TRIM(position_title), ''), title)"
+POSITION_PROFILE_TEXT_FIELDS = (
+    "position_title",
+    "position_type",
+    "job_duty_short",
+    "job_duty_points",
+    "knowledge_points",
+    "skill_flight_points",
+    "skill_maintenance_points",
+    "skill_data_points",
+    "skill_application_points",
+    "skill_soft_points",
+    "quality_safety_points",
+    "quality_responsibility_points",
+    "quality_rigor_points",
+    "quality_resilience_points",
+    "quality_teamwork_points",
+    "certificate_text",
+    "source_notes",
+)
+UAV_APPLICATION_MAJOR_ID = 1
+UAV_APPLICATION_MAJOR_TITLE = "无人机应用技术"
+UAV_SCHOOL_DETAIL_LIMIT = 10
+UAV_SCHOOL_DETAIL_SOURCE_TABLE = "ylt_claw_school_field_sources"
+UAV_SCHOOL_DETAIL_SOURCE_FILE = "0709汇总-全国高职院校无人机应用技术专业建设情况对比表.xlsx"
+UAV_TEACHER_REMARK_START = "[Excel字段:教师团队建设]"
+UAV_TEACHER_REMARK_END = "[/Excel字段:教师团队建设]"
+POSITION_PROFILE_SELECT_SQL = f"""
+    {POSITION_PROFILE_ID_SQL} AS position_id,
+    HEX(COALESCE({POSITION_PROFILE_TITLE_SQL}, '')) AS position_title_hex,
+    HEX(COALESCE(NULLIF(TRIM(position_type), ''), NULLIF(TRIM(type), ''), '')) AS position_type_hex,
+    HEX(COALESCE(job_duty_short, '')) AS job_duty_short_hex,
+    HEX(COALESCE(job_duty_points, '')) AS job_duty_points_hex,
+    HEX(COALESCE(knowledge_points, '')) AS knowledge_points_hex,
+    HEX(COALESCE(skill_flight_points, '')) AS skill_flight_points_hex,
+    HEX(COALESCE(skill_maintenance_points, '')) AS skill_maintenance_points_hex,
+    HEX(COALESCE(skill_data_points, '')) AS skill_data_points_hex,
+    HEX(COALESCE(skill_application_points, '')) AS skill_application_points_hex,
+    HEX(COALESCE(skill_soft_points, '')) AS skill_soft_points_hex,
+    HEX(COALESCE(quality_safety_points, '')) AS quality_safety_points_hex,
+    HEX(COALESCE(quality_responsibility_points, '')) AS quality_responsibility_points_hex,
+    HEX(COALESCE(quality_rigor_points, '')) AS quality_rigor_points_hex,
+    HEX(COALESCE(quality_resilience_points, '')) AS quality_resilience_points_hex,
+    HEX(COALESCE(quality_teamwork_points, '')) AS quality_teamwork_points_hex,
+    HEX(COALESCE(certificate_text, '')) AS certificate_text_hex,
+    HEX(COALESCE(source_notes, '')) AS source_notes_hex,
+    FROM_UNIXTIME(NULLIF(update_time, 0)) AS updated_at
+""".strip()
 
 
 def normalize_talent_demand_province(raw_province: str, raw_city: str) -> str:
@@ -385,6 +441,16 @@ INDUSTRY_CHAIN_FORCE_LAYER: dict[str, str] = {
 }
 PROJECT_ROOT = SCRIPT_DIR.parent.parent
 SAMPLE_DB_TABLE = "lengjing.resset_lecocompinduinfo"
+REPORT_TASKS_TABLE = "lengjing.ylt_talent_report_tasks"
+REPORT_TASK_ITEMS_TABLE = "lengjing.ylt_talent_report_task_items"
+REPORT_TASK_PAYLOADS_TABLE = "lengjing.ylt_talent_report_task_payloads"
+REPORT_TASK_DEFAULT_TENANT_ID = "default"
+REPORT_TASK_SCOPE_ID_MAX_LENGTH = 128
+REPORT_TASK_LOCK = threading.RLock()
+REPORT_TASK_RUNNING: set[str] = set()
+REPORT_SNAPSHOT_BUNDLE_VERSION = 1
+REPORT_SNAPSHOT_BUNDLE_LOCK = threading.RLock()
+REPORT_SNAPSHOT_BUNDLE_LOCKS: dict[str, threading.Lock] = {}
 
 
 def load_dotenv_defaults(path: Path) -> None:
@@ -648,11 +714,11 @@ ENTERPRISE_TYPE_COLORS = {
     "外商投资企业": "#8f7cf6",
     "社会组织": "#f06f8f",
     "港澳台投资企业": "#6aa3ff",
-    "未知/未标注": "#9aa7b6",
+    "类型未登记": "#9aa7b6",
 }
 ENTERPRISE_TYPE_CASE_SQL = (
     "CASE "
-    "WHEN CompType IS NULL OR TRIM(CompType) = '' THEN '未知/未标注' "
+    "WHEN CompType IS NULL OR TRIM(CompType) = '' THEN '类型未登记' "
     "WHEN CompType REGEXP '个体|个人独资|自然人|私营|合伙' THEN '私营及个体企业' "
     "WHEN CompType REGEXP '国有|全民所有制|事业单位|机关|部队' THEN '国有及事业单位' "
     "WHEN CompType REGEXP '外商|外国|中外|外资' THEN '外商投资企业' "
@@ -731,6 +797,12 @@ APPLICATION_FIELDS_CACHE_FILE = (
 )
 APPLICATION_FIELDS_IMAGES_DIR = (
     PROJECT_ROOT / "source" / "generated" / "application_fields_images"
+)
+REPORT_SNAPSHOT_FILES_DIR = Path(
+    os.getenv(
+        "REPORT_SNAPSHOT_FILES_DIR",
+        str(PROJECT_ROOT / "source" / "generated" / "talent_report_snapshot_files"),
+    )
 )
 
 # Generic Dify section whitelist: maps a stable section_id to the query we
@@ -1438,7 +1510,7 @@ def sample_db_user() -> str:
 def sample_db_password() -> str:
     return os.getenv("SAMPLE_DB_PASSWORD", os.getenv("LENGJING_DB_PASSWORD", "root"))
 
-def build_mysql_command(mysql_client: Path | str, query: str) -> list[str]:
+def build_mysql_base_command(mysql_client: Path | str) -> list[str]:
     command = [
         str(mysql_client),
         "--protocol=tcp",
@@ -1452,6 +1524,11 @@ def build_mysql_command(mysql_client: Path | str, query: str) -> list[str]:
     password = sample_db_password()
     if password:
         command.append(f"--password={password}")
+    return command
+
+
+def build_mysql_command(mysql_client: Path | str, query: str) -> list[str]:
+    command = build_mysql_base_command(mysql_client)
     command.extend(["-e", query])
     return command
 
@@ -1565,7 +1642,167 @@ def _safe_int(value: Any, default: int = 0) -> int:
 
 
 def mysql_string_literal(value: str) -> str:
-    return "'" + value.replace("\\", "\\\\").replace("'", "''") + "'"
+    text = str(value or "")
+    if any(ord(char) > 127 for char in text):
+        return (
+            f"CONVERT(0x{text.encode('utf-8').hex().upper()} USING utf8mb4) "
+            "COLLATE utf8mb4_unicode_ci"
+        )
+    return "'" + text.replace("\\", "\\\\").replace("'", "''") + "'"
+
+
+def mysql_utf8_hex_literal(value: str) -> str:
+    return mysql_string_literal(str(value or "").encode("utf-8").hex().upper())
+
+
+def mysql_json_literal(value: Any) -> str:
+    return mysql_string_literal(json.dumps(value, ensure_ascii=False, separators=(",", ":")))
+
+
+def normalize_report_task_scope_id(value: Any, *, default: str = "") -> str:
+    text = str(value or "").strip() or default
+    if len(text) > REPORT_TASK_SCOPE_ID_MAX_LENGTH:
+        raise ValueError(f"Report task scope id exceeds {REPORT_TASK_SCOPE_ID_MAX_LENGTH} characters")
+    return text
+
+
+def resolve_report_task_scope() -> tuple[str, str]:
+    tenant_id = normalize_report_task_scope_id(
+        os.getenv("REPORT_TASK_TENANT_ID", REPORT_TASK_DEFAULT_TENANT_ID),
+        default=REPORT_TASK_DEFAULT_TENANT_ID,
+    )
+    owner_id = normalize_report_task_scope_id(os.getenv("REPORT_TASK_OWNER_ID", ""))
+    return tenant_id, owner_id
+
+
+class ReportTaskLeaseLostError(RuntimeError):
+    pass
+
+
+def normalize_report_task_selection(value: Any) -> dict[str, str]:
+    if not isinstance(value, dict):
+        return {}
+    normalized: dict[str, str] = {}
+    allowed = {
+        "major_id",
+        "major_title",
+        "region",
+        "region_area",
+        "province",
+        "city",
+        "district",
+        "position_ids",
+        "position_l3_ids",
+        "position_titles",
+        "grade",
+        "grade_label",
+    }
+    for key in allowed:
+        text = str(value.get(key) or "").strip()
+        if text:
+            normalized[key] = text
+    return normalized
+
+
+def stable_report_task_selection_key(selection: dict[str, str]) -> str:
+    return json.dumps({key: selection[key] for key in sorted(selection) if selection.get(key)}, ensure_ascii=False, separators=(",", ":"))
+
+
+def parse_report_task_selection(raw: str) -> dict[str, str]:
+    try:
+        payload = json.loads(raw or "{}")
+    except json.JSONDecodeError:
+        payload = {}
+    return normalize_report_task_selection(payload)
+
+
+def report_task_timestamp() -> str:
+    return datetime.now().astimezone().isoformat(timespec="seconds")
+
+
+def report_task_title(selection: dict[str, str]) -> str:
+    major = selection.get("major_title") or "未选择专业"
+    return f"{major}专业人才需求调研报告"
+
+
+def report_task_grade_label(selection: dict[str, str]) -> str:
+    grade_map = {"1": "本科", "2": "职本", "3": "高职", "4": "中职", "5": "技工"}
+    return selection.get("grade_label") or grade_map.get(selection.get("grade", ""), "未选择层级")
+
+
+def report_task_region_label(selection: dict[str, str]) -> str:
+    return selection.get("city") or selection.get("province") or selection.get("region_area") or selection.get("region") or "全国"
+
+
+def report_task_position_label(selection: dict[str, str]) -> str:
+    raw = selection.get("position_titles") or ""
+    parts = [part.strip() for part in re.split(r"[、,，]", raw) if part.strip()]
+    if not parts:
+        return "未限定岗位"
+    if len(parts) <= 3:
+        return "、".join(parts)
+    return f"{'、'.join(parts[:3])}等{len(parts)}个岗位"
+
+
+REPORT_TASK_TEXT_COLUMNS = (
+    "selection_json",
+    "title",
+    "major_label",
+    "grade_label",
+    "region_label",
+    "position_label",
+    "current_step",
+    "error_message",
+    "report_url",
+)
+
+
+def report_task_text_hex_select_sql(alias: str = "t") -> str:
+    return ",\n                   ".join(
+        f"HEX(COALESCE({alias}.{column}, '')) AS {column}_hex"
+        for column in REPORT_TASK_TEXT_COLUMNS
+    )
+
+
+def report_task_text_value(row: dict[str, str], key: str) -> str:
+    hex_key = f"{key}_hex"
+    if hex_key in row:
+        return decode_mysql_hex_utf8(row.get(hex_key, ""))
+    return str(row.get(key) or "")
+
+
+def report_task_row_payload(row: dict[str, str], items: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+    selection = parse_report_task_selection(report_task_text_value(row, "selection_json"))
+    progress = _safe_int(row.get("progress"), 0)
+    completed_steps = _safe_int(row.get("completed_steps"), 0)
+    processed_steps = _safe_int(row.get("processed_steps"), completed_steps)
+    total_steps = _safe_int(row.get("total_steps"), 0)
+    report_id = str(row.get("report_id") or "").strip()
+    return {
+        "id": report_id,
+        "reportId": report_id,
+        "tenantId": str(row.get("tenant_id") or REPORT_TASK_DEFAULT_TENANT_ID).strip(),
+        "ownerId": str(row.get("owner_id") or "").strip(),
+        "selection": selection,
+        "title": report_task_text_value(row, "title").strip() or report_task_title(selection),
+        "regionLabel": report_task_text_value(row, "region_label").strip() or report_task_region_label(selection),
+        "majorLabel": report_task_text_value(row, "major_label").strip() or selection.get("major_title") or "未选择专业",
+        "gradeLabel": report_task_text_value(row, "grade_label").strip() or report_task_grade_label(selection),
+        "positionLabel": report_task_text_value(row, "position_label").strip() or report_task_position_label(selection),
+        "status": str(row.get("status") or "generating").strip(),
+        "progress": progress,
+        "completedSteps": completed_steps,
+        "processedSteps": processed_steps,
+        "totalSteps": total_steps,
+        "currentStep": report_task_text_value(row, "current_step").strip(),
+        "error": report_task_text_value(row, "error_message").strip(),
+        "cacheKey": str(row.get("selection_key") or "").strip(),
+        "reportUrl": report_task_text_value(row, "report_url").strip(),
+        "reportPath": "/admin/drone_data_platform_talent_demand_report_keyjobs",
+        "createdAt": str(row.get("created_at") or "").strip(),
+        "updatedAt": str(row.get("updated_at") or "").strip(),
+        "items": items or [],
+    }
 
 
 SECTION_UAV_BUS_SCOPE_RULE = (
@@ -2265,13 +2502,31 @@ def normalize_position_profile_title(title: str) -> str:
     return re.sub(r"\s+", "", clean_recruitment_job_name(title) or title or "").strip()
 
 
+def position_profile_text(*values: Any) -> str:
+    for value in values:
+        text = str(value or "").strip()
+        if text and text.upper() != "NULL":
+            return text
+    return ""
+
+
 def position_profile_from_row(row: dict[str, str]) -> dict[str, Any]:
+    decoded_row = dict(row)
+    for field in POSITION_PROFILE_TEXT_FIELDS:
+        hex_key = f"{field}_hex"
+        if hex_key in row:
+            decoded_row[field] = decode_mysql_hex_utf8(row.get(hex_key, ""))
+    row = decoded_row
+    job_duty_points = parse_position_profile_points(row.get("job_duty_points"))
     return {
-        "positionId": _safe_int(row.get("position_id")),
-        "positionTitle": row.get("position_title") or row.get("title") or "",
-        "positionType": row.get("position_type") or row.get("category") or "",
-        "jobDutyShort": row.get("job_duty_short") or row.get("responsibility") or "",
-        "jobDutyPoints": parse_position_profile_points(row.get("job_duty_points")),
+        "positionId": _safe_int(position_profile_text(row.get("position_id"), row.get("id"))),
+        "positionTitle": position_profile_text(row.get("position_title"), row.get("title")),
+        "positionType": position_profile_text(row.get("position_type"), row.get("type"), row.get("category")),
+        "jobDutyShort": (
+            position_profile_text(row.get("job_duty_short"), row.get("responsibility"))
+            or (job_duty_points[0] if job_duty_points else "")
+        ),
+        "jobDutyPoints": job_duty_points,
         "knowledgePoints": parse_position_profile_points(row.get("knowledge_points")),
         "skillFlightPoints": parse_position_profile_points(row.get("skill_flight_points")),
         "skillMaintenancePoints": parse_position_profile_points(row.get("skill_maintenance_points")),
@@ -2283,10 +2538,25 @@ def position_profile_from_row(row: dict[str, str]) -> dict[str, Any]:
         "qualityRigorPoints": parse_position_profile_points(row.get("quality_rigor_points")),
         "qualityResiliencePoints": parse_position_profile_points(row.get("quality_resilience_points")),
         "qualityTeamworkPoints": parse_position_profile_points(row.get("quality_teamwork_points")),
-        "certificateText": row.get("certificate_text") or "",
-        "sourceNotes": row.get("source_notes") or "",
-        "updatedAt": row.get("updated_at") or "",
+        "certificateText": position_profile_text(row.get("certificate_text")),
+        "sourceNotes": position_profile_text(row.get("source_notes")),
+        "updatedAt": position_profile_text(row.get("updated_at")),
     }
+
+
+def report_task_position_profile_expectations(step: dict[str, Any]) -> tuple[list[int], list[str]]:
+    query = parse_qs(urlparse(str(step.get("url") or "")).query)
+    body = step.get("body") if isinstance(step.get("body"), dict) else {}
+    raw_ids = query_position_ids(query) or str(
+        body.get("position_ids") or body.get("position_l3_ids") or ""
+    ).strip()
+    raw_titles = (
+        query.get("position_titles", [""])[0].strip()
+        or query.get("job_titles", [""])[0].strip()
+        or query.get("jobs", [""])[0].strip()
+        or str(body.get("position_titles") or body.get("job_titles") or body.get("jobs") or "").strip()
+    )
+    return split_query_ints(raw_ids), split_query_list(raw_titles)
 
 
 def ensure_talent_demand_rank_totals(payload: dict[str, Any]) -> dict[str, Any]:
@@ -2335,6 +2605,46 @@ def clean_school_sample_field(value: str) -> str:
     text = re.sub(r"【\s*来源[:：].*?】", "", text)
     text = re.sub(r"\s+", " ", text).strip(" ，,；;。")
     return text
+
+
+def clean_uav_school_detail_field(value: Any) -> str:
+    text = str(value or "").replace("\r\n", "\n").replace("\r", "\n").strip()
+    if not text or text.upper() == "NULL":
+        return ""
+    source_patterns = (
+        r"(?:source\s*=\s*)?【\s*来源\s*[:：].*?】",
+        r"(?:source\s*=\s*)?\[\s*来源\s*[:：].*?\]",
+    )
+    for pattern in source_patterns:
+        text = re.sub(pattern, "", text, flags=re.IGNORECASE | re.DOTALL)
+    text = re.sub(r"\bsource\s*=\s*(?=\s|[，,；;。]|$)", "", text, flags=re.IGNORECASE)
+    lines = []
+    for raw_line in text.split("\n"):
+        line = re.sub(r"[\t\f\v ]+", " ", raw_line).strip(" ，,；;")
+        if line:
+            lines.append(line)
+    return "\n".join(lines).strip()
+
+
+def extract_uav_teacher_team(value: Any) -> str:
+    text = str(value or "")
+    pattern = re.compile(
+        re.escape(UAV_TEACHER_REMARK_START)
+        + r"\s*(.*?)\s*"
+        + re.escape(UAV_TEACHER_REMARK_END),
+        re.DOTALL,
+    )
+    match = pattern.search(text)
+    return clean_uav_school_detail_field(match.group(1) if match else "")
+
+
+def compose_uav_school_detail_text(parts: list[tuple[str, Any]]) -> str:
+    rows: list[str] = []
+    for label, value in parts:
+        text = clean_uav_school_detail_field(value)
+        if text:
+            rows.append(f"{label}：{text}")
+    return "\n".join(rows)
 
 
 def talent_demand_province_where_clause(province: str) -> str:
@@ -2531,6 +2841,113 @@ def localize_markdown_images(markdown: str) -> str:
         return f"![{alt}]({local}{title_part})"
 
     return _MARKDOWN_IMAGE_RE.sub(repl, markdown)
+
+
+def _report_snapshot_asset_component(value: str, label: str) -> str:
+    text = str(value or "").strip()
+    if not re.fullmatch(r"[A-Za-z0-9._-]{1,128}", text):
+        raise ReportSnapshotError(f"invalid report snapshot {label}")
+    return text
+
+
+def _dify_local_image_name(url: str) -> str | None:
+    from urllib.parse import unquote
+
+    path = unquote(urlparse(url).path)
+    prefix = "/api/dify/image/"
+    if not path.startswith(prefix):
+        return None
+    raw_name = path[len(prefix):]
+    name = Path(raw_name).name
+    if not name or raw_name != name or not re.fullmatch(r"[A-Za-z0-9._-]+", name):
+        return None
+    return name
+
+
+def _report_snapshot_task_dir(report_id: str) -> Path:
+    safe_report_id = _report_snapshot_asset_component(report_id, "report id")
+    root = REPORT_SNAPSHOT_FILES_DIR.resolve()
+    target = (root / safe_report_id).resolve()
+    if root not in target.parents:
+        raise ReportSnapshotError("report snapshot file path escaped its root")
+    return target
+
+
+def _report_snapshot_bundle_paths(report_id: str) -> tuple[Path, Path]:
+    task_dir = _report_snapshot_task_dir(report_id)
+    stem = f"snapshot-bundle.v{REPORT_SNAPSHOT_BUNDLE_VERSION}"
+    return task_dir / f"{stem}.json.gz", task_dir / f"{stem}.meta.json"
+
+
+def _report_snapshot_bundle_lock(report_id: str) -> threading.Lock:
+    safe_report_id = _report_snapshot_asset_component(report_id, "report id")
+    with REPORT_SNAPSHOT_BUNDLE_LOCK:
+        return REPORT_SNAPSHOT_BUNDLE_LOCKS.setdefault(safe_report_id, threading.Lock())
+
+
+def _report_snapshot_file_public_url(report_id: str, item_key: str, filename: str) -> str:
+    from urllib.parse import quote
+
+    base = os.getenv(
+        "REPORT_SNAPSHOT_FILE_PUBLIC_BASE",
+        os.getenv("DIFY_IMAGE_PUBLIC_BASE", "http://127.0.0.1:8765"),
+    ).rstrip("/")
+    parts = (report_id, item_key, filename)
+    encoded_path = "/".join(quote(part, safe="") for part in parts)
+    return f"{base}/api/talent-report/task/snapshot/file/{encoded_path}"
+
+
+def snapshot_report_task_payload_assets(report_id: str, item_key: str, payload: Any) -> Any:
+    if not item_key.startswith("dify-") or not isinstance(payload, dict):
+        return payload
+    answer = str(payload.get("answer") or "")
+    if not answer or not _MARKDOWN_IMAGE_RE.search(answer):
+        return payload
+
+    safe_item_key = _report_snapshot_asset_component(item_key, "item key")
+    target_dir = (_report_snapshot_task_dir(report_id) / safe_item_key).resolve()
+    report_dir = _report_snapshot_task_dir(report_id)
+    if report_dir not in target_dir.parents:
+        raise ReportSnapshotError("report snapshot item path escaped its task directory")
+    files: list[dict[str, Any]] = []
+
+    def repl(match: re.Match[str]) -> str:
+        alt, original_url, title = match.group(1), match.group(2), match.group(3)
+        localized_url = original_url
+        filename = _dify_local_image_name(localized_url)
+        if not filename:
+            localized_url = _localize_image(original_url) or ""
+            filename = _dify_local_image_name(localized_url)
+        if not filename:
+            raise ReportSnapshotError(f"{item_key} image could not be localized: {original_url[:200]}")
+        source_path = (APPLICATION_FIELDS_IMAGES_DIR / filename).resolve()
+        if APPLICATION_FIELDS_IMAGES_DIR.resolve() not in source_path.parents or not source_path.is_file():
+            raise ReportSnapshotError(f"{item_key} localized image is missing: {filename}")
+        target_dir.mkdir(parents=True, exist_ok=True)
+        target_path = (target_dir / filename).resolve()
+        if target_dir not in target_path.parents:
+            raise ReportSnapshotError(f"{item_key} image path escaped its snapshot directory")
+        if not target_path.exists() or source_path.read_bytes() != target_path.read_bytes():
+            shutil.copyfile(source_path, target_path)
+        data = target_path.read_bytes()
+        relative_path = target_path.relative_to(REPORT_SNAPSHOT_FILES_DIR.resolve()).as_posix()
+        files.append(
+            {
+                "name": filename,
+                "relativePath": relative_path,
+                "sha256": hashlib.sha256(data).hexdigest(),
+                "bytes": len(data),
+            }
+        )
+        snapshot_url = _report_snapshot_file_public_url(report_id, item_key, filename)
+        title_part = f' "{title}"' if title else ""
+        return f"![{alt}]({snapshot_url}{title_part})"
+
+    localized_answer = _MARKDOWN_IMAGE_RE.sub(repl, answer)
+    result = dict(payload)
+    result["answer"] = localized_answer
+    result["snapshotFiles"] = files
+    return result
 
 
 def ensure_cached_markdown_images(cache: dict[str, str], save_cache: Any) -> dict[str, str]:
@@ -2868,6 +3285,7 @@ class PolicyContentState:
         self.workflow_finished_at: float | None = None
         self.workflow_error: str | None = None
         self.workflow_steps: list[dict[str, Any]] = []
+        self.report_task_tables_ready = False
         self.script_state_lock = threading.Lock()
         self.script_jobs: dict[str, dict[str, Any]] = {
             script["key"]: {
@@ -3005,21 +3423,95 @@ class PolicyContentState:
         return command
 
     def mysql_client_path(self) -> Path:
-        candidates = [
+        mariadb_candidates = [
             PROJECT_ROOT / ".localdb" / "mariadb-10.11.16-winx64" / "bin" / "mysql.exe",
+        ]
+        mysql_candidates = [
             PROJECT_ROOT / ".local-mysql" / "mysql-8.0.46-winx64" / "bin" / "mysql.exe",
         ]
-        candidates.extend((PROJECT_ROOT / ".local-mysql").glob("mysql-*-winx64/bin/mysql.exe"))
+        mysql_candidates.extend((PROJECT_ROOT / ".local-mysql").glob("mysql-*-winx64/bin/mysql.exe"))
+        is_local_database = sample_db_host().strip().lower() in {"127.0.0.1", "localhost", "::1"}
+        candidates = (
+            [*mariadb_candidates, *mysql_candidates]
+            if is_local_database
+            else [*mysql_candidates, *mariadb_candidates]
+        )
         return resolve_mysql_client(candidates)
 
     def run_lengjing_query(self, query: str) -> list[dict[str, str]]:
-        command = build_mysql_command(self.mysql_client_path(), query)
         try:
-            result = subprocess.run(command, capture_output=True, timeout=sample_db_query_timeout(), check=True)
+            return self.run_lengjing_driver(query)
+        except ImportError:
+            return self.run_lengjing_cli(query, "数据库查询失败")
+
+    def run_lengjing_driver(self, query: str) -> list[dict[str, str]]:
+        import pymysql
+        from pymysql.constants import CLIENT
+
+        connection = None
+        try:
+            connection = pymysql.connect(
+                host=sample_db_host(),
+                port=int(sample_db_port()),
+                user=sample_db_user(),
+                password=sample_db_password(),
+                database=os.getenv("SAMPLE_DB_NAME", os.getenv("LENGJING_DB_NAME", "lengjing")),
+                charset="utf8mb4",
+                autocommit=True,
+                cursorclass=pymysql.cursors.DictCursor,
+                client_flag=CLIENT.MULTI_STATEMENTS,
+            )
+            rows: list[dict[str, str]] = []
+            with connection.cursor() as cursor:
+                cursor.execute(query)
+                while True:
+                    if cursor.description:
+                        for row in cursor.fetchall():
+                            normalized: dict[str, str] = {}
+                            for key, value in row.items():
+                                if value is None:
+                                    normalized[str(key)] = ""
+                                elif isinstance(value, bytes):
+                                    try:
+                                        normalized[str(key)] = value.decode("utf-8")
+                                    except UnicodeDecodeError:
+                                        normalized[str(key)] = value.hex().upper()
+                                else:
+                                    normalized[str(key)] = str(value)
+                            rows.append(normalized)
+                    if not cursor.nextset():
+                        break
+            return rows
+        except pymysql.MySQLError as exc:
+            raise RuntimeError(f"数据库查询失败：{exc}") from None
+        finally:
+            if connection is not None:
+                connection.close()
+
+    def run_lengjing_cli(self, query: str, error_prefix: str) -> list[dict[str, str]]:
+        command = build_mysql_base_command(self.mysql_client_path())
+        try:
+            result = subprocess.run(
+                command,
+                input=query.encode("utf-8"),
+                capture_output=True,
+                timeout=sample_db_query_timeout(),
+                check=True,
+            )
         except subprocess.CalledProcessError as exc:
             detail = decode_mysql_output(exc.stderr or exc.stdout or b"").strip()
-            raise RuntimeError(f"数据库查询失败：{detail}") from None
-        stdout = decode_mysql_output(result.stdout)
+            raise RuntimeError(f"{error_prefix}：{detail}") from None
+        return self.parse_lengjing_query_rows(result.stdout)
+
+    def run_lengjing_script(self, query: str) -> list[dict[str, str]]:
+        try:
+            return self.run_lengjing_driver(query)
+        except ImportError:
+            return self.run_lengjing_cli(query, "数据库脚本执行失败")
+
+    @staticmethod
+    def parse_lengjing_query_rows(raw_stdout: bytes) -> list[dict[str, str]]:
+        stdout = decode_mysql_output(raw_stdout)
         lines = [line for line in stdout.splitlines() if line.strip()]
         if not lines:
             return []
@@ -3029,6 +3521,1208 @@ class PolicyContentState:
             values = [unescape_mysql_batch_value(value) for value in line.split("\t")]
             rows.append({header: values[index] if index < len(values) else "" for index, header in enumerate(headers)})
         return rows
+
+    def ensure_report_task_tables(self) -> None:
+        if self.report_task_tables_ready:
+            return
+        try:
+            checks = (
+                f"SELECT 1 AS ready, tenant_id, owner_id, run_token, run_lease_until FROM {REPORT_TASKS_TABLE} LIMIT 0",
+                f"SELECT 1 AS ready, attempt_count FROM {REPORT_TASK_ITEMS_TABLE} LIMIT 0",
+                f"SELECT 1 AS ready FROM {REPORT_TASK_PAYLOADS_TABLE} LIMIT 0",
+            )
+            for query in checks:
+                self.run_lengjing_query(query)
+        except RuntimeError as exc:
+            raise RuntimeError(
+                "报告快照表尚未迁移，请先执行 "
+                "source/scripts/sql/create_talent_report_snapshot_tables.sql；"
+                "已有任务表还需执行 source/scripts/sql/migrate_talent_report_tasks_tenant_scope.sql；"
+                "并执行 source/scripts/sql/migrate_talent_report_task_execution_control.sql；"
+                f"原始错误：{exc}"
+            ) from exc
+        self.report_task_tables_ready = True
+
+    def insert_report_task_items(self, report_id: str, steps: list[dict[str, Any]]) -> None:
+        if not steps:
+            return
+        self.ensure_report_task_tables()
+        values: list[str] = []
+        for step in steps:
+            body = step.get("body")
+            url_text = str(step.get("url") or "")
+            if body:
+                url_text = f"{url_text} body={json.dumps(body, ensure_ascii=False, separators=(',', ':'))}"
+            values.append(
+                "("
+                f"{mysql_string_literal(report_id)}, "
+                f"{mysql_string_literal(str(step.get('key') or ''))}, "
+                f"{mysql_string_literal(str(step.get('label') or ''))}, "
+                f"{mysql_string_literal(str(step.get('method') or 'GET'))}, "
+                f"{mysql_string_literal(url_text)}, "
+                "'pending', ''"
+                ")"
+            )
+        self.run_lengjing_query(
+            f"""
+            INSERT INTO {REPORT_TASK_ITEMS_TABLE}
+                (report_id, item_key, label, method, url, status, error_message)
+            VALUES {', '.join(values)}
+            ON DUPLICATE KEY UPDATE
+                label = VALUES(label),
+                method = VALUES(method),
+                url = VALUES(url),
+                status = VALUES(status),
+                error_message = VALUES(error_message),
+                started_at = NULL,
+                finished_at = NULL,
+                updated_at = NOW()
+            """
+        )
+
+    def report_task_report_url(self, selection: dict[str, str], report_id: str) -> str:
+        params = []
+        for key, value in selection.items():
+            if value:
+                params.append(f"{quote_plus(key)}={quote_plus(value)}")
+        params.append(f"task_id={quote_plus(report_id)}")
+        return "/admin/drone_data_platform_talent_demand_report_keyjobs?" + "&".join(params)
+
+    def build_report_task_step_specs(self, selection: dict[str, str]) -> list[dict[str, Any]]:
+        def add_selection_params(params: dict[str, str], include_position: bool = True) -> dict[str, str]:
+            next_params = dict(params)
+            for key in ("major_id", "major_title", "region", "region_area", "province", "city", "district", "grade", "grade_label"):
+                if selection.get(key):
+                    next_params[key] = selection[key]
+            if selection.get("major_title"):
+                next_params.setdefault("major", selection["major_title"])
+                next_params.setdefault("professional", selection["major_title"])
+            if include_position:
+                if selection.get("position_ids"):
+                    next_params["position_ids"] = selection["position_ids"]
+                    next_params.setdefault("position_l3_ids", selection["position_ids"])
+                if selection.get("position_l3_ids"):
+                    next_params["position_l3_ids"] = selection["position_l3_ids"]
+                if selection.get("position_titles"):
+                    next_params["position_titles"] = selection["position_titles"]
+                    next_params["job_titles"] = selection["position_titles"]
+                    next_params["jobs"] = selection["position_titles"]
+            return next_params
+
+        def url(path: str, params: dict[str, str] | None = None, include_position: bool = True) -> str:
+            merged = add_selection_params(params or {}, include_position=include_position)
+            query = "&".join(f"{quote_plus(str(key))}={quote_plus(str(value))}" for key, value in merged.items() if value is not None and str(value) != "")
+            return f"{path}?{query}" if query else path
+
+        def national(path: str, params: dict[str, str] | None = None) -> str:
+            merged = {"scope": "national", **(params or {})}
+            query = "&".join(f"{quote_plus(str(key))}={quote_plus(str(value))}" for key, value in merged.items())
+            return f"{path}?{query}"
+
+        def plain_url(path: str, params: dict[str, str] | None = None) -> str:
+            query = "&".join(
+                f"{quote_plus(str(key))}={quote_plus(str(value))}"
+                for key, value in (params or {}).items()
+                if value is not None and str(value) != ""
+            )
+            return f"{path}?{query}" if query else path
+
+        region = selection.get("region_area") or selection.get("region") or ""
+        position_ids = selection.get("position_l3_ids") or selection.get("position_ids") or ""
+        position_titles = selection.get("position_titles") or ""
+        province = selection.get("province") or ""
+        selected_grade_label = report_task_grade_label(selection)
+        school_level = {
+            "本科": "普通本科",
+            "职本": "职业本科",
+            "高职": "高职专科",
+            "中职": "中等职业学校",
+        }.get(
+            selected_grade_label,
+            "" if selected_grade_label == "未选择层级" else selected_grade_label,
+        )
+        position_id_values = [
+            _safe_int(item)
+            for item in re.split(r"\s*,\s*", position_ids)
+            if _safe_int(item) > 0
+        ]
+        position_label_values = [
+            item.strip()
+            for item in re.split(r"[、,，]", position_titles)
+            if item.strip()
+        ]
+        selection_context = {
+            "majorId": _safe_int(selection.get("major_id"), 0),
+            "majorTitle": selection.get("major_title", ""),
+            "grade": selection.get("grade", ""),
+            "gradeLabel": report_task_grade_label(selection),
+            "regionArea": region,
+            "province": province,
+            "city": selection.get("city", ""),
+            "district": selection.get("district", ""),
+            "regionLabel": report_task_region_label(selection),
+            "positionL1Ids": [],
+            "positionL2Ids": [],
+            "positionL3Ids": position_id_values,
+            "effectivePositionIds": position_id_values,
+            "positionLabels": position_label_values,
+            "positionLabel": "、".join(position_label_values),
+            "hasPositionFilter": bool(position_id_values or position_label_values),
+        }
+        selection_context_json = json.dumps(selection_context, ensure_ascii=False, separators=(",", ":"))
+        selection_context_text = "；".join(
+            part
+            for part in (
+                f"专业：{selection_context['majorTitle']}" if selection_context["majorTitle"] else "",
+                f"学历层次：{selection_context['gradeLabel']}" if selection_context["gradeLabel"] else "",
+                f"大区：{region}" if region else "",
+                f"地区：{selection_context['regionLabel']}",
+                f"重点岗位：{selection_context['positionLabel']}" if selection_context["positionLabel"] else "",
+                f"有效岗位三级ID：{','.join(str(item) for item in position_id_values)}" if position_id_values else "",
+            )
+            if part
+        )
+        major_params = {
+            "major_id": selection.get("major_id", ""),
+            "major_title": selection.get("major_title", ""),
+            "major": selection.get("major_title", ""),
+            "professional": selection.get("major_title", ""),
+        }
+        position_params = {
+            "position_ids": selection.get("position_ids", ""),
+            "position_l3_ids": position_ids,
+            "position_titles": position_titles,
+            "job_titles": position_titles,
+            "jobs": position_titles,
+        }
+        capability_params = {
+            "position_ids": ",".join(str(item) for item in position_id_values),
+            "position_titles": "、".join(position_label_values),
+            "job_titles": "、".join(position_label_values),
+            "jobs": "、".join(position_label_values),
+        }
+        grade_params = {
+            "grade": selection.get("grade", ""),
+            "grade_label": selection.get("grade_label", ""),
+        }
+        macro_rank_scope = (
+            {"region": region, "region_area": region}
+            if region and region != "全国"
+            else {
+                "region": region,
+                "region_area": region,
+                "province": province,
+                "city": selection.get("city", ""),
+                "district": selection.get("district", ""),
+            }
+        )
+        regional_job_scope = (
+            {"region": region, "region_area": region}
+            if region and region != "全国"
+            else {
+                "province": province,
+                "city": selection.get("city", ""),
+                "district": selection.get("district", ""),
+            }
+        )
+        industry_distribution_scope = (
+            {"region": region, "region_area": region}
+            if region and region != "全国"
+            else {}
+        )
+        selected_distribution_scope = {"region": region, "region_area": region} if region else {}
+        if not region or region == "全国":
+            selected_distribution_scope.update(
+                {
+                    "province": province,
+                    "city": selection.get("city", ""),
+                    "district": selection.get("district", ""),
+                }
+            )
+        selected_distribution_params = {
+            **major_params,
+            **selected_distribution_scope,
+            **position_params,
+            **grade_params,
+            "selection_context": selection_context_json,
+        }
+        sample_distribution_params = {
+            "region": region,
+            "region_area": region,
+            "province": province,
+            "city": selection.get("city", ""),
+            "district": selection.get("district", ""),
+        }
+        scoped_map_params = {"province": province}
+        if region:
+            scoped_map_params["region"] = region
+        elif province:
+            scoped_map_params["region_area"] = province
+        steps: list[dict[str, Any]] = [
+            {"key": "regional-policy-background", "label": "区域背景", "url": url("/api/regional-policy-background")},
+            {"key": "policy-store", "label": "政策库", "url": url("/api/policy-store", {}, include_position=False)},
+            {"key": "survey-purpose", "label": "调研目的", "url": "/api/survey-purpose"},
+            {"key": "sample-distribution", "label": "样本企业分布", "url": plain_url("/api/sample-distribution", sample_distribution_params)},
+            {"key": "sample-distribution-province", "label": "省级企业类型", "url": plain_url("/api/sample-distribution", {"region": region, "region_area": region, "province": province})},
+            {"key": "industry-scale", "label": "产业规模分析", "url": url("/api/industry-scale")},
+            {"key": "national-demand-analysis", "label": "全国需求分析", "url": national("/api/talent-demand-national-analysis")},
+            {"key": "talent-demand-map", "label": "全国岗位地图", "url": national("/api/talent-demand-map")},
+            {"key": "national-rank", "label": "全国岗位需求", "url": national("/api/talent-demand-rank", {"limit": "20"})},
+            {"key": "selected-job-rank", "label": "选中岗位需求", "url": plain_url("/api/talent-demand-rank", {"limit": "20", **macro_rank_scope, **position_params, **grade_params, "selection_context": selection_context_json})},
+            {"key": "regional-all-job-rank", "label": "区域全部岗位", "url": plain_url("/api/talent-demand-rank", {"limit": "20", **macro_rank_scope, **grade_params})},
+            {"key": "regional-job-scope", "label": "区域岗位分布", "url": plain_url("/api/regional-job-demand-scope", {"limit": "20", **major_params, **regional_job_scope})},
+            {"key": "education-industry", "label": "学历层次结构", "url": plain_url("/api/education-distribution", industry_distribution_scope)},
+            {"key": "education-selected", "label": "岗位学历分布", "url": plain_url("/api/education-distribution", selected_distribution_params)},
+            {"key": "experience-industry", "label": "经验要求结构", "url": plain_url("/api/experience-distribution", industry_distribution_scope)},
+            {"key": "experience-selected", "label": "岗位经验分布", "url": plain_url("/api/experience-distribution", selected_distribution_params)},
+            {"key": "salary-industry", "label": "薪资待遇结构", "url": plain_url("/api/salary-distribution", industry_distribution_scope)},
+            {"key": "salary-selected", "label": "岗位薪资分布", "url": plain_url("/api/salary-distribution", selected_distribution_params)},
+            {"key": "province-key-enterprises", "label": "省级重点企业", "url": plain_url("/api/province-key-enterprises", {"province": province})},
+            {"key": "province-application-scenarios", "label": "省级应用场景", "url": plain_url("/api/province-application-scenarios", {"province": province})},
+            {"key": "key-enterprise-recruitment", "label": "重点企业招聘", "url": url("/api/key-enterprise-recruitment")},
+            {"key": "regional-industry-map", "label": "区域产业地图", "url": url("/api/regional-industry-map")},
+            {"key": "regional-industry-scoped-map", "label": "省级空间布局", "url": plain_url("/api/regional-industry-map", scoped_map_params)},
+            {"key": "regional-industry-city-geo", "label": "省内市级底图", "url": plain_url("/api/regional-industry-city-geo", {"province": province})},
+            {"key": "school-major-map", "label": "全国院校专业分布", "url": plain_url("/api/school-major-map", {"major_id": selection.get("major_id", ""), "region": region, "region_area": region, "province": province, "city": selection.get("city", ""), "district": selection.get("district", ""), **grade_params, "school_level": school_level})},
+            {"key": "province-school-distribution", "label": "省域院校分布", "url": plain_url("/api/claw/school-distribution", {"major_id": selection.get("major_id", ""), "province": province, "school_level": school_level, "limit": "20000"})},
+            {"key": "province-school-analysis", "label": "省域院校分析", "url": plain_url("/api/province-school-distribution-analysis/deepseek", {"major_id": selection.get("major_id", ""), "major_title": selection.get("major_title", ""), "province": province, "school_level": school_level})},
+            {"key": "claw-positions", "label": "岗位分类树", "url": "/api/claw/positions"},
+        ]
+        for index, field in enumerate(APPLICATION_FIELDS, start=1):
+            steps.append(
+                {
+                    "key": f"dify-application-field-{index}",
+                    "label": f"Dify 应用领域：{field}",
+                    "url": plain_url("/api/dify/application-field", {"query": field}),
+                }
+            )
+        for section_id in DIFY_SECTIONS:
+            steps.append(
+                {
+                    "key": f"dify-section-{section_id}",
+                    "label": f"Dify 技术演进：{section_id}",
+                    "url": plain_url("/api/dify/section", {"id": section_id}),
+                }
+            )
+        if position_ids or position_titles:
+            steps.append({"key": "position-capability-profiles", "label": "岗位能力画像", "url": plain_url("/api/position-capability-profiles", capability_params)})
+        if report_task_grade_label(selection) == "高职" and re.sub(r"\s+", "", selection.get("major_title", "")) == "无人机应用技术":
+            for section in range(1, 7):
+                steps.append(
+                    {
+                        "key": f"section-analysis-{section}",
+                        "label": f"省域专业建设分析 {section}",
+                        "url": "/api/section-analysis",
+                        "method": "POST",
+                        "body": {
+                            "section": section,
+                            "province": province,
+                            "major": selection.get("major_title", "") or "全专业",
+                            "selection": selection_context,
+                            "selectionContext": selection_context_text,
+                        },
+                    }
+                )
+        for section, key, label in (
+            (101, "section-analysis-101", "结论：空间布局"),
+            (102, "section-analysis-102", "结论：岗位需求"),
+            (103, "section-analysis-103", "结论：学历经验"),
+            (104, "section-analysis-104", "结论：岗位能力"),
+        ):
+            steps.append(
+                {
+                    "key": key,
+                    "label": label,
+                    "url": "/api/section-analysis",
+                    "method": "POST",
+                    "body": {
+                        "section": section,
+                        "province": selection.get("province", ""),
+                        "region": region,
+                        "city": selection.get("city", ""),
+                        "district": selection.get("district", ""),
+                        "major": selection.get("major_title", "") or "全专业",
+                        "selection": selection_context,
+                        "selectionContext": selection_context_text,
+                        "position_ids": position_ids,
+                        "position_l1_ids": "",
+                        "position_l2_ids": "",
+                        "position_l3_ids": position_ids,
+                        "position_titles": position_titles,
+                    },
+                }
+            )
+        report_order = [
+            "policy-store",
+            "regional-policy-background",
+            "survey-purpose",
+            "sample-distribution",
+            "sample-distribution-province",
+            "industry-scale",
+            "claw-positions",
+            "key-enterprise-recruitment",
+            "national-demand-analysis",
+            "regional-industry-map",
+            "regional-industry-scoped-map",
+            "regional-industry-city-geo",
+            "province-key-enterprises",
+            "province-application-scenarios",
+            *[f"dify-application-field-{index}" for index in range(1, len(APPLICATION_FIELDS) + 1)],
+            "talent-demand-map",
+            "national-rank",
+            "selected-job-rank",
+            "regional-all-job-rank",
+            "regional-job-scope",
+            "education-industry",
+            "education-selected",
+            "experience-industry",
+            "experience-selected",
+            "salary-industry",
+            "salary-selected",
+            "position-capability-profiles",
+            "school-major-map",
+            "province-school-distribution",
+            "province-school-analysis",
+            *[f"section-analysis-{section}" for section in range(1, 7)],
+            "section-analysis-101",
+            "section-analysis-102",
+            "section-analysis-103",
+            "section-analysis-104",
+        ]
+        report_order_index = {key: index for index, key in enumerate(report_order)}
+        steps.sort(key=lambda step: report_order_index.get(str(step.get("key") or ""), len(report_order)))
+        return steps
+
+    def create_report_task(
+        self,
+        tenant_id: str,
+        selection: dict[str, str],
+        force_new: bool = False,
+        *,
+        owner_id: str = "",
+    ) -> dict[str, Any]:
+        self.ensure_report_task_tables()
+        normalized_tenant_id = normalize_report_task_scope_id(tenant_id, default=REPORT_TASK_DEFAULT_TENANT_ID)
+        normalized_owner_id = normalize_report_task_scope_id(owner_id)
+        normalized_selection = normalize_report_task_selection(selection)
+        selection_key = hashlib.sha256(stable_report_task_selection_key(normalized_selection).encode("utf-8")).hexdigest()
+        if not force_new:
+            rows = self.run_lengjing_query(
+                f"""
+                SELECT *
+                FROM {REPORT_TASKS_TABLE}
+                WHERE tenant_id = {mysql_string_literal(normalized_tenant_id)}
+                  AND selection_key = {mysql_string_literal(selection_key)}
+                ORDER BY updated_at DESC
+                LIMIT 1
+                """
+            )
+            if rows:
+                task = self.get_report_task(normalized_tenant_id, rows[0]["report_id"])
+                if task and task.get("status") != "completed":
+                    self.start_report_task_async(task["reportId"])
+                return task
+        report_id = f"rpt-{int(time.time() * 1000)}-{uuid.uuid4().hex[:8]}"
+        steps = self.build_report_task_step_specs(normalized_selection)
+        report_url = self.report_task_report_url(normalized_selection, report_id)
+        self.run_lengjing_query(
+            f"""
+            INSERT INTO {REPORT_TASKS_TABLE}
+                (report_id, tenant_id, owner_id, user_id, selection_key, selection_json, title, major_label, grade_label, region_label,
+                 position_label, status, progress, completed_steps, processed_steps, total_steps, current_step,
+                 error_message, report_url)
+            VALUES
+                ({mysql_string_literal(report_id)}, {mysql_string_literal(normalized_tenant_id)},
+                 {mysql_string_literal(normalized_owner_id)}, {mysql_string_literal(normalized_owner_id)},
+                 {mysql_string_literal(selection_key)},
+                 {mysql_json_literal(normalized_selection)}, {mysql_string_literal(report_task_title(normalized_selection))},
+                 {mysql_string_literal(normalized_selection.get("major_title") or "未选择专业")},
+                 {mysql_string_literal(report_task_grade_label(normalized_selection))},
+                 {mysql_string_literal(report_task_region_label(normalized_selection))},
+                 {mysql_string_literal(report_task_position_label(normalized_selection))},
+                 'generating', 0, 0, 0, {len(steps)}, {mysql_string_literal("等待开始生成")}, '', {mysql_string_literal(report_url)})
+            """
+        )
+        self.insert_report_task_items(report_id, steps)
+        task = self.get_report_task(normalized_tenant_id, report_id) or {}
+        self.start_report_task_async(report_id)
+        return task
+
+    def list_report_tasks(self, tenant_id: str, limit: int = 20) -> list[dict[str, Any]]:
+        self.ensure_report_task_tables()
+        normalized_tenant_id = normalize_report_task_scope_id(tenant_id, default=REPORT_TASK_DEFAULT_TENANT_ID)
+        rows = self.run_lengjing_query(
+            f"""
+            SELECT t.*,
+                   {report_task_text_hex_select_sql("t")}
+            FROM {REPORT_TASKS_TABLE} t
+            WHERE tenant_id = {mysql_string_literal(normalized_tenant_id)}
+            ORDER BY updated_at DESC
+            LIMIT {max(1, min(limit, 100))}
+            """
+        )
+        return [report_task_row_payload(row) for row in rows]
+
+    def get_report_task_items(self, report_id: str) -> list[dict[str, Any]]:
+        self.ensure_report_task_tables()
+        rows = self.run_lengjing_query(
+            f"""
+            SELECT i.item_key, i.label, i.method, i.url, i.status, i.attempt_count, i.error_message,
+                   i.started_at, i.finished_at, i.updated_at,
+                   CASE WHEN p.report_id IS NULL THEN 0 ELSE 1 END AS has_snapshot,
+                   COALESCE(p.content_encoding, '') AS content_encoding,
+                   COALESCE(p.content_type, '') AS content_type,
+                   COALESCE(p.payload_sha256, '') AS payload_sha256,
+                   COALESCE(p.uncompressed_bytes, 0) AS uncompressed_bytes,
+                   COALESCE(p.compressed_bytes, 0) AS compressed_bytes,
+                   COALESCE(p.schema_version, 1) AS schema_version
+            FROM {REPORT_TASK_ITEMS_TABLE} i
+            LEFT JOIN {REPORT_TASK_PAYLOADS_TABLE} p
+              ON p.report_id = i.report_id AND p.item_key = i.item_key
+            WHERE i.report_id = {mysql_string_literal(report_id)}
+            ORDER BY i.id ASC
+            """
+        )
+        return [
+            {
+                "key": row.get("item_key", ""),
+                "label": row.get("label", ""),
+                "method": row.get("method", "GET"),
+                "url": row.get("url", ""),
+                "status": row.get("status", ""),
+                "attemptCount": _safe_int(row.get("attempt_count"), 0),
+                "error": row.get("error_message", ""),
+                "startedAt": row.get("started_at", ""),
+                "finishedAt": row.get("finished_at", ""),
+                "updatedAt": row.get("updated_at", ""),
+                "hasSnapshot": _safe_int(row.get("has_snapshot"), 0) == 1,
+                "contentEncoding": row.get("content_encoding", ""),
+                "contentType": row.get("content_type", ""),
+                "payloadSha256": row.get("payload_sha256", ""),
+                "uncompressedBytes": _safe_int(row.get("uncompressed_bytes"), 0),
+                "compressedBytes": _safe_int(row.get("compressed_bytes"), 0),
+                "schemaVersion": _safe_int(row.get("schema_version"), 1),
+                "priorityGroup": self.report_task_snapshot_priority(str(row.get("item_key") or "")),
+            }
+            for row in rows
+        ]
+
+    @staticmethod
+    def report_task_snapshot_priority(item_key: str) -> str:
+        if item_key in {
+            "regional-policy-background",
+            "industry-scale",
+            "national-demand-analysis",
+            "talent-demand-map",
+            "national-rank",
+            "selected-job-rank",
+            "sample-distribution",
+            "sample-distribution-province",
+            "section-analysis-101",
+            "section-analysis-102",
+            "section-analysis-103",
+            "section-analysis-104",
+        }:
+            return "critical"
+        if item_key.startswith("dify-"):
+            return "deferred"
+        return "normal"
+
+    @staticmethod
+    def validate_report_task_payload(step: dict[str, Any], payload: Any) -> None:
+        item_key = str(step.get("key") or "").strip()
+        if not isinstance(payload, dict):
+            raise ReportSnapshotError(f"{item_key or 'snapshot item'} did not return a JSON object")
+        if payload.get("ok") is False or payload.get("success") is False:
+            raise ReportSnapshotError(str(payload.get("error") or f"{item_key} returned a failure status"))
+        if item_key.startswith("dify-"):
+            if not str(payload.get("answer") or "").strip():
+                raise ReportSnapshotError(f"{item_key} returned empty Dify content")
+            return
+        data = payload.get("data")
+        if item_key == "position-capability-profiles":
+            record = data if isinstance(data, dict) else {}
+            items = record.get("items")
+            if not isinstance(items, list) or not items:
+                raise ReportSnapshotError("position-capability-profiles returned no position data")
+            if _safe_int(record.get("count"), len(items)) != len(items):
+                raise ReportSnapshotError("position-capability-profiles count does not match its items")
+            expected_ids, expected_titles = report_task_position_profile_expectations(step)
+            actual_ids = {
+                _safe_int(item.get("positionId"))
+                for item in items
+                if isinstance(item, dict) and _safe_int(item.get("positionId")) > 0
+            }
+            missing_ids = [position_id for position_id in expected_ids if position_id not in actual_ids]
+            if missing_ids:
+                raise ReportSnapshotError(
+                    "position-capability-profiles missing position ids: "
+                    + ",".join(str(position_id) for position_id in missing_ids)
+                )
+            if not expected_ids and expected_titles:
+                actual_titles = {
+                    normalize_position_profile_title(str(item.get("positionTitle") or ""))
+                    for item in items
+                    if isinstance(item, dict)
+                }
+                missing_titles = [
+                    title
+                    for title in expected_titles
+                    if normalize_position_profile_title(title) not in actual_titles
+                ]
+                if missing_titles:
+                    raise ReportSnapshotError(
+                        "position-capability-profiles missing position titles: " + "、".join(missing_titles)
+                    )
+            return
+        if item_key == "province-school-distribution":
+            record = data if isinstance(data, dict) else {}
+            details = record.get("school_details")
+            if not isinstance(details, list):
+                raise ReportSnapshotError("province-school-distribution missing school_details")
+            if "school_detail_total" not in record or "school_detail_limit" not in record:
+                raise ReportSnapshotError("province-school-distribution missing school detail metadata")
+            if len(details) > _safe_int(record.get("school_detail_limit"), UAV_SCHOOL_DETAIL_LIMIT):
+                raise ReportSnapshotError("province-school-distribution exceeded school detail limit")
+            return
+        if item_key.startswith("section-analysis-"):
+            record = data if isinstance(data, dict) else {}
+            if not str(record.get("content") or "").strip():
+                raise ReportSnapshotError(f"{item_key} returned empty analysis content")
+            return
+        if item_key in {"industry-scale", "national-demand-analysis", "province-school-analysis"}:
+            record = data if isinstance(data, dict) else {}
+            if not any(str(record.get(key) or "").strip() for key in ("content", "analysis", "summary", "dataDescription")):
+                raise ReportSnapshotError(f"{item_key} returned no usable generated content")
+
+    def read_report_task_payload(self, report_id: str, item_key: str) -> dict[str, Any]:
+        rows = self.run_lengjing_query(
+            f"""
+            SELECT item_key, content_encoding, content_type, payload_sha256,
+                   uncompressed_bytes, compressed_bytes, schema_version,
+                   REPLACE(REPLACE(TO_BASE64(payload_blob), CHAR(10), ''), CHAR(13), '') AS payload_base64
+            FROM {REPORT_TASK_PAYLOADS_TABLE}
+            WHERE report_id = {mysql_string_literal(report_id)}
+              AND item_key = {mysql_string_literal(item_key)}
+            LIMIT 1
+            """
+        )
+        if not rows:
+            raise ReportSnapshotError(f"snapshot item was not stored: {item_key}")
+        row = rows[0]
+        payload = decode_report_snapshot(
+            str(row.get("payload_base64") or ""),
+            expected_sha256=str(row.get("payload_sha256") or ""),
+            expected_uncompressed_bytes=_safe_int(row.get("uncompressed_bytes"), 0),
+            content_encoding=str(row.get("content_encoding") or "zlib"),
+        )
+        return {
+            "payload": payload,
+            "payloadSha256": str(row.get("payload_sha256") or ""),
+            "uncompressedBytes": _safe_int(row.get("uncompressed_bytes"), 0),
+            "compressedBytes": _safe_int(row.get("compressed_bytes"), 0),
+            "schemaVersion": _safe_int(row.get("schema_version"), 1),
+        }
+
+    def store_report_task_payload(self, report_id: str, step: dict[str, Any], payload: Any) -> dict[str, Any]:
+        self.ensure_report_task_tables()
+        item_key = str(step.get("key") or "").strip()
+        if not item_key:
+            raise ReportSnapshotError("snapshot item key is empty")
+        payload = snapshot_report_task_payload_assets(report_id, item_key, payload)
+        self.validate_report_task_payload(step, payload)
+        max_bytes = max(1, int(os.getenv("REPORT_SNAPSHOT_MAX_ITEM_BYTES", str(16 * 1024 * 1024))))
+        encoded = encode_report_snapshot(payload, max_uncompressed_bytes=max_bytes)
+        max_total_bytes = max(1, int(os.getenv("REPORT_SNAPSHOT_MAX_TOTAL_BYTES", str(128 * 1024 * 1024))))
+        size_rows = self.run_lengjing_query(
+            f"""
+            SELECT COALESCE(SUM(uncompressed_bytes), 0) AS total_bytes
+            FROM {REPORT_TASK_PAYLOADS_TABLE}
+            WHERE report_id = {mysql_string_literal(report_id)}
+              AND item_key <> {mysql_string_literal(item_key)}
+            """
+        )
+        current_total = _safe_int(size_rows[0].get("total_bytes"), 0) if size_rows else 0
+        if current_total + encoded.uncompressed_bytes > max_total_bytes:
+            raise ReportSnapshotError(
+                f"report snapshot exceeds {max_total_bytes} bytes while storing {item_key}: "
+                f"{current_total + encoded.uncompressed_bytes}"
+            )
+        schema_version = max(1, _safe_int(step.get("schemaVersion"), 1))
+        self.run_lengjing_script(
+            f"""
+            INSERT INTO {REPORT_TASK_PAYLOADS_TABLE}
+                (report_id, item_key, payload_blob, content_encoding, content_type, payload_sha256,
+                 uncompressed_bytes, compressed_bytes, schema_version)
+            VALUES
+                ({mysql_string_literal(report_id)}, {mysql_string_literal(item_key)},
+                 FROM_BASE64({mysql_string_literal(encoded.payload_base64)}),
+                 {mysql_string_literal(encoded.content_encoding)}, {mysql_string_literal(encoded.content_type)},
+                 {mysql_string_literal(encoded.payload_sha256)}, {encoded.uncompressed_bytes},
+                 {encoded.compressed_bytes}, {schema_version})
+            ON DUPLICATE KEY UPDATE
+                payload_blob = VALUES(payload_blob),
+                content_encoding = VALUES(content_encoding),
+                content_type = VALUES(content_type),
+                payload_sha256 = VALUES(payload_sha256),
+                uncompressed_bytes = VALUES(uncompressed_bytes),
+                compressed_bytes = VALUES(compressed_bytes),
+                schema_version = VALUES(schema_version),
+                updated_at = NOW();
+            """
+        )
+        stored = self.read_report_task_payload(report_id, item_key)
+        if stored["payloadSha256"] != encoded.payload_sha256:
+            raise ReportSnapshotError(f"snapshot checksum changed after storing {item_key}")
+        if stored["uncompressedBytes"] != encoded.uncompressed_bytes:
+            raise ReportSnapshotError(f"snapshot byte count changed after storing {item_key}")
+        self.validate_report_task_payload(step, stored["payload"])
+        return {
+            "itemKey": item_key,
+            "payloadSha256": encoded.payload_sha256,
+            "uncompressedBytes": encoded.uncompressed_bytes,
+            "compressedBytes": encoded.compressed_bytes,
+            "schemaVersion": schema_version,
+        }
+
+    def completed_report_task_snapshot_keys(self, report_id: str) -> set[str]:
+        self.ensure_report_task_tables()
+        rows = self.run_lengjing_query(
+            f"""
+            SELECT i.item_key
+            FROM {REPORT_TASK_ITEMS_TABLE} i
+            INNER JOIN {REPORT_TASK_PAYLOADS_TABLE} p
+              ON p.report_id = i.report_id AND p.item_key = i.item_key
+            WHERE i.report_id = {mysql_string_literal(report_id)}
+              AND i.status = 'completed'
+            """
+        )
+        return {str(row.get("item_key") or "").strip() for row in rows if str(row.get("item_key") or "").strip()}
+
+    def get_report_task_snapshot_manifest(self, tenant_id: str, report_id: str) -> dict[str, Any] | None:
+        task = self.get_report_task(tenant_id, report_id)
+        if not task:
+            return None
+        items = list(task.get("items") or [])
+        required_count = len(items)
+        snapshot_count = sum(1 for item in items if item.get("status") == "completed" and item.get("hasSnapshot"))
+        return {
+            "reportId": report_id,
+            "tenantId": task.get("tenantId"),
+            "ownerId": task.get("ownerId"),
+            "status": task.get("status"),
+            "snapshotReady": task.get("status") == "completed" and snapshot_count == required_count,
+            "snapshotCount": snapshot_count,
+            "requiredCount": required_count,
+            "totalUncompressedBytes": sum(_safe_int(item.get("uncompressedBytes"), 0) for item in items),
+            "totalCompressedBytes": sum(_safe_int(item.get("compressedBytes"), 0) for item in items),
+            "items": items,
+            "updatedAt": task.get("updatedAt"),
+        }
+
+    def read_report_task_snapshot_payloads(
+        self,
+        report_id: str,
+        item_keys: list[str],
+    ) -> dict[str, Any]:
+        normalized_keys = list(dict.fromkeys(str(key or "").strip() for key in item_keys if str(key or "").strip()))
+        if not normalized_keys:
+            return {"reportId": report_id, "items": {}, "errors": {}}
+        if len(normalized_keys) > 100:
+            raise ValueError("A snapshot batch may contain at most 100 item keys")
+        key_sql = ", ".join(mysql_string_literal(key) for key in normalized_keys)
+        rows = self.run_lengjing_query(
+            f"""
+            SELECT item_key, content_encoding, content_type, payload_sha256,
+                   uncompressed_bytes, compressed_bytes, schema_version,
+                   REPLACE(REPLACE(TO_BASE64(payload_blob), CHAR(10), ''), CHAR(13), '') AS payload_base64
+            FROM {REPORT_TASK_PAYLOADS_TABLE}
+            WHERE report_id = {mysql_string_literal(report_id)}
+              AND item_key IN ({key_sql})
+            """
+        )
+        items: dict[str, Any] = {}
+        errors: dict[str, str] = {}
+        for row in rows:
+            item_key = str(row.get("item_key") or "").strip()
+            try:
+                items[item_key] = decode_report_snapshot(
+                    str(row.get("payload_base64") or ""),
+                    expected_sha256=str(row.get("payload_sha256") or ""),
+                    expected_uncompressed_bytes=_safe_int(row.get("uncompressed_bytes"), 0),
+                    content_encoding=str(row.get("content_encoding") or "zlib"),
+                )
+            except ReportSnapshotError as exc:
+                errors[item_key] = str(exc)
+        for item_key in normalized_keys:
+            if item_key not in items and item_key not in errors:
+                errors[item_key] = "snapshot item is missing"
+        return {"reportId": report_id, "items": items, "errors": errors}
+
+    def get_report_task_snapshot_items(
+        self,
+        tenant_id: str,
+        report_id: str,
+        item_keys: list[str],
+    ) -> dict[str, Any] | None:
+        if not self.get_report_task(tenant_id, report_id):
+            return None
+        return self.read_report_task_snapshot_payloads(report_id, item_keys)
+
+    @staticmethod
+    def _write_report_snapshot_bundle_file(path: Path, data: bytes) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        temporary = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
+        try:
+            temporary.write_bytes(data)
+            os.replace(temporary, path)
+        finally:
+            temporary.unlink(missing_ok=True)
+
+    def build_report_task_snapshot_bundle(
+        self,
+        tenant_id: str,
+        report_id: str,
+        *,
+        force: bool = False,
+    ) -> dict[str, Any] | None:
+        bundle_path, metadata_path = _report_snapshot_bundle_paths(report_id)
+        with _report_snapshot_bundle_lock(report_id):
+            if not force and bundle_path.is_file() and metadata_path.is_file():
+                try:
+                    cached_metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+                    cached_bundle = bundle_path.read_bytes()
+                except (OSError, json.JSONDecodeError):
+                    cached_metadata = {}
+                    cached_bundle = b""
+                expected_bundle_sha256 = str(cached_metadata.get("bundleSha256") or "").strip().lower()
+                if (
+                    cached_metadata.get("reportId") == report_id
+                    and cached_metadata.get("tenantId") == tenant_id
+                    and _safe_int(cached_metadata.get("schemaVersion"), 0) == REPORT_SNAPSHOT_BUNDLE_VERSION
+                    and _safe_int(cached_metadata.get("compressedBytes"), -1) == len(cached_bundle)
+                    and len(expected_bundle_sha256) == 64
+                    and hmac.compare_digest(
+                        expected_bundle_sha256,
+                        hashlib.sha256(cached_bundle).hexdigest(),
+                    )
+                ):
+                    return {**cached_metadata, "path": str(bundle_path)}
+
+            task = self.get_report_task(tenant_id, report_id)
+            if not task:
+                return None
+            manifest = self.get_report_task_snapshot_manifest(tenant_id, report_id)
+            if not manifest:
+                return None
+            if task.get("status") != "completed" or not manifest.get("snapshotReady"):
+                raise ReportSnapshotError("report snapshot is not complete")
+            manifest_items = list(manifest.get("items") or [])
+            required_keys = [str(item.get("key") or "").strip() for item in manifest_items]
+            required_keys = [key for key in required_keys if key]
+            if not required_keys or len(required_keys) != _safe_int(manifest.get("requiredCount"), 0):
+                raise ReportSnapshotError("report snapshot manifest is incomplete")
+            snapshot = self.read_report_task_snapshot_payloads(report_id, required_keys)
+            errors = dict(snapshot.get("errors") or {})
+            payloads = dict(snapshot.get("items") or {})
+            if errors:
+                first_key, first_error = next(iter(errors.items()))
+                raise ReportSnapshotError(f"snapshot item {first_key} cannot be bundled: {first_error}")
+            if set(payloads) != set(required_keys):
+                raise ReportSnapshotError(
+                    f"report snapshot bundle is incomplete: {len(payloads)}/{len(required_keys)}"
+                )
+            task_summary = {key: value for key, value in task.items() if key != "items"}
+            generated_at = datetime.now().astimezone().isoformat(timespec="seconds")
+            bundle = {
+                "schemaVersion": REPORT_SNAPSHOT_BUNDLE_VERSION,
+                "reportId": report_id,
+                "tenantId": task.get("tenantId") or tenant_id,
+                "generatedAt": generated_at,
+                "task": task_summary,
+                "manifest": manifest,
+                "items": payloads,
+            }
+            raw = json.dumps(
+                bundle,
+                ensure_ascii=False,
+                separators=(",", ":"),
+                sort_keys=True,
+            ).encode("utf-8")
+            compressed = gzip.compress(raw, compresslevel=6, mtime=0)
+            metadata = {
+                "schemaVersion": REPORT_SNAPSHOT_BUNDLE_VERSION,
+                "reportId": report_id,
+                "tenantId": task.get("tenantId") or tenant_id,
+                "generatedAt": generated_at,
+                "payloadSha256": hashlib.sha256(raw).hexdigest(),
+                "bundleSha256": hashlib.sha256(compressed).hexdigest(),
+                "uncompressedBytes": len(raw),
+                "compressedBytes": len(compressed),
+                "snapshotCount": len(payloads),
+            }
+            metadata_bytes = json.dumps(
+                metadata,
+                ensure_ascii=False,
+                separators=(",", ":"),
+                sort_keys=True,
+            ).encode("utf-8")
+            self._write_report_snapshot_bundle_file(bundle_path, compressed)
+            self._write_report_snapshot_bundle_file(metadata_path, metadata_bytes)
+            return {**metadata, "path": str(bundle_path)}
+
+    def get_report_task(self, tenant_id: str, report_id: str) -> dict[str, Any] | None:
+        self.ensure_report_task_tables()
+        normalized_tenant_id = normalize_report_task_scope_id(tenant_id, default=REPORT_TASK_DEFAULT_TENANT_ID)
+        rows = self.run_lengjing_query(
+            f"""
+            SELECT t.*,
+                   {report_task_text_hex_select_sql("t")}
+            FROM {REPORT_TASKS_TABLE} t
+            WHERE t.report_id = {mysql_string_literal(report_id)}
+              AND t.tenant_id = {mysql_string_literal(normalized_tenant_id)}
+            LIMIT 1
+            """
+        )
+        if not rows:
+            return None
+        return report_task_row_payload(rows[0], self.get_report_task_items(report_id))
+
+    def delete_report_task(self, tenant_id: str, report_id: str) -> bool:
+        self.ensure_report_task_tables()
+        normalized_tenant_id = normalize_report_task_scope_id(tenant_id, default=REPORT_TASK_DEFAULT_TENANT_ID)
+        if not self.get_report_task(normalized_tenant_id, report_id):
+            return False
+        self.run_lengjing_query(
+            f"""
+            DELETE FROM {REPORT_TASK_ITEMS_TABLE}
+            WHERE report_id IN (
+                SELECT report_id FROM {REPORT_TASKS_TABLE}
+                WHERE report_id = {mysql_string_literal(report_id)}
+                  AND tenant_id = {mysql_string_literal(normalized_tenant_id)}
+            );
+            DELETE FROM {REPORT_TASKS_TABLE}
+            WHERE report_id = {mysql_string_literal(report_id)}
+              AND tenant_id = {mysql_string_literal(normalized_tenant_id)};
+            """
+        )
+        task_files_dir = _report_snapshot_task_dir(report_id)
+        if task_files_dir.exists():
+            shutil.rmtree(task_files_dir)
+        return True
+
+    @staticmethod
+    def report_task_generation_lease_seconds() -> int:
+        configured = _safe_int(os.getenv("REPORT_TASK_LEASE_SECONDS", "300"), 300)
+        return max(30, min(configured, 3600))
+
+    @staticmethod
+    def report_task_max_item_attempts() -> int:
+        configured = _safe_int(os.getenv("REPORT_TASK_MAX_ITEM_ATTEMPTS", "3"), 3)
+        return max(1, min(configured, 10))
+
+    def claim_report_task_generation(self, report_id: str, run_token: str) -> bool:
+        lease_seconds = self.report_task_generation_lease_seconds()
+        rows = self.run_lengjing_query(
+            f"""
+            UPDATE {REPORT_TASKS_TABLE}
+            SET run_token = {mysql_string_literal(run_token)},
+                run_lease_until = DATE_ADD(NOW(), INTERVAL {lease_seconds} SECOND),
+                updated_at = NOW()
+            WHERE report_id = {mysql_string_literal(report_id)}
+              AND status <> 'completed'
+              AND (
+                    run_token = ''
+                 OR run_token = {mysql_string_literal(run_token)}
+                 OR run_lease_until IS NULL
+                 OR run_lease_until < NOW()
+              );
+            SELECT run_token, status
+            FROM {REPORT_TASKS_TABLE}
+            WHERE report_id = {mysql_string_literal(report_id)}
+            LIMIT 1;
+            """
+        )
+        return bool(rows) and str(rows[-1].get("run_token") or "") == run_token
+
+    def renew_report_task_generation_claim(self, report_id: str, run_token: str) -> bool:
+        lease_seconds = self.report_task_generation_lease_seconds()
+        rows = self.run_lengjing_query(
+            f"""
+            UPDATE {REPORT_TASKS_TABLE}
+            SET run_lease_until = DATE_ADD(NOW(), INTERVAL {lease_seconds} SECOND),
+                updated_at = NOW()
+            WHERE report_id = {mysql_string_literal(report_id)}
+              AND run_token = {mysql_string_literal(run_token)};
+            SELECT run_token
+            FROM {REPORT_TASKS_TABLE}
+            WHERE report_id = {mysql_string_literal(report_id)}
+            LIMIT 1;
+            """
+        )
+        return bool(rows) and str(rows[-1].get("run_token") or "") == run_token
+
+    def release_report_task_generation_claim(self, report_id: str, run_token: str) -> None:
+        self.run_lengjing_query(
+            f"""
+            UPDATE {REPORT_TASKS_TABLE}
+            SET run_token = '', run_lease_until = NULL, updated_at = NOW()
+            WHERE report_id = {mysql_string_literal(report_id)}
+              AND run_token = {mysql_string_literal(run_token)}
+            """
+        )
+
+    def update_report_task_progress(
+        self,
+        report_id: str,
+        *,
+        run_token: str,
+        status: str | None = None,
+        progress: int | None = None,
+        completed_steps: int | None = None,
+        processed_steps: int | None = None,
+        total_steps: int | None = None,
+        current_step: str | None = None,
+        error_message: str | None = None,
+        completed: bool = False,
+    ) -> None:
+        assignments = ["updated_at = NOW()"]
+        if status is not None:
+            assignments.append(f"status = {mysql_string_literal(status)}")
+        if progress is not None:
+            assignments.append(f"progress = {max(0, min(100, int(progress)))}")
+        if completed_steps is not None:
+            assignments.append(f"completed_steps = {max(0, int(completed_steps))}")
+        if processed_steps is not None:
+            assignments.append(f"processed_steps = {max(0, int(processed_steps))}")
+        if total_steps is not None:
+            assignments.append(f"total_steps = {max(0, int(total_steps))}")
+        if current_step is not None:
+            assignments.append(f"current_step = {mysql_string_literal(current_step[:250])}")
+        if error_message is not None:
+            assignments.append(f"error_message = {mysql_string_literal(error_message[:4000])}")
+        if completed:
+            assignments.append("completed_at = NOW()")
+        self.run_lengjing_query(
+            f"""
+            UPDATE {REPORT_TASKS_TABLE}
+            SET {', '.join(assignments)}
+            WHERE report_id = {mysql_string_literal(report_id)}
+              AND run_token = {mysql_string_literal(run_token)}
+            """
+        )
+
+    def upsert_report_task_item(self, report_id: str, step: dict[str, Any], status: str, error_message: str) -> None:
+        self.ensure_report_task_tables()
+        body = step.get("body")
+        url_text = str(step.get("url") or "")
+        if body:
+            url_text = f"{url_text} body={json.dumps(body, ensure_ascii=False, separators=(',', ':'))}"
+        self.run_lengjing_query(
+            f"""
+            INSERT INTO {REPORT_TASK_ITEMS_TABLE}
+                (report_id, item_key, label, method, url, status, attempt_count, error_message, started_at, finished_at)
+            VALUES
+                ({mysql_string_literal(report_id)}, {mysql_string_literal(str(step.get("key") or ""))},
+                 {mysql_string_literal(str(step.get("label") or ""))}, {mysql_string_literal(str(step.get("method") or "GET"))},
+                 {mysql_string_literal(url_text)}, {mysql_string_literal(status)}, {1 if status == 'running' else 0},
+                 {mysql_string_literal(error_message[:4000])},
+                 {'NOW()' if status == 'running' else 'NULL'}, {'NOW()' if status in {'completed', 'failed'} else 'NULL'})
+            ON DUPLICATE KEY UPDATE
+                label = VALUES(label),
+                method = VALUES(method),
+                url = VALUES(url),
+                status = VALUES(status),
+                attempt_count = attempt_count + IF(VALUES(status) = 'running', 1, 0),
+                error_message = VALUES(error_message),
+                started_at = IF(VALUES(status) = 'running', NOW(), started_at),
+                finished_at = IF(VALUES(status) IN ('completed', 'failed'), NOW(), finished_at),
+                updated_at = NOW()
+            """
+        )
+
+    def report_task_base_url(self) -> str:
+        host = "127.0.0.1" if str(self.args.host).strip() in {"0.0.0.0", ""} else str(self.args.host).strip()
+        return f"http://{host}:{int(self.args.port)}"
+
+    def call_report_task_step(self, step: dict[str, Any]) -> Any:
+        method = str(step.get("method") or "GET").upper()
+        endpoint = str(step.get("url") or "")
+        full_url = endpoint if endpoint.startswith("http") else f"{self.report_task_base_url()}{endpoint}"
+        if method == "POST":
+            body = json.dumps(step.get("body") or {}, ensure_ascii=False).encode("utf-8")
+            request = Request(full_url, data=body, method="POST", headers={"Content-Type": "application/json; charset=utf-8"})
+        else:
+            request = Request(full_url, method="GET")
+        local_opener = build_opener(ProxyHandler({}))
+        with local_opener.open(request, timeout=int(os.getenv("REPORT_TASK_STEP_TIMEOUT", "120"))) as response:
+            payload = json.loads(response.read().decode("utf-8") or "{}")
+        if isinstance(payload, dict) and (payload.get("ok") is False or payload.get("success") is False):
+            raise RuntimeError(str(payload.get("error") or "接口返回失败状态"))
+        return payload
+
+    def run_report_task_generation(self, report_id: str) -> None:
+        with REPORT_TASK_LOCK:
+            if report_id in REPORT_TASK_RUNNING:
+                return
+            REPORT_TASK_RUNNING.add(report_id)
+        run_token = uuid.uuid4().hex
+        claimed = False
+        try:
+            if not self.claim_report_task_generation(report_id, run_token):
+                return
+            claimed = True
+            rows = self.run_lengjing_query(
+                f"""
+                SELECT t.*,
+                       {report_task_text_hex_select_sql("t")}
+                FROM {REPORT_TASKS_TABLE} t
+                WHERE t.report_id = {mysql_string_literal(report_id)}
+                LIMIT 1
+                """
+            )
+            if not rows:
+                return
+            task = report_task_row_payload(rows[0])
+            selection = task.get("selection") or {}
+            steps = self.build_report_task_step_specs(selection)
+            total_steps = len(steps)
+            completed_keys = self.completed_report_task_snapshot_keys(report_id)
+            completed_keys.intersection_update(str(step.get("key") or "").strip() for step in steps)
+            item_attempts = {
+                str(item.get("key") or ""): _safe_int(item.get("attemptCount"), 0)
+                for item in self.get_report_task_items(report_id)
+            }
+            max_attempts = self.report_task_max_item_attempts()
+            completed = len(completed_keys)
+            processed = completed
+            self.update_report_task_progress(
+                report_id,
+                run_token=run_token,
+                status="generating",
+                progress=min(99, round((completed / max(total_steps, 1)) * 100)),
+                completed_steps=completed,
+                processed_steps=processed,
+                total_steps=total_steps,
+                current_step="继续生成报告快照" if completed else "开始生成报告快照",
+                error_message="",
+            )
+            failed_errors: list[str] = []
+            for step in steps:
+                item_key = str(step.get("key") or "").strip()
+                if item_key in completed_keys:
+                    continue
+                label = str(step.get("label") or step.get("key") or "报告数据")
+                attempt_count = item_attempts.get(item_key, 0)
+                if attempt_count >= max_attempts:
+                    failed_errors.append(f"{label}: 已达到最大尝试次数 {max_attempts}")
+                    processed += 1
+                    self.update_report_task_progress(
+                        report_id,
+                        run_token=run_token,
+                        status="generating",
+                        processed_steps=processed,
+                        completed_steps=completed,
+                        progress=min(99, round((completed / max(total_steps, 1)) * 100)),
+                        current_step=f"{label}已达到重试上限",
+                    )
+                    continue
+                if not self.renew_report_task_generation_claim(report_id, run_token):
+                    raise ReportTaskLeaseLostError("report task generation lease was lost")
+                self.upsert_report_task_item(report_id, step, "running", "")
+                self.update_report_task_progress(
+                    report_id,
+                    run_token=run_token,
+                    status="generating",
+                    processed_steps=processed,
+                    completed_steps=completed,
+                    progress=min(99, round((completed / max(total_steps, 1)) * 100)),
+                    current_step=f"正在生成{label}",
+                )
+                try:
+                    payload = self.call_report_task_step(step)
+                    if not self.renew_report_task_generation_claim(report_id, run_token):
+                        raise ReportTaskLeaseLostError("report task generation lease was lost")
+                    self.store_report_task_payload(report_id, step, payload)
+                    completed += 1
+                    completed_keys.add(item_key)
+                    self.upsert_report_task_item(report_id, step, "completed", "")
+                except ReportTaskLeaseLostError:
+                    raise
+                except Exception as exc:  # noqa: BLE001 - keep progressing and record exact failed step.
+                    message = str(exc)
+                    failed_errors.append(f"{label}: {message}")
+                    self.upsert_report_task_item(report_id, step, "failed", message)
+                processed += 1
+                self.update_report_task_progress(
+                    report_id,
+                    run_token=run_token,
+                    status="generating",
+                    processed_steps=processed,
+                    completed_steps=completed,
+                    progress=min(99, round((completed / max(total_steps, 1)) * 100)),
+                    current_step=f"已处理{processed}/{total_steps}项",
+                )
+            if failed_errors:
+                self.update_report_task_progress(
+                    report_id,
+                    run_token=run_token,
+                    status="failed",
+                    progress=min(99, round((completed / max(total_steps, 1)) * 100)),
+                    completed_steps=completed,
+                    processed_steps=processed,
+                    total_steps=total_steps,
+                    current_step=f"快照未完成，{len(failed_errors)}项待重试",
+                    error_message="；".join(failed_errors[-8:]),
+                )
+            else:
+                self.update_report_task_progress(
+                    report_id,
+                    run_token=run_token,
+                    status="completed",
+                    progress=100,
+                    completed_steps=total_steps,
+                    processed_steps=total_steps,
+                    total_steps=total_steps,
+                    current_step="报告快照生成完成",
+                    error_message="",
+                    completed=True,
+                )
+                try:
+                    self.build_report_task_snapshot_bundle(
+                        str(task.get("tenantId") or REPORT_TASK_DEFAULT_TENANT_ID),
+                        report_id,
+                        force=True,
+                    )
+                except Exception:  # noqa: BLE001 - complete item snapshots remain the read-only fallback.
+                    traceback.print_exc()
+        except ReportTaskLeaseLostError:
+            return
+        except Exception as exc:  # noqa: BLE001 - persist terminal task failures for the list page.
+            traceback.print_exc()
+            try:
+                self.update_report_task_progress(
+                    report_id,
+                    run_token=run_token,
+                    status="failed",
+                    progress=99,
+                    current_step="报告快照生成失败",
+                    error_message=str(exc),
+                )
+            except Exception:  # noqa: BLE001 - the task may have been deleted while running.
+                traceback.print_exc()
+        finally:
+            if claimed:
+                try:
+                    self.release_report_task_generation_claim(report_id, run_token)
+                except Exception:  # noqa: BLE001 - a deleted task has nothing left to release.
+                    traceback.print_exc()
+            with REPORT_TASK_LOCK:
+                REPORT_TASK_RUNNING.discard(report_id)
+
+    def start_report_task_async(self, report_id: str) -> None:
+        thread = threading.Thread(target=self.run_report_task_generation, args=(report_id,), daemon=True)
+        thread.start()
 
     def get_position_profile_map(self, titles: list[str]) -> dict[str, dict[str, Any]]:
         unique_titles = []
@@ -3045,9 +4739,10 @@ class PolicyContentState:
         try:
             rows = self.run_lengjing_query(
                 f"""
-                SELECT *
+                SELECT {POSITION_PROFILE_SELECT_SQL}
                 FROM lengjing.{POSITION_PROFILE_TABLE}
-                WHERE position_title IN ({title_sql})
+                WHERE {POSITION_PROFILE_CAPABILITY_WHERE}
+                  AND {POSITION_PROFILE_TITLE_SQL} IN ({title_sql})
                 """
             )
         except RuntimeError:
@@ -3060,7 +4755,160 @@ class PolicyContentState:
                 continue
             profile_map[title] = profile
             profile_map[normalize_position_profile_title(title)] = profile
+        missing_titles = [
+            title
+            for title in unique_titles
+            if title not in profile_map and normalize_position_profile_title(title) not in profile_map
+        ]
+        if missing_titles:
+            for title, profile in self.find_position_profiles_by_titles(missing_titles).items():
+                profile_title = str(profile.get("positionTitle") or "").strip()
+                if not profile_title:
+                    continue
+                profile_map[title] = profile
+                profile_map[normalize_position_profile_title(title)] = profile
+                profile_map[profile_title] = profile
+                profile_map[normalize_position_profile_title(profile_title)] = profile
         return profile_map
+
+    def get_all_position_profiles(self) -> list[dict[str, Any]]:
+        try:
+            rows = self.run_lengjing_query(
+                f"""
+                SELECT {POSITION_PROFILE_SELECT_SQL}
+                FROM lengjing.{POSITION_PROFILE_TABLE}
+                WHERE {POSITION_PROFILE_CAPABILITY_WHERE}
+                ORDER BY {POSITION_PROFILE_ID_SQL} ASC
+                """
+            )
+        except RuntimeError:
+            return []
+        return [position_profile_from_row(row) for row in rows]
+
+    @staticmethod
+    def position_profile_title_match_score(requested_title: str, profile_title: str) -> int:
+        requested = normalize_position_profile_title(requested_title)
+        profile = normalize_position_profile_title(profile_title)
+        if not requested or not profile:
+            return 1_000_000
+        if requested == profile:
+            return 0
+        if requested in profile or profile in requested:
+            return 10 + abs(len(requested) - len(profile))
+        loose_requested = requested.replace("无人机", "").replace("低空", "").replace("岗位", "")
+        loose_profile = profile.replace("无人机", "").replace("低空", "").replace("岗位", "")
+        if len(loose_requested) >= 2 and len(loose_profile) >= 2:
+            if loose_requested in {"飞手", "驾驶员", "操控员"} and "通用" in loose_profile:
+                return 50 + abs(len(loose_requested) - len(loose_profile))
+            if loose_requested == loose_profile:
+                return 100 + abs(len(requested) - len(profile))
+            if loose_requested in loose_profile or loose_profile in loose_requested:
+                return 200 + abs(len(loose_requested) - len(loose_profile))
+        return 1_000_000
+
+    def find_position_profiles_by_titles(self, titles: list[str]) -> dict[str, dict[str, Any]]:
+        profiles = self.get_all_position_profiles()
+        matched: dict[str, dict[str, Any]] = {}
+        used_ids: set[int] = set()
+        for title in titles:
+            clean_title = (clean_recruitment_job_name(title) or title or "").strip()
+            if not clean_title:
+                continue
+            candidates = sorted(
+                (
+                    (self.position_profile_title_match_score(clean_title, str(profile.get("positionTitle") or "")), profile)
+                    for profile in profiles
+                ),
+                key=lambda item: (
+                    item[0],
+                    int(item[1].get("positionId") or 0),
+                ),
+            )
+            if not candidates or candidates[0][0] >= 1_000_000:
+                continue
+            profile = candidates[0][1]
+            profile_id = int(profile.get("positionId") or 0)
+            if profile_id and profile_id in used_ids:
+                matched[clean_title] = profile
+                continue
+            if profile_id:
+                used_ids.add(profile_id)
+            matched[clean_title] = profile
+        return matched
+
+    def get_position_profiles_for_selection(
+        self,
+        position_ids: list[int],
+        position_titles: list[str],
+    ) -> list[dict[str, Any]]:
+        clauses: list[str] = []
+        if position_ids:
+            clauses.append(f"{POSITION_PROFILE_ID_SQL} IN ({sql_int_list(position_ids)})")
+        clean_titles = [
+            clean_recruitment_job_name(title) or title
+            for title in position_titles
+            if str(title or "").strip()
+        ]
+        if clean_titles:
+            title_sql = ", ".join(mysql_string_literal(title) for title in clean_titles)
+            clauses.append(f"{POSITION_PROFILE_TITLE_SQL} IN ({title_sql})")
+        if not clauses:
+            return []
+        try:
+            rows = self.run_lengjing_query(
+                f"""
+                SELECT {POSITION_PROFILE_SELECT_SQL}
+                FROM lengjing.{POSITION_PROFILE_TABLE}
+                WHERE {POSITION_PROFILE_CAPABILITY_WHERE}
+                  AND ({" OR ".join(f"({clause})" for clause in clauses)})
+                ORDER BY {POSITION_PROFILE_ID_SQL} ASC
+                """
+            )
+        except RuntimeError:
+            return []
+        profiles = [position_profile_from_row(row) for row in rows]
+        existing_ids = {int(profile.get("positionId") or 0) for profile in profiles}
+        existing_titles = {
+            normalize_position_profile_title(str(profile.get("positionTitle") or ""))
+            for profile in profiles
+        }
+        missing_titles = [
+            title
+            for title in clean_titles
+            if normalize_position_profile_title(title) not in existing_titles
+        ]
+        if missing_titles:
+            for profile in self.find_position_profiles_by_titles(missing_titles).values():
+                profile_id = int(profile.get("positionId") or 0)
+                if profile_id and profile_id in existing_ids:
+                    continue
+                profiles.append(profile)
+                if profile_id:
+                    existing_ids.add(profile_id)
+        order_by_id = {position_id: index for index, position_id in enumerate(position_ids)}
+        order_by_title = {
+            normalize_position_profile_title(title): index
+            for index, title in enumerate(clean_titles)
+        }
+        def selected_title_order(profile: dict[str, Any]) -> tuple[int, int]:
+            profile_title = str(profile.get("positionTitle") or "")
+            normalized_title = normalize_position_profile_title(profile_title)
+            if normalized_title in order_by_title:
+                return (order_by_title[normalized_title], 0)
+            scored = [
+                (self.position_profile_title_match_score(title, profile_title), index)
+                for index, title in enumerate(clean_titles)
+            ]
+            score, index = min(scored, default=(1_000_000, 10_000), key=lambda item: (item[0], item[1]))
+            return (index if score < 1_000_000 else 10_000, score)
+        return sorted(
+            profiles,
+            key=lambda profile: (
+                order_by_id.get(int(profile.get("positionId") or 0), 10_000),
+                selected_title_order(profile),
+                int(profile.get("positionId") or 0),
+            ),
+        )
 
     def enrich_rank_items_with_position_profiles(
         self,
@@ -3101,26 +4949,39 @@ class PolicyContentState:
         experience: str = "",
         requirement_text: str = "",
     ) -> dict[str, str]:
-        clean_requirement = section_sample_limit(strip_html_text(requirement_text or ""), 180) or ""
+        full_requirement = strip_html_text(requirement_text or "")
+        clean_requirement = full_requirement
+
+        def meaningful_part(value: str) -> str:
+            text = (value or "").strip(" ；;。")
+            text = re.split(
+                r"[；;。\n\r]\s*(?:学历|学历要求|教育背景|经验|经验要求|工作经验|岗位要求|招聘要求|任职要求|要求|岗位职责|职责)\s*[:：]",
+                text,
+                maxsplit=1,
+            )[0].strip(" ；;。")
+            return "" if re.fullmatch(r"[\d\s.、,，;；:：)）(（\-]+", text) else text
 
         def extract(labels: tuple[str, ...]) -> str:
             for label in labels:
-                pattern = rf"(?:^|[；;。\n\r\s]){re.escape(label)}\s*[:：]\s*(.*?)(?=[；;。\n\r]\s*(?:学历|学历要求|经验|经验要求|要求|岗位要求|招聘要求|岗位职责|职责)\s*[:：]|$)"
+                pattern = rf"(?:^|[；;。\n\r\s]){re.escape(label)}\s*[:：]\s*(.*?)(?=[；;。\n\r]\s*(?:学历|学历要求|教育背景|经验|经验要求|工作经验|岗位要求|招聘要求|任职要求|要求|岗位职责|职责)\s*[:：]|$)"
                 match = re.search(pattern, clean_requirement)
                 if match:
-                    return match.group(1).strip(" ；;。")
+                    part = meaningful_part(match.group(1))
+                    if part:
+                        return part
             return ""
 
         education = section_null_if_blank(qualification) or extract(("学历", "学历要求", "教育背景"))
         exp = section_null_if_blank(experience) or extract(("经验", "经验要求", "工作经验"))
         responsibility = (
-            extract(("要求", "岗位要求", "招聘要求", "岗位职责", "职责"))
+            extract(("岗位职责", "职责"))
+            or extract(("要求", "岗位要求", "招聘要求"))
             or clean_requirement
         )
         return {
             "educationRequirement": education or "",
             "experienceRequirement": exp or "",
-            "responsibilityRequirement": responsibility or "",
+            "responsibilityRequirement": section_sample_limit(responsibility, 180) or "",
         }
 
     def get_key_enterprise_recruitment(self, limit: int = 6) -> dict[str, Any]:
@@ -4319,7 +6180,7 @@ class PolicyContentState:
         ]
         enterprise_types = [
             {
-                "category": row.get("category") or "未知/未标注",
+                    "category": row.get("category") or "类型未登记",
                 "count": _safe_int(row.get("count")),
                 "percent": float(row.get("percent", "0") or 0),
                 "color": ENTERPRISE_TYPE_COLORS.get(row.get("category") or "", "#9aa7b6"),
@@ -5205,6 +7066,7 @@ class PolicyContentState:
             for item in [*national_ranked[:profile_lookup_limit], *regional_ranked[:profile_lookup_limit]]
         ]
         position_profile_map = self.get_position_profile_map(profile_titles)
+        selected_position_profiles = self.get_position_profiles_for_selection(position_ids, position_titles)
         for item in national_ranked:
             item.update(best_position_category(national_category_counts, str(item.get("title") or "")))
             item["position_category_l1"] = item.get("positionCategoryL1") or ""
@@ -5347,6 +7209,679 @@ class PolicyContentState:
             "regional": regional,
             "nationalComparison": national_comparison,
             "otherTitles": other_titles,
+            "selectedPositionProfiles": selected_position_profiles,
+        }
+
+    def get_conclusion_job_demand_data(
+        self,
+        raw_region: str | None = None,
+        raw_province: str | None = None,
+        raw_city: str | None = None,
+        raw_district: str | None = None,
+        raw_major: str | None = None,
+    ) -> dict[str, Any]:
+        rank_payload = self.get_talent_demand_rank(
+            raw_province=raw_province,
+            raw_city=raw_city,
+            raw_district=raw_district,
+            raw_region=raw_region,
+            raw_major=raw_major,
+            limit=20,
+        )
+        scope = rank_payload.get("scope") if isinstance(rank_payload.get("scope"), dict) else {}
+        regional_rows = [
+            item
+            for item in (rank_payload.get("regional") or rank_payload.get("chartRows") or [])
+            if isinstance(item, dict)
+        ][:20]
+        category_counts: dict[str, int] = {}
+        for row in regional_rows:
+            category = str(
+                row.get("positionCategoryL2")
+                or row.get("position_category_l2")
+                or row.get("positionCategoryL1")
+                or row.get("position_category_l1")
+                or ""
+            ).strip()
+            if not category:
+                continue
+            category_counts[category] = category_counts.get(category, 0) + _safe_int(row.get("count"))
+        low_demand_candidates = []
+        tech_keywords = ("研发", "算法", "产品", "设计", "工程师", "测试", "结构", "硬件", "软件", "Slam", "SLAM")
+        for row in reversed(regional_rows):
+            title = str(row.get("title") or row.get("label") or "").strip()
+            category_text = f"{row.get('positionCategoryL1') or ''}{row.get('positionCategoryL2') or ''}"
+            if any(keyword in title or keyword in category_text for keyword in tech_keywords):
+                low_demand_candidates.append(row)
+            if len(low_demand_candidates) >= 2:
+                break
+        if len(low_demand_candidates) < 2:
+            low_demand_candidates = regional_rows[-2:] if len(regional_rows) >= 2 else regional_rows
+        return {
+            "section": CONCLUSION_JOB_DEMAND_SECTION,
+            "topic": "岗位需求",
+            "scope": {
+                "region": scope.get("region") or raw_region or None,
+                "province": scope.get("province") or raw_province or None,
+                "city": scope.get("city") or format_talent_demand_city_scope(raw_city or "") or None,
+                "district": scope.get("district") or raw_district or None,
+                "scopeLabel": scope.get("scopeLabel") or raw_region or raw_province or "全国",
+                "major": raw_major or None,
+                "rankScope": scope.get("regionalRankScope") or {},
+            },
+            "regionalJobTotal": _safe_int((rank_payload.get("total") or {}).get("regionalJobCount") or rank_payload.get("jobSampleCount")),
+            "regionalTop20Jobs": regional_rows,
+            "regionalTop5Jobs": regional_rows[:5],
+            "lowDemandJobs": low_demand_candidates,
+            "categoryDistribution": [
+                {"category": key, "count": value}
+                for key, value in sorted(category_counts.items(), key=lambda item: (-item[1], item[0]))[:8]
+            ],
+            "source": {
+                "jobApi": "/api/talent-demand-rank",
+                "jobTable": "ylt_claw_jobs",
+                "jobMatchTable": "ylt_claw_job_position_relation",
+                "rankScope": "current region all matched jobs top20",
+                "positionFilter": "not applied for conclusion item 2",
+            },
+        }
+
+    def build_conclusion_job_demand_messages(self, data: dict[str, Any]) -> list[dict[str, str]]:
+        compact = json.dumps(data, ensure_ascii=False, separators=(",", ":"))[:12000]
+        scope = data.get("scope") if isinstance(data.get("scope"), dict) else {}
+        scope_label = str(scope.get("scopeLabel") or "所选区域")
+        return [
+            {
+                "role": "system",
+                "content": (
+                    "你是低空经济人才需求调研报告编辑。只输出一个 JSON 对象，不要 Markdown。"
+                    "必须严格基于用户提供的结构化数据库结果生成第五章调研结论第二条。"
+                    "不能保留“老师选择的区域”等占位文字，不能编造数据库外的岗位、人数、比例。"
+                    "正文只分析岗位需求结构，不写产业规模、样本覆盖或对策建议。"
+                ),
+            },
+            {
+                "role": "user",
+                "content": (
+                    f"当前区域：{scope_label}\n"
+                    f"结构化数据：{compact}\n\n"
+                    "请仿照以下结构生成，但全部变量必须来自结构化数据：\n"
+                    "标题示例：岗位需求呈现“应用型人才主导、梯度化分布”格局，培训与作业执行类岗位需求最为迫切\n"
+                    "正文句式示例：基于XX地区重点岗位招聘数据，需求量排名前20的岗位中，以A、B、C等岗位类别为主，前五位依次为岗位1（X人）、岗位2（X人）……。这表明……与此同时，岗位A（X人）、岗位B（X人）等研发设计类岗位需求较少，反映出XX地区……。\n\n"
+                    "输出严格 JSON："
+                    "{\"heading\":\"以2.开头的完整小标题，35-60字，必须根据数据概括岗位需求特征\","
+                    "\"content\":\"一段正式报告文字，220-320字，必须包含当前区域、需求量排名前20口径、主导岗位类别、前五岗位及人数、低需求岗位或研发类岗位判断。不要出现英文键名，不要写来源编号。\","
+                    "\"findings\":[{\"type\":\"数据特征\",\"point\":\"中文要点\",\"evidence\":[\"具体数据\"]}],"
+                    "\"conclusions\":[{\"claim\":\"结论\",\"evidence\":[\"依据\"],\"risk\":\"\",\"recommendation\":\"\"}]}"
+                ),
+            },
+        ]
+
+    def conclusion_job_demand_fallback(self, data: dict[str, Any], error: Exception | None = None) -> dict[str, Any]:
+        scope = data.get("scope") if isinstance(data.get("scope"), dict) else {}
+        scope_label = str(scope.get("scopeLabel") or "所选区域")
+        top5 = [item for item in data.get("regionalTop5Jobs") or [] if isinstance(item, dict)]
+        low_jobs = [item for item in data.get("lowDemandJobs") or [] if isinstance(item, dict)]
+        categories = [
+            str(item.get("category") or "").strip()
+            for item in data.get("categoryDistribution") or []
+            if isinstance(item, dict) and str(item.get("category") or "").strip()
+        ]
+        category_text = "、".join(categories[:3]) or "应用服务类、作业执行类和市场销售类"
+        top5_text = "、".join(
+            f"{str(item.get('title') or item.get('label') or '').strip()}（{_safe_int(item.get('count'))}人）"
+            for item in top5
+            if str(item.get("title") or item.get("label") or "").strip()
+        ) or "暂无有效岗位排名"
+        low_text = "、".join(
+            f"{str(item.get('title') or item.get('label') or '').strip()}（{_safe_int(item.get('count'))}人）"
+            for item in low_jobs
+            if str(item.get("title") or item.get("label") or "").strip()
+        )
+        low_sentence = (
+            f"与此同时，{low_text}等研发设计或复合管理类岗位需求相对较少，"
+            if low_text else
+            "与此同时，研发设计或复合管理类岗位在前20中占比相对有限，"
+        )
+        heading = "2.岗位需求呈现“应用型人才主导、梯度化分布”格局，培训与作业执行类岗位需求最为迫切"
+        content = (
+            f"基于{scope_label}重点岗位招聘数据，需求量排名前20的岗位中，以{category_text}岗位为主，"
+            f"前五位依次为{top5_text}。这表明当前低空经济产业对一线实操型、教学培训型和市场拓展型人才的需求更为迫切，"
+            "企业用人重心集中在能够直接产生服务交付和业务收入的落地执行环节。"
+            f"{low_sentence}反映出{scope_label}产业生态更偏向运营服务、集成应用和市场推广，"
+            "高端研发岗位释放规模仍低于应用交付类岗位。"
+        )
+        return {
+            "heading": heading,
+            "content": content,
+            "findings": [{"type": "数据特征", "point": f"{scope_label}岗位前20以{category_text}为主。", "evidence": [top5_text]}],
+            "conclusions": [{"claim": "岗位需求以应用型、实操型和服务交付型人才为主。", "evidence": [top5_text], "risk": "", "recommendation": ""}],
+            "fallback": True,
+            "fallbackReason": str(error) if error else "",
+        }
+
+    def call_conclusion_job_demand_llm(self, data: dict[str, Any]) -> dict[str, Any]:
+        api_key = os.getenv("DEEPSEEK_API_KEY", "")
+        if not api_key:
+            raise RuntimeError("missing DEEPSEEK_API_KEY")
+        try:
+            from deepseek_web_chat import DEFAULT_BASE_URL as DEEPSEEK_BASE_URL
+            from deepseek_web_chat import DEFAULT_MODEL as DEEPSEEK_MODEL
+            from deepseek_web_chat import call_deepseek_chat
+        except Exception as exc:  # noqa: BLE001
+            raise RuntimeError(f"deepseek_web_chat import failed: {exc}") from exc
+        answer = call_deepseek_chat(
+            self.build_conclusion_job_demand_messages(data),
+            base_url=os.getenv("DEEPSEEK_BASE_URL", DEEPSEEK_BASE_URL),
+            api_key=api_key,
+            model=os.getenv("DEEPSEEK_MODEL", DEEPSEEK_MODEL),
+            timeout=90,
+            temperature=0.2,
+            attempts=2,
+        )
+        parsed = _parse_section_analysis_response(str(answer or ""))
+        if not parsed.get("content"):
+            raise RuntimeError("conclusion job demand content is empty")
+        if not str(parsed.get("heading") or "").strip().startswith("2."):
+            parsed["heading"] = "2." + str(parsed.get("heading") or "岗位需求呈现应用型人才主导特征").lstrip("1234567890.、 ")
+        return parsed
+
+    def get_conclusion_job_demand_analysis(
+        self,
+        raw_region: str | None = None,
+        raw_province: str | None = None,
+        raw_city: str | None = None,
+        raw_district: str | None = None,
+        raw_major: str | None = None,
+    ) -> dict[str, Any]:
+        data = self.get_conclusion_job_demand_data(raw_region, raw_province, raw_city, raw_district, raw_major)
+        cache_key = hashlib.sha256(("conclusion-job-demand-v1|" + _stable_json(data.get("scope", {})) + "|" + str(data.get("regionalJobTotal") or 0)).encode("utf-8")).hexdigest()
+        cached = _section_analysis_cache.get(cache_key)
+        if cached:
+            analysis = {**cached, "cached": True}
+        else:
+            try:
+                analysis = self.call_conclusion_job_demand_llm(data)
+            except Exception as exc:  # noqa: BLE001
+                traceback.print_exc()
+                analysis = self.conclusion_job_demand_fallback(data, exc)
+            _section_analysis_cache[cache_key] = analysis
+        return {
+            "section": CONCLUSION_JOB_DEMAND_SECTION,
+            "province": raw_province or None,
+            "major": raw_major or None,
+            "data": data,
+            "heading": analysis["heading"],
+            "findings": analysis.get("findings") or [],
+            "conclusions": analysis.get("conclusions") or [],
+            "content": analysis["content"],
+            "sources": analysis.get("sources") or [],
+            "cached": bool(analysis.get("cached")),
+            "fallback": bool(analysis.get("fallback")),
+            "fallbackReason": analysis.get("fallbackReason") or "",
+            "generatedAt": datetime.now().astimezone().isoformat(timespec="seconds"),
+        }
+
+    @staticmethod
+    def conclusion_distribution_top_items(distribution: list[dict[str, Any]], limit: int = 3) -> list[dict[str, Any]]:
+        rows = [item for item in distribution if isinstance(item, dict)]
+        return sorted(
+            [
+                {
+                    "label": str(item.get("label") or item.get("name") or item.get("level") or "").strip(),
+                    "count": _safe_int(item.get("count")),
+                    "percent": float(item.get("percent") or 0),
+                }
+                for item in rows
+                if str(item.get("label") or item.get("name") or item.get("level") or "").strip()
+            ],
+            key=lambda item: (-item["count"], item["label"]),
+        )[:limit]
+
+    def get_conclusion_education_experience_data(
+        self,
+        raw_region: str | None = None,
+        raw_province: str | None = None,
+        raw_city: str | None = None,
+        raw_district: str | None = None,
+        raw_major: str | None = None,
+    ) -> dict[str, Any]:
+        education = self.get_education_distribution(
+            raw_region=raw_region,
+            raw_province=raw_province,
+            raw_city=raw_city,
+            raw_district=raw_district,
+        )
+        experience = self.get_experience_distribution(
+            raw_region=raw_region,
+            raw_province=raw_province,
+            raw_city=raw_city,
+            raw_district=raw_district,
+        )
+        scope = education.get("scope") if isinstance(education.get("scope"), dict) else {}
+        education_distribution = [item for item in education.get("distribution") or [] if isinstance(item, dict)]
+        experience_distribution = [item for item in experience.get("distribution") or [] if isinstance(item, dict)]
+        edu_top = self.conclusion_distribution_top_items(education_distribution, 5)
+        exp_top = self.conclusion_distribution_top_items(experience_distribution, 5)
+        edu_pct = {str(item.get("label") or ""): float(item.get("percent") or 0) for item in education_distribution}
+        exp_pct = {str(item.get("label") or ""): float(item.get("percent") or 0) for item in experience_distribution}
+        college_bachelor_percent = round(edu_pct.get("大专", 0) + edu_pct.get("本科", 0), 2)
+        entry_experience_percent = round(exp_pct.get("无经验", 0) + exp_pct.get("1-3年", 0), 2)
+        senior_experience_percent = round(exp_pct.get("3-5年", 0) + exp_pct.get("5-10年", 0) + exp_pct.get("10年以上", 0), 2)
+        return {
+            "section": CONCLUSION_EDUCATION_EXPERIENCE_SECTION,
+            "topic": "学历与经验要求",
+            "scope": {
+                "region": scope.get("region") or raw_region or None,
+                "province": scope.get("province") or raw_province or None,
+                "city": scope.get("city") or format_talent_demand_city_scope(raw_city or "") or None,
+                "district": scope.get("district") or raw_district or None,
+                "scopeLabel": scope.get("scopeLabel") or raw_region or raw_province or "全国",
+                "major": raw_major or None,
+            },
+            "educationTotal": _safe_int(education.get("total")),
+            "experienceTotal": _safe_int(experience.get("total")),
+            "educationDistribution": education_distribution,
+            "experienceDistribution": experience_distribution,
+            "educationTop": edu_top,
+            "experienceTop": exp_top,
+            "collegeBachelorPercent": college_bachelor_percent,
+            "entryExperiencePercent": entry_experience_percent,
+            "seniorExperiencePercent": senior_experience_percent,
+            "source": {
+                "educationApi": "/api/education-distribution",
+                "experienceApi": "/api/experience-distribution",
+                "jobTable": "ylt_claw_jobs",
+                "scope": "current region all low-altitude matched jobs",
+            },
+        }
+
+    def build_conclusion_education_experience_messages(self, data: dict[str, Any]) -> list[dict[str, str]]:
+        compact = json.dumps(data, ensure_ascii=False, separators=(",", ":"))[:12000]
+        scope = data.get("scope") if isinstance(data.get("scope"), dict) else {}
+        scope_label = str(scope.get("scopeLabel") or "所选区域")
+        return [
+            {
+                "role": "system",
+                "content": (
+                    "你是低空经济人才需求调研报告编辑。只输出一个 JSON 对象，不要 Markdown。"
+                    "必须严格基于结构化数据库结果生成第五章调研结论第三条。"
+                    "不能编造比例，不能保留占位文字。正文只分析学历与经验要求。"
+                ),
+            },
+            {
+                "role": "user",
+                "content": (
+                    f"当前区域：{scope_label}\n"
+                    f"结构化数据：{compact}\n\n"
+                    "请仿照用户示例结构生成：先概括学历主导层级及合计占比，再说明不同学历对应岗位能力层级，最后分析经验主导层级和3年以上经验需求。"
+                    "输出严格 JSON："
+                    "{\"heading\":\"以3.开头的完整小标题，35-60字，必须根据学历和经验数据概括特征\","
+                    "\"content\":\"一段正式报告文字，220-320字，必须包含区域名称、学历主导层级及比例、经验主导层级及比例、3年以上经验占比或变化判断。不要写来源编号。\","
+                    "\"findings\":[{\"type\":\"数据特征\",\"point\":\"中文要点\",\"evidence\":[\"具体数据\"]}],"
+                    "\"conclusions\":[{\"claim\":\"结论\",\"evidence\":[\"依据\"],\"risk\":\"\",\"recommendation\":\"\"}]}"
+                ),
+            },
+        ]
+
+    def conclusion_education_experience_fallback(self, data: dict[str, Any], error: Exception | None = None) -> dict[str, Any]:
+        scope = data.get("scope") if isinstance(data.get("scope"), dict) else {}
+        scope_label = str(scope.get("scopeLabel") or "所选区域")
+        edu_top = [item for item in data.get("educationTop") or [] if isinstance(item, dict)]
+        exp_top = [item for item in data.get("experienceTop") or [] if isinstance(item, dict)]
+        edu_text = "和".join(str(item.get("label") or "") for item in edu_top[:2] if str(item.get("label") or "")) or "大专和本科"
+        exp_text = "和".join(str(item.get("label") or "") for item in exp_top[:2] if str(item.get("label") or "")) or "无经验和1-3年"
+        edu_detail = "、".join(f"{item.get('label')}（{float(item.get('percent') or 0):.2f}%）" for item in edu_top[:3])
+        exp_detail = "、".join(f"{item.get('label')}（{float(item.get('percent') or 0):.2f}%）" for item in exp_top[:3])
+        heading = "3.学历与经验要求呈现“大专本科为主体、实操与研发分层次”的用人特征"
+        content = (
+            f"综合{scope_label}招聘数据，低空产业企业岗位学历要求以{edu_text}为主，主要层级分布为{edu_detail}，"
+            f"其中大专与本科合计占比为{float(data.get('collegeBachelorPercent') or 0):.2f}%。"
+            "这说明企业既需要面向飞行操作、设备维护、现场作业等环节的实操型人才，也需要支撑技术研发、方案设计和项目管理的复合型人才。"
+            f"在经验要求方面，{exp_text}岗位占据主体，主要分布为{exp_detail}，"
+            f"无经验与1-3年合计占比为{float(data.get('entryExperiencePercent') or 0):.2f}%，"
+            f"3年以上经验需求占比为{float(data.get('seniorExperiencePercent') or 0):.2f}%。"
+            "整体看，行业仍具备较强新人吸纳能力，但技术服务、研发设计和管理类岗位对经验积累的依赖更高。"
+        )
+        return {
+            "heading": heading,
+            "content": content,
+            "findings": [{"type": "数据特征", "point": f"{scope_label}学历以{edu_text}为主，经验以{exp_text}为主。", "evidence": [edu_detail, exp_detail]}],
+            "conclusions": [{"claim": "学历与经验要求呈现实操型和研发型人才分层配置。", "evidence": [edu_detail, exp_detail], "risk": "", "recommendation": ""}],
+            "fallback": True,
+            "fallbackReason": str(error) if error else "",
+        }
+
+    def call_conclusion_education_experience_llm(self, data: dict[str, Any]) -> dict[str, Any]:
+        api_key = os.getenv("DEEPSEEK_API_KEY", "")
+        if not api_key:
+            raise RuntimeError("missing DEEPSEEK_API_KEY")
+        try:
+            from deepseek_web_chat import DEFAULT_BASE_URL as DEEPSEEK_BASE_URL
+            from deepseek_web_chat import DEFAULT_MODEL as DEEPSEEK_MODEL
+            from deepseek_web_chat import call_deepseek_chat
+        except Exception as exc:  # noqa: BLE001
+            raise RuntimeError(f"deepseek_web_chat import failed: {exc}") from exc
+        answer = call_deepseek_chat(
+            self.build_conclusion_education_experience_messages(data),
+            base_url=os.getenv("DEEPSEEK_BASE_URL", DEEPSEEK_BASE_URL),
+            api_key=api_key,
+            model=os.getenv("DEEPSEEK_MODEL", DEEPSEEK_MODEL),
+            timeout=90,
+            temperature=0.2,
+            attempts=2,
+        )
+        parsed = _parse_section_analysis_response(str(answer or ""))
+        if not parsed.get("content"):
+            raise RuntimeError("conclusion education experience content is empty")
+        if not str(parsed.get("heading") or "").strip().startswith("3."):
+            parsed["heading"] = "3." + str(parsed.get("heading") or "学历与经验要求呈现分层配置特征").lstrip("1234567890.、 ")
+        return parsed
+
+    def get_conclusion_education_experience_analysis(
+        self,
+        raw_region: str | None = None,
+        raw_province: str | None = None,
+        raw_city: str | None = None,
+        raw_district: str | None = None,
+        raw_major: str | None = None,
+    ) -> dict[str, Any]:
+        data = self.get_conclusion_education_experience_data(raw_region, raw_province, raw_city, raw_district, raw_major)
+        cache_key = hashlib.sha256(("conclusion-education-experience-v1|" + _stable_json(data.get("scope", {})) + "|" + str(data.get("educationTotal") or 0) + "|" + str(data.get("experienceTotal") or 0)).encode("utf-8")).hexdigest()
+        cached = _section_analysis_cache.get(cache_key)
+        if cached:
+            analysis = {**cached, "cached": True}
+        else:
+            try:
+                analysis = self.call_conclusion_education_experience_llm(data)
+            except Exception as exc:  # noqa: BLE001
+                traceback.print_exc()
+                analysis = self.conclusion_education_experience_fallback(data, exc)
+            _section_analysis_cache[cache_key] = analysis
+        return {
+            "section": CONCLUSION_EDUCATION_EXPERIENCE_SECTION,
+            "province": raw_province or None,
+            "major": raw_major or None,
+            "data": data,
+            "heading": analysis["heading"],
+            "findings": analysis.get("findings") or [],
+            "conclusions": analysis.get("conclusions") or [],
+            "content": analysis["content"],
+            "sources": analysis.get("sources") or [],
+            "cached": bool(analysis.get("cached")),
+            "fallback": bool(analysis.get("fallback")),
+            "fallbackReason": analysis.get("fallbackReason") or "",
+            "generatedAt": datetime.now().astimezone().isoformat(timespec="seconds"),
+        }
+
+    def get_selected_position_titles_for_conclusion(
+        self,
+        raw_position_titles: str | None = None,
+        raw_position_ids: str | None = None,
+        raw_l1_ids: str | None = None,
+        raw_l2_ids: str | None = None,
+        raw_l3_ids: str | None = None,
+    ) -> list[str]:
+        specs = self.selected_position_row_specs(
+            raw_position_titles=raw_position_titles,
+            raw_position_ids=raw_position_ids,
+            raw_l1_ids=raw_l1_ids,
+            raw_l2_ids=raw_l2_ids,
+            raw_l3_ids=raw_l3_ids,
+        )
+        titles: list[str] = []
+        seen: set[str] = set()
+        for spec in specs:
+            title = str(spec.get("positionTitle") or spec.get("jobName") or "").strip()
+            if title and title not in seen:
+                seen.add(title)
+                titles.append(title)
+        for title in split_query_list(raw_position_titles):
+            clean = clean_recruitment_job_name(title) or title
+            if clean and clean not in seen:
+                seen.add(clean)
+                titles.append(clean)
+        return titles[:10]
+
+    @staticmethod
+    def compact_position_profile(profile: dict[str, Any]) -> dict[str, Any]:
+        skill_points: list[str] = []
+        for key in ("skillFlightPoints", "skillMaintenancePoints", "skillDataPoints", "skillApplicationPoints", "skillSoftPoints"):
+            values = profile.get(key)
+            if isinstance(values, list):
+                skill_points.extend(str(item).strip() for item in values if str(item or "").strip())
+        quality_points: list[str] = []
+        for key in ("qualitySafetyPoints", "qualityResponsibilityPoints", "qualityRigorPoints", "qualityResiliencePoints", "qualityTeamworkPoints"):
+            values = profile.get(key)
+            if isinstance(values, list):
+                quality_points.extend(str(item).strip() for item in values if str(item or "").strip())
+        return {
+            "positionTitle": profile.get("positionTitle") or "",
+            "positionType": profile.get("positionType") or "",
+            "jobDutyShort": profile.get("jobDutyShort") or "",
+            "knowledgePoints": (profile.get("knowledgePoints") or [])[:5] if isinstance(profile.get("knowledgePoints"), list) else [],
+            "skillPoints": skill_points[:8],
+            "qualityPoints": quality_points[:6],
+            "certificateText": profile.get("certificateText") or "",
+        }
+
+    def get_conclusion_capability_data(
+        self,
+        raw_region: str | None = None,
+        raw_province: str | None = None,
+        raw_city: str | None = None,
+        raw_district: str | None = None,
+        raw_major: str | None = None,
+        raw_position_titles: str | None = None,
+        raw_position_ids: str | None = None,
+        raw_l1_ids: str | None = None,
+        raw_l2_ids: str | None = None,
+        raw_l3_ids: str | None = None,
+    ) -> dict[str, Any]:
+        titles = self.get_selected_position_titles_for_conclusion(
+            raw_position_titles=raw_position_titles,
+            raw_position_ids=raw_position_ids,
+            raw_l1_ids=raw_l1_ids,
+            raw_l2_ids=raw_l2_ids,
+            raw_l3_ids=raw_l3_ids,
+        )
+        if not titles:
+            rank_payload = self.get_talent_demand_rank(
+                raw_region=raw_region,
+                raw_province=raw_province,
+                raw_city=raw_city,
+                raw_district=raw_district,
+                raw_major=raw_major,
+                limit=5,
+            )
+            titles = [
+                str(item.get("title") or "").strip()
+                for item in rank_payload.get("regional") or []
+                if isinstance(item, dict) and str(item.get("title") or "").strip()
+            ][:5]
+        profile_map = self.get_position_profile_map(titles)
+        profiles = []
+        for title in titles:
+            profile = profile_map.get(title) or profile_map.get(normalize_position_profile_title(title))
+            if profile:
+                profiles.append(self.compact_position_profile(profile))
+            else:
+                profiles.append({
+                    "positionTitle": title,
+                    "positionType": "",
+                    "jobDutyShort": talent_rank_responsibility_from_title(title),
+                    "knowledgePoints": ["航空法规与安全规范", "无人机系统构成与任务流程"],
+                    "skillPoints": ["飞行操作", "技术支持", "数据采集与处理", "现场沟通与应急处置"],
+                    "qualityPoints": ["安全意识", "责任意识", "团队协作", "持续学习"],
+                    "certificateText": "结合岗位方向，优先具备CAAC无人机操控员执照、行业培训认证或相关职业技能等级证书。",
+                })
+        all_skills: dict[str, int] = {}
+        all_quality: dict[str, int] = {}
+        cert_texts: list[str] = []
+        for profile in profiles:
+            for item in profile.get("skillPoints") or []:
+                all_skills[str(item)] = all_skills.get(str(item), 0) + 1
+            for item in profile.get("qualityPoints") or []:
+                all_quality[str(item)] = all_quality.get(str(item), 0) + 1
+            cert = str(profile.get("certificateText") or "").strip()
+            if cert:
+                cert_texts.append(cert)
+        return {
+            "section": CONCLUSION_CAPABILITY_SECTION,
+            "topic": "岗位能力要求",
+            "scope": {
+                "region": raw_region or None,
+                "province": raw_province or None,
+                "city": format_talent_demand_city_scope(raw_city or "") if raw_city else None,
+                "district": raw_district or None,
+                "scopeLabel": raw_region or raw_province or "全国",
+                "major": raw_major or None,
+            },
+            "selectedPositions": titles,
+            "profiles": profiles,
+            "topSkillPoints": [
+                {"name": key, "count": value}
+                for key, value in sorted(all_skills.items(), key=lambda item: (-item[1], item[0]))[:8]
+            ],
+            "topQualityPoints": [
+                {"name": key, "count": value}
+                for key, value in sorted(all_quality.items(), key=lambda item: (-item[1], item[0]))[:6]
+            ],
+            "certificateTexts": cert_texts[:5],
+            "source": {
+                "profileTable": POSITION_PROFILE_TABLE,
+                "fallbackRule": "missing profile uses title-based capability fallback",
+            },
+        }
+
+    def build_conclusion_capability_messages(self, data: dict[str, Any]) -> list[dict[str, str]]:
+        compact = json.dumps(data, ensure_ascii=False, separators=(",", ":"))[:12000]
+        return [
+            {
+                "role": "system",
+                "content": (
+                    "你是低空经济人才需求调研报告编辑。只输出一个 JSON 对象，不要 Markdown。"
+                    "必须严格基于结构化岗位能力画像生成第五章调研结论第四条。"
+                    "不能编造证书或技能，不能保留占位文字。正文只分析岗位能力要求。"
+                ),
+            },
+            {
+                "role": "user",
+                "content": (
+                    f"结构化数据：{compact}\n\n"
+                    "请仿照用户示例结构生成：先概括软硬兼修或复合型能力，再写知识、技能、工具/证书和职业素养，最后用一个选中岗位举例。"
+                    "输出严格 JSON："
+                    "{\"heading\":\"以4.开头的完整小标题，35-60字，必须根据能力画像概括特征\","
+                    "\"content\":\"一段正式报告文字，220-320字，必须包含选中岗位、主要技能点、职业素养点、证书或工具要求，并以一个选中岗位为例。不要写来源编号。\","
+                    "\"findings\":[{\"type\":\"数据特征\",\"point\":\"中文要点\",\"evidence\":[\"具体数据\"]}],"
+                    "\"conclusions\":[{\"claim\":\"结论\",\"evidence\":[\"依据\"],\"risk\":\"\",\"recommendation\":\"\"}]}"
+                ),
+            },
+        ]
+
+    def conclusion_capability_fallback(self, data: dict[str, Any], error: Exception | None = None) -> dict[str, Any]:
+        profiles = [item for item in data.get("profiles") or [] if isinstance(item, dict)]
+        first = profiles[0] if profiles else {}
+        positions = [str(item).strip() for item in data.get("selectedPositions") or [] if str(item).strip()]
+        position_text = "、".join(positions[:3]) or "低空相关岗位"
+        skills = [str(item.get("name") or "").strip() for item in data.get("topSkillPoints") or [] if isinstance(item, dict) and str(item.get("name") or "").strip()]
+        qualities = [str(item.get("name") or "").strip() for item in data.get("topQualityPoints") or [] if isinstance(item, dict) and str(item.get("name") or "").strip()]
+        cert = (data.get("certificateTexts") or ["结合岗位方向，优先具备CAAC无人机操控员执照或相关职业技能等级证书。"])[0]
+        example_title = str(first.get("positionTitle") or (positions[0] if positions else "典型岗位"))
+        heading = "4.岗位能力要求呈现“软硬兼修、术业专攻”的复合型特征"
+        content = (
+            f"围绕{position_text}等选中岗位，低空产业企业对人才能力的要求呈现知识、技能、素养和证书协同并重的特征。"
+            f"技术技能方面，岗位普遍强调{ '、'.join(skills[:5]) or '飞行操作、技术支持、数据采集与处理' }等能力，"
+            "既要求从业者能够完成现场任务交付，也要求具备设备调试、数据处理和异常处置能力。"
+            f"职业素养方面，企业更关注{ '、'.join(qualities[:4]) or '安全意识、责任意识、团队协作和持续学习' }等表现。"
+            f"工具与证书方面，{cert}"
+            f"以{example_title}岗位为例，该岗位通常集任务执行、技术支持、安全管理和客户沟通于一体，对从业者的综合素养提出了较高要求。"
+        )
+        return {
+            "heading": heading,
+            "content": content,
+            "findings": [{"type": "数据特征", "point": f"选中岗位能力要求集中于{ '、'.join(skills[:3]) or '飞行操作、技术支持、数据处理' }。", "evidence": [position_text]}],
+            "conclusions": [{"claim": "岗位能力要求呈现技术技能与职业素养并重的复合型特征。", "evidence": [position_text], "risk": "", "recommendation": ""}],
+            "fallback": True,
+            "fallbackReason": str(error) if error else "",
+        }
+
+    def call_conclusion_capability_llm(self, data: dict[str, Any]) -> dict[str, Any]:
+        api_key = os.getenv("DEEPSEEK_API_KEY", "")
+        if not api_key:
+            raise RuntimeError("missing DEEPSEEK_API_KEY")
+        try:
+            from deepseek_web_chat import DEFAULT_BASE_URL as DEEPSEEK_BASE_URL
+            from deepseek_web_chat import DEFAULT_MODEL as DEEPSEEK_MODEL
+            from deepseek_web_chat import call_deepseek_chat
+        except Exception as exc:  # noqa: BLE001
+            raise RuntimeError(f"deepseek_web_chat import failed: {exc}") from exc
+        answer = call_deepseek_chat(
+            self.build_conclusion_capability_messages(data),
+            base_url=os.getenv("DEEPSEEK_BASE_URL", DEEPSEEK_BASE_URL),
+            api_key=api_key,
+            model=os.getenv("DEEPSEEK_MODEL", DEEPSEEK_MODEL),
+            timeout=90,
+            temperature=0.2,
+            attempts=2,
+        )
+        parsed = _parse_section_analysis_response(str(answer or ""))
+        if not parsed.get("content"):
+            raise RuntimeError("conclusion capability content is empty")
+        if not str(parsed.get("heading") or "").strip().startswith("4."):
+            parsed["heading"] = "4." + str(parsed.get("heading") or "岗位能力要求呈现复合型特征").lstrip("1234567890.、 ")
+        return parsed
+
+    def get_conclusion_capability_analysis(
+        self,
+        raw_region: str | None = None,
+        raw_province: str | None = None,
+        raw_city: str | None = None,
+        raw_district: str | None = None,
+        raw_major: str | None = None,
+        raw_position_titles: str | None = None,
+        raw_position_ids: str | None = None,
+        raw_l1_ids: str | None = None,
+        raw_l2_ids: str | None = None,
+        raw_l3_ids: str | None = None,
+    ) -> dict[str, Any]:
+        data = self.get_conclusion_capability_data(
+            raw_region,
+            raw_province,
+            raw_city,
+            raw_district,
+            raw_major,
+            raw_position_titles,
+            raw_position_ids,
+            raw_l1_ids,
+            raw_l2_ids,
+            raw_l3_ids,
+        )
+        cache_key = hashlib.sha256(("conclusion-capability-v1|" + _stable_json(data.get("selectedPositions", [])) + "|" + _stable_json(data.get("scope", {}))).encode("utf-8")).hexdigest()
+        cached = _section_analysis_cache.get(cache_key)
+        if cached:
+            analysis = {**cached, "cached": True}
+        else:
+            try:
+                analysis = self.call_conclusion_capability_llm(data)
+            except Exception as exc:  # noqa: BLE001
+                traceback.print_exc()
+                analysis = self.conclusion_capability_fallback(data, exc)
+            _section_analysis_cache[cache_key] = analysis
+        return {
+            "section": CONCLUSION_CAPABILITY_SECTION,
+            "province": raw_province or None,
+            "major": raw_major or None,
+            "data": data,
+            "heading": analysis["heading"],
+            "findings": analysis.get("findings") or [],
+            "conclusions": analysis.get("conclusions") or [],
+            "content": analysis["content"],
+            "sources": analysis.get("sources") or [],
+            "cached": bool(analysis.get("cached")),
+            "fallback": bool(analysis.get("fallback")),
+            "fallbackReason": analysis.get("fallbackReason") or "",
+            "generatedAt": datetime.now().astimezone().isoformat(timespec="seconds"),
         }
 
     def get_regional_job_demand_scope(
@@ -6268,20 +8803,42 @@ class PolicyContentState:
             "source": {"jobApi": "/api/talent-demand-rank", "schoolApi": "/api/school-major-map"},
         }
 
+    def with_uav_school_detail_evidence(
+        self,
+        data: dict[str, Any],
+        raw_province: str | None,
+        raw_major: str | None,
+    ) -> dict[str, Any]:
+        province = PROVINCE_SHORT_TO_FULL.get((raw_province or "").strip(), (raw_province or "").strip())
+        major = re.sub(r"\s+", "", (raw_major or "").strip())
+        if not province or major != UAV_APPLICATION_MAJOR_TITLE:
+            return data
+        details = self.get_uav_province_school_details(province, UAV_SCHOOL_DETAIL_LIMIT)
+        return {
+            **data,
+            "schoolDetails": details["rows"],
+            "schoolDetailSchoolIds": [row["schoolId"] for row in details["rows"]],
+            "schoolDetailTotal": details["total"],
+            "schoolDetailLimit": details["limit"],
+            "schoolDetailSource": details["source"],
+        }
+
     def get_section_data(self, section: int, province: str | None, major: str | None) -> dict[str, Any]:
         if section == 1:
-            return self.get_section_direction(province, major)
-        if section == 2:
-            return self.get_section_curriculum(province, major)
-        if section == 3:
-            return self.get_section_practice(province, major)
-        if section == 4:
-            return self.get_section_industry_coop(province)
-        if section == 5:
-            return self.get_section_certificate(major)
-        if section == 6:
-            return self.get_section_faculty(province, major)
-        raise ValueError("section must be 1-6")
+            data = self.get_section_direction(province, major)
+        elif section == 2:
+            data = self.get_section_curriculum(province, major)
+        elif section == 3:
+            data = self.get_section_practice(province, major)
+        elif section == 4:
+            data = self.get_section_industry_coop(province)
+        elif section == 5:
+            data = self.get_section_certificate(major)
+        elif section == 6:
+            data = self.get_section_faculty(province, major)
+        else:
+            raise ValueError("section must be 1-6")
+        return self.with_uav_school_detail_evidence(data, province, major)
 
     def build_section_analysis_prompt(self, section: int, province: str | None, major: str | None, data: dict[str, Any]) -> str:
         titles = {
@@ -6296,7 +8853,7 @@ class PolicyContentState:
         compact = json.dumps(evidence, ensure_ascii=False, separators=(",", ":"))[:14000]
         return (
             f"你是职业教育与低空经济人才需求分析专家。请围绕省域报告第{section}段“{titles.get(section, '')}”做三步式数据驱动分析。\n"
-            "第一步: 先阅读输入中的 metrics 统计指标，以及 headSamples/tailSamples 原文或样本字段，识别数据覆盖是否充分。\n"
+            "第一步: 先阅读输入中的 schoolDetails 院校详情、metrics 统计指标，以及 headSamples/tailSamples 原文或样本字段，识别数据覆盖是否充分。\n"
             "第二步: 先提炼结构化 findings，不直接泛泛写报告。findings 要指出统计特征、头尾样本差异、内容同质化、空泛表述、数据缺失或能力覆盖短板。\n"
             "第三步: 基于 findings 匹配 2-4 条确定 conclusions；每条结论都要带 evidence，引用输入中的具体数字、学校/岗位/课程/证书/字段原文摘要，不能脱离数据编造。\n"
             "硬约束: 只能使用输入数据中的事实和数字；没有的指标不得补充；数据少时必须写“数据不足”或“现有样本有限”；不要编造政策、投入金额、面积、设备数量、就业率、薪酬、师生比、证书通过率。\n"
@@ -6622,7 +9179,11 @@ class PolicyContentState:
         )
         major_rows = self.run_lengjing_query(
             f"""
-            SELECT m.id, m.title, m.code, m.grade, COUNT(DISTINCT ms.school_id) AS school_count
+            SELECT m.id,
+                   HEX(COALESCE(m.title, '')) AS title_hex,
+                   HEX(COALESCE(m.code, '')) AS code_hex,
+                   m.grade,
+                   COUNT(DISTINCT ms.school_id) AS school_count
             FROM lengjing.ylt_claw_major m
             LEFT JOIN lengjing.ylt_claw_major_school ms ON ms.major_id = m.id
             WHERE m.id > 0
@@ -6669,8 +9230,8 @@ class PolicyContentState:
             "majors": [
                 {
                     "id": int(row.get("id") or 0),
-                    "title": row.get("title") or "",
-                    "code": row.get("code") or "",
+                    "title": decode_mysql_hex_utf8(row.get("title_hex", "")),
+                    "code": decode_mysql_hex_utf8(row.get("code_hex", "")),
                     "level": {
                         "4": "中职",
                         "2": "职本",
@@ -6682,6 +9243,170 @@ class PolicyContentState:
                 }
                 for row in major_rows
             ],
+        }
+
+    def get_uav_province_school_details(
+        self,
+        raw_province: str | None,
+        raw_limit: str | int | None = UAV_SCHOOL_DETAIL_LIMIT,
+    ) -> dict[str, Any]:
+        province = PROVINCE_SHORT_TO_FULL.get((raw_province or "").strip(), (raw_province or "").strip())
+        try:
+            limit = max(1, min(int(raw_limit or UAV_SCHOOL_DETAIL_LIMIT), UAV_SCHOOL_DETAIL_LIMIT))
+        except (TypeError, ValueError):
+            limit = UAV_SCHOOL_DETAIL_LIMIT
+        empty_source = {
+            "table": UAV_SCHOOL_DETAIL_SOURCE_TABLE,
+            "file": UAV_SCHOOL_DETAIL_SOURCE_FILE,
+            "batchId": "",
+            "fileSha256": "",
+            "sheet": "",
+            "updatedAt": "",
+        }
+        if not province:
+            return {"rows": [], "total": 0, "limit": limit, "source": empty_source}
+
+        source_file_hex_literal = mysql_utf8_hex_literal(UAV_SCHOOL_DETAIL_SOURCE_FILE)
+        province_hex_literal = mysql_utf8_hex_literal(province)
+        source_scope = (
+            f"HEX(fs.source_file) = {source_file_hex_literal} "
+            f"AND (fs.major_id = {UAV_APPLICATION_MAJOR_ID} OR fs.major_id IS NULL)"
+        )
+        summary_rows = self.run_lengjing_query(
+            f"""
+            SELECT COUNT(DISTINCT fs.school_id) AS school_detail_total,
+                   HEX(COALESCE(MAX(fs.batch_id), '')) AS batch_id_hex,
+                   HEX(COALESCE(MAX(fs.source_file_sha256), '')) AS source_file_sha256_hex,
+                   HEX(COALESCE(MAX(fs.source_sheet), '')) AS source_sheet_hex,
+                   COALESCE(DATE_FORMAT(MAX(fs.updated_at), '%Y-%m-%dT%H:%i:%s'), '') AS updated_at
+            FROM lengjing.{UAV_SCHOOL_DETAIL_SOURCE_TABLE} fs
+            JOIN lengjing.ylt_claw_school s ON s.id = fs.school_id
+            JOIN lengjing.ylt_claw_school_major sm
+              ON sm.school_id = s.id AND sm.major_id = {UAV_APPLICATION_MAJOR_ID}
+            WHERE {source_scope}
+              AND HEX(s.province) = {province_hex_literal}
+              AND COALESCE(s.delete_time, 0) = 0
+              AND COALESCE(sm.delete_time, 0) = 0;
+            """
+        )
+        summary = summary_rows[0] if summary_rows else {}
+        rows = self.run_lengjing_query(
+            f"""
+            SELECT s.id AS school_id,
+                   sm.id AS school_major_id,
+                   marked.source_field_count,
+                   marked.source_row_number,
+                   HEX(COALESCE(NULLIF(TRIM(s.title), ''), CONCAT('院校', s.id))) AS title_hex,
+                   HEX(COALESCE(NULLIF(TRIM(s.province), ''), '')) AS province_hex,
+                   HEX(COALESCE(NULLIF(TRIM(s.city), ''), '')) AS city_hex,
+                   HEX(COALESCE(NULLIF(TRIM(sm.college), ''), '')) AS college_hex,
+                   HEX(COALESCE(NULLIF(TRIM(sm.establish_date), ''), '')) AS establish_date_hex,
+                   HEX(COALESCE(NULLIF(TRIM(sm.training_objective), ''), '')) AS training_objective_hex,
+                   HEX(COALESCE(NULLIF(TRIM(sm.courses), ''), '')) AS courses_hex,
+                   HEX(COALESCE(NULLIF(TRIM(sm.training_conditions), ''), '')) AS training_conditions_hex,
+                   HEX(COALESCE(NULLIF(TRIM(sm.employment_direction), ''), '')) AS employment_direction_hex,
+                   HEX(COALESCE(NULLIF(TRIM(sm.is_double_high), ''), '')) AS is_double_high_hex,
+                   HEX(COALESCE(NULLIF(TRIM(sm.is_military_oriented), ''), '')) AS is_military_oriented_hex,
+                   HEX(COALESCE(NULLIF(TRIM(sm.vocational_training), ''), '')) AS vocational_training_hex,
+                   HEX(COALESCE(NULLIF(TRIM(sm.premium_courses), ''), '')) AS premium_courses_hex,
+                   HEX(COALESCE(NULLIF(TRIM(sm.planning_textbooks), ''), '')) AS planning_textbooks_hex,
+                   HEX(COALESCE(NULLIF(TRIM(sm.resource_database), ''), '')) AS resource_database_hex,
+                   HEX(COALESCE(NULLIF(TRIM(sm.teaching_achievement_awards), ''), '')) AS teaching_achievement_awards_hex,
+                   HEX(COALESCE(NULLIF(TRIM(sm.has_industry_college), ''), '')) AS has_industry_college_hex,
+                   HEX(COALESCE(NULLIF(TRIM(sm.has_two_integration), ''), '')) AS has_two_integration_hex,
+                   HEX(COALESCE(NULLIF(TRIM(sm.has_apprenticeship), ''), '')) AS has_apprenticeship_hex,
+                   HEX(COALESCE(NULLIF(TRIM(sm.skill_competition_awards), ''), '')) AS skill_competition_awards_hex,
+                   HEX(COALESCE(NULLIF(TRIM(sm.remark), ''), '')) AS remark_hex
+            FROM lengjing.ylt_claw_school s
+            JOIN lengjing.ylt_claw_school_major sm
+              ON sm.school_id = s.id AND sm.major_id = {UAV_APPLICATION_MAJOR_ID}
+            JOIN (
+                SELECT fs.school_id,
+                       COUNT(DISTINCT fs.field_name) AS source_field_count,
+                       MIN(fs.source_row_number) AS source_row_number
+                FROM lengjing.{UAV_SCHOOL_DETAIL_SOURCE_TABLE} fs
+                WHERE {source_scope}
+                GROUP BY fs.school_id
+            ) marked ON marked.school_id = s.id
+            WHERE HEX(s.province) = {province_hex_literal}
+              AND COALESCE(s.delete_time, 0) = 0
+              AND COALESCE(sm.delete_time, 0) = 0
+            ORDER BY marked.source_field_count DESC, s.title ASC, s.id ASC
+            LIMIT {limit};
+            """
+        )
+
+        detail_rows: list[dict[str, Any]] = []
+        for row in rows:
+            decoded = {
+                key.removesuffix("_hex"): clean_uav_school_detail_field(decode_mysql_hex_utf8(value))
+                for key, value in row.items()
+                if key.endswith("_hex")
+            }
+            teacher_team = extract_uav_teacher_team(decode_mysql_hex_utf8(row.get("remark_hex", "")))
+            industry_cooperation = compose_uav_school_detail_text(
+                [
+                    ("产业学院", decoded.get("has_industry_college")),
+                    ("职业技能培训", decoded.get("vocational_training")),
+                    ("产教融合载体", decoded.get("has_two_integration")),
+                    ("协同培养", decoded.get("has_apprenticeship")),
+                ]
+            )
+            certificate_achievements = compose_uav_school_detail_text(
+                [
+                    ("双高/重点专业", decoded.get("is_double_high")),
+                    ("定向/贯通培养", decoded.get("is_military_oriented")),
+                    ("职业技能培训", decoded.get("vocational_training")),
+                    ("精品课程", decoded.get("premium_courses")),
+                    ("规划教材", decoded.get("planning_textbooks")),
+                    ("教学资源库", decoded.get("resource_database")),
+                    ("教学成果奖", decoded.get("teaching_achievement_awards")),
+                    ("学生技能大赛", decoded.get("skill_competition_awards")),
+                ]
+            )
+            detail_rows.append(
+                {
+                    "schoolId": _safe_int(row.get("school_id")),
+                    "schoolMajorId": _safe_int(row.get("school_major_id")),
+                    "sourceFieldCount": _safe_int(row.get("source_field_count")),
+                    "sourceRowNumber": _safe_int(row.get("source_row_number")),
+                    "schoolName": decoded.get("title", ""),
+                    "province": decoded.get("province", ""),
+                    "city": decoded.get("city", ""),
+                    "college": decoded.get("college", ""),
+                    "establishDate": decoded.get("establish_date", ""),
+                    "trainingObjective": decoded.get("training_objective", ""),
+                    "courses": decoded.get("courses", ""),
+                    "trainingConditions": decoded.get("training_conditions", ""),
+                    "schoolEnterpriseCooperation": industry_cooperation,
+                    "certificateAchievements": certificate_achievements,
+                    "teacherTeam": teacher_team,
+                    "employmentDirection": decoded.get("employment_direction", ""),
+                    "doubleHigh": decoded.get("is_double_high", ""),
+                    "militaryOriented": decoded.get("is_military_oriented", ""),
+                    "vocationalTraining": decoded.get("vocational_training", ""),
+                    "premiumCourses": decoded.get("premium_courses", ""),
+                    "planningTextbooks": decoded.get("planning_textbooks", ""),
+                    "resourceDatabase": decoded.get("resource_database", ""),
+                    "teachingAchievementAwards": decoded.get("teaching_achievement_awards", ""),
+                    "industryCollege": decoded.get("has_industry_college", ""),
+                    "twoIntegration": decoded.get("has_two_integration", ""),
+                    "apprenticeship": decoded.get("has_apprenticeship", ""),
+                    "skillCompetitionAwards": decoded.get("skill_competition_awards", ""),
+                }
+            )
+
+        return {
+            "rows": detail_rows,
+            "total": _safe_int(summary.get("school_detail_total")),
+            "limit": limit,
+            "source": {
+                **empty_source,
+                "batchId": decode_mysql_hex_utf8(summary.get("batch_id_hex", "")),
+                "fileSha256": decode_mysql_hex_utf8(summary.get("source_file_sha256_hex", "")),
+                "sheet": decode_mysql_hex_utf8(summary.get("source_sheet_hex", "")),
+                "updatedAt": str(summary.get("updated_at") or "").strip(),
+            },
         }
 
     def get_claw_school_distribution(
@@ -6719,9 +9444,9 @@ class PolicyContentState:
         school_level = (raw_school_level or "").strip()
         grade_filter = grade_by_school_level.get(school_level, "")
         major_filter = f" AND ms.major_id = {major_id}" if major_id > 0 else ""
-        province_filter = f" AND s.province = {mysql_string_literal(province)}" if province else ""
-        city_filter = f" AND s.city = {mysql_string_literal(city)}" if city else ""
-        county_filter = f" AND s.county = {mysql_string_literal(county)}" if county else ""
+        province_filter = f" AND HEX(s.province) = {mysql_utf8_hex_literal(province)}" if province else ""
+        city_filter = f" AND HEX(s.city) = {mysql_utf8_hex_literal(city)}" if city else ""
+        county_filter = f" AND HEX(s.county) = {mysql_utf8_hex_literal(county)}" if county else ""
         grade_where = f" AND m.grade = {mysql_string_literal(grade_filter)}" if grade_filter else ""
         major_level_correction = (
             " AND NOT (m.grade = '5' AND (m.title = '无人机应用技术' OR m.code = '0439'))"
@@ -6766,6 +9491,16 @@ class PolicyContentState:
             ORDER BY count DESC, province_hex ASC;
             """
         )
+        include_uav_details = (
+            major_id == UAV_APPLICATION_MAJOR_ID
+            and bool(province)
+            and grade_filter in {"", "3"}
+        )
+        school_detail_payload = (
+            self.get_uav_province_school_details(province, UAV_SCHOOL_DETAIL_LIMIT)
+            if include_uav_details
+            else {"rows": [], "total": 0, "limit": UAV_SCHOOL_DETAIL_LIMIT, "source": {}}
+        )
         return {
             "filter": {
                 "major_id": major_id,
@@ -6794,6 +9529,10 @@ class PolicyContentState:
                 }
                 for row in province_rows
             ],
+            "school_details": school_detail_payload["rows"],
+            "school_detail_total": school_detail_payload["total"],
+            "school_detail_limit": school_detail_payload["limit"],
+            "school_detail_source": school_detail_payload["source"],
         }
 
     def province_school_distribution_analysis_cache_path(self) -> Path:
@@ -7349,9 +10088,9 @@ class PolicyContentState:
             SELECT id,
                    parent_id,
                    level,
-                   COALESCE(NULLIF(TRIM(title), ''), '未命名岗位') AS title,
+                   HEX(COALESCE(NULLIF(TRIM(title), ''), '')) AS title_hex,
                    COALESCE(major_id, 0) AS major_id,
-                   COALESCE(NULLIF(TRIM(type), ''), '') AS type
+                   HEX(COALESCE(NULLIF(TRIM(type), ''), '')) AS type_hex
             FROM lengjing.ylt_claw_positions
             WHERE COALESCE(delete_time, 0) = 0
             ORDER BY level ASC, parent_id ASC, id ASC;
@@ -7362,9 +10101,9 @@ class PolicyContentState:
                 "id": int(row.get("id") or 0),
                 "parent_id": int(row.get("parent_id") or 0),
                 "level": int(row.get("level") or 0),
-                "title": row.get("title") or "未命名岗位",
+                "title": decode_mysql_hex_utf8(row.get("title_hex", "")) or "未命名岗位",
                 "major_id": int(row.get("major_id") or 0),
-                "type": row.get("type") or "",
+                "type": decode_mysql_hex_utf8(row.get("type_hex", "")),
             }
             for row in rows
             if int(row.get("id") or 0) > 0
@@ -7408,7 +10147,7 @@ class PolicyContentState:
                 position_rows = self.run_lengjing_query(
                     f"""
                     SELECT id,
-                           COALESCE(NULLIF(TRIM(title), ''), '') AS title,
+                           HEX(COALESCE(NULLIF(TRIM(title), ''), '')) AS title_hex,
                            COALESCE(parent_id, 0) AS parent_id,
                            COALESCE(level, 0) AS level
                     FROM lengjing.ylt_claw_positions
@@ -7475,7 +10214,7 @@ class PolicyContentState:
                     if key in seen:
                         continue
                     seen.add(key)
-                    title = leaf.get("title", "") or f"岗位ID {item_id}"
+                    title = decode_mysql_hex_utf8(leaf.get("title_hex", "")) or f"岗位ID {item_id}"
                     specs.append({
                         "key": f"{level_key}:{item_id}",
                         "jobName": title,
@@ -9306,11 +12045,19 @@ class PolicyContentState:
         ][:40]
 
     def mysql_client_path(self) -> Path:
-        candidates = [
-            SCRIPT_DIR.parent.parent / ".localdb" / "mariadb-10.11.16-winx64" / "bin" / "mysql.exe",
+        mariadb_candidates = [
+            PROJECT_ROOT / ".localdb" / "mariadb-10.11.16-winx64" / "bin" / "mysql.exe",
+        ]
+        mysql_candidates = [
             PROJECT_ROOT / ".local-mysql" / "mysql-8.0.46-winx64" / "bin" / "mysql.exe",
         ]
-        candidates.extend((PROJECT_ROOT / ".local-mysql").glob("mysql-*-winx64/bin/mysql.exe"))
+        mysql_candidates.extend((PROJECT_ROOT / ".local-mysql").glob("mysql-*-winx64/bin/mysql.exe"))
+        is_local_database = sample_db_host().strip().lower() in {"127.0.0.1", "localhost", "::1"}
+        candidates = (
+            [*mariadb_candidates, *mysql_candidates]
+            if is_local_database
+            else [*mysql_candidates, *mariadb_candidates]
+        )
         return resolve_mysql_client(candidates)
 
     def query_lengjing_rows(self, query: str) -> list[dict[str, str]]:
@@ -9793,7 +12540,7 @@ def _section_analysis_cache_key(section: int, province: str | None, major: str |
     return hashlib.sha256(
         _stable_json(
             {
-                "version": "section-analysis-web-v5",
+                "version": "section-analysis-web-v6-uav-school-details",
                 "section": section,
                 "province": province or "",
                 "major": major or "",
@@ -9803,6 +12550,9 @@ def _section_analysis_cache_key(section: int, province: str | None, major: str |
 
 
 CONCLUSION_ANALYSIS_SECTION = 101
+CONCLUSION_JOB_DEMAND_SECTION = 102
+CONCLUSION_EDUCATION_EXPERIENCE_SECTION = 103
+CONCLUSION_CAPABILITY_SECTION = 104
 CONCLUSION_ANALYSIS_ITEMS = (
     "全国范围低空产业企业空间布局",
     "区域岗位需求结构",
@@ -9972,6 +12722,20 @@ def _call_regional_major_match_llm(pack: dict[str, Any]) -> str:
 def _section_sample_text(sample: dict[str, Any]) -> str:
     parts: list[str] = []
     for key in (
+        "schoolName",
+        "college",
+        "establishDate",
+        "trainingObjective",
+        "employmentDirection",
+        "schoolEnterpriseCooperation",
+        "certificateAchievements",
+        "teacherTeam",
+        "premiumCourses",
+        "planningTextbooks",
+        "resourceDatabase",
+        "vocationalTraining",
+        "industryCollege",
+        "skillCompetitionAwards",
         "trainingConditions",
         "courses",
         "fullTimeTeachers",
@@ -10014,8 +12778,43 @@ def _section_limit_samples(samples: list[dict[str, Any]], limit: int = 4) -> dic
     return {"headSamples": head, "tailSamples": tail}
 
 
+def _section_uav_school_detail_samples(section: int, data: dict[str, Any]) -> list[dict[str, Any]]:
+    raw_rows = data.get("schoolDetails")
+    if not isinstance(raw_rows, list):
+        return []
+    fields_by_section = {
+        1: ("trainingObjective", "employmentDirection", "industryCollege"),
+        2: ("courses", "premiumCourses", "planningTextbooks", "resourceDatabase"),
+        3: ("trainingConditions", "vocationalTraining"),
+        4: ("schoolEnterpriseCooperation", "industryCollege", "vocationalTraining", "twoIntegration", "apprenticeship"),
+        5: ("certificateAchievements", "vocationalTraining", "skillCompetitionAwards"),
+        6: ("teacherTeam",),
+    }
+    selected_fields = fields_by_section.get(section, ())
+    samples: list[dict[str, Any]] = []
+    for row in raw_rows[:UAV_SCHOOL_DETAIL_LIMIT]:
+        if not isinstance(row, dict):
+            continue
+        sample: dict[str, Any] = {
+            "schoolId": _safe_int(row.get("schoolId")),
+            "schoolName": clean_uav_school_detail_field(row.get("schoolName")),
+            "city": clean_uav_school_detail_field(row.get("city")),
+        }
+        for field in selected_fields:
+            text = clean_uav_school_detail_field(row.get(field))
+            if text:
+                sample[field] = section_sample_limit(text, 420)
+        samples.append(sample)
+    return samples
+
+
 def _section_analysis_input(section: int, province: str | None, major: str | None, data: dict[str, Any]) -> dict[str, Any]:
-    metrics = {key: value for key, value in data.items() if key not in {"samples", "standardCourses"}}
+    metrics = {
+        key: value
+        for key, value in data.items()
+        if key not in {"samples", "standardCourses", "schoolDetails", "schoolDetailSource"}
+    }
+    school_detail_samples = _section_uav_school_detail_samples(section, data)
     samples: list[dict[str, Any]] = []
     for list_key in (
         "samples",
@@ -10033,14 +12832,17 @@ def _section_analysis_input(section: int, province: str | None, major: str | Non
         samples.extend([item for item in data["standardCourses"] if isinstance(item, dict)])
     if section == 1:
         samples.extend([item for item in ((data.get("industryDemand") or {}).get("topTitles") or []) if isinstance(item, dict)])
+    samples.extend(school_detail_samples)
     sample_pack = _section_limit_samples(samples)
     return {
         "section": section,
         "province": province or "全国",
         "major": major or "全专业",
+        "schoolDetails": school_detail_samples,
         "metrics": metrics,
         "sampleSummary": {
             "availableSampleCount": len(samples),
+            "schoolDetailSchoolIds": [sample["schoolId"] for sample in school_detail_samples],
             "headTailRule": "按可用原文字段长度或岗位数量信息量取头部与尾部样本；无原文字段时返回统计样本。",
         },
         **sample_pack,
@@ -10291,6 +13093,7 @@ def make_handler(state: PolicyContentState):
                 self.send_header("Access-Control-Allow-Origin", "*")
                 self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
                 self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
+                self.send_header("Access-Control-Expose-Headers", "ETag, X-Report-Snapshot-Sha256")
             super().end_headers()
 
         def do_OPTIONS(self) -> None:  # noqa: N802
@@ -10410,6 +13213,11 @@ def make_handler(state: PolicyContentState):
             if parsed.path.startswith("/api/dify/image/"):
                 self.serve_dify_image(parsed.path[len("/api/dify/image/"):])
                 return
+            if parsed.path.startswith("/api/talent-report/task/snapshot/file/"):
+                self.serve_report_snapshot_file(
+                    parsed.path[len("/api/talent-report/task/snapshot/file/"):]
+                )
+                return
             if parsed.path not in {
                 "/api/macro-background",
                 "/api/macro-background/stream",
@@ -10423,6 +13231,7 @@ def make_handler(state: PolicyContentState):
                 "/api/talent-demand-national-analysis",
                 "/api/national-demand-analysis",
                 "/api/talent-demand-rank",
+                "/api/position-capability-profiles",
                 "/api/regional-job-demand-scope",
                 "/api/school-major-map",
                 "/api/school-samples",
@@ -10461,6 +13270,10 @@ def make_handler(state: PolicyContentState):
                 "/api/sample-situation/deepseek",
                 "/api/sample-situation-report",
                 "/api/sample-situation-description",
+                "/api/talent-report/tasks",
+                "/api/talent-report/task",
+                "/api/talent-report/task/snapshot/bundle",
+                "/api/talent-report/task/snapshot/manifest",
                 "/api/survey-purpose",
                 "/api/dify/application-field",
                 "/api/dify/application-fields",
@@ -10484,6 +13297,69 @@ def make_handler(state: PolicyContentState):
                 self.write_json({"ok": True})
                 return
             query = parse_qs(parsed.query)
+            if parsed.path == "/api/talent-report/task/snapshot/bundle":
+                report_id = (
+                    query.get("report_id", [""])[0]
+                    or query.get("reportId", [""])[0]
+                    or query.get("task_id", [""])[0]
+                    or query.get("taskId", [""])[0]
+                ).strip()
+                if not report_id:
+                    self.write_json({"ok": False, "error": "Missing report_id"}, status=400)
+                    return
+                self.serve_report_snapshot_bundle(report_id)
+                return
+            if parsed.path == "/api/talent-report/tasks":
+                try:
+                    tenant_id, _owner_id = resolve_report_task_scope()
+                    limit = query_optional_int(query, "limit", 20) or 20
+                    self.write_json({"ok": True, "data": state.list_report_tasks(tenant_id, limit=limit)})
+                except Exception as exc:  # noqa: BLE001
+                    traceback.print_exc()
+                    self.write_json({"ok": False, "error": str(exc)}, status=500)
+                return
+            if parsed.path == "/api/talent-report/task":
+                try:
+                    tenant_id, _owner_id = resolve_report_task_scope()
+                    report_id = (
+                        query.get("report_id", [""])[0]
+                        or query.get("reportId", [""])[0]
+                        or query.get("task_id", [""])[0]
+                        or query.get("taskId", [""])[0]
+                    ).strip()
+                    if not report_id:
+                        self.write_json({"ok": False, "error": "Missing report_id"}, status=400)
+                        return
+                    task = state.get_report_task(tenant_id, report_id)
+                    if not task:
+                        self.write_json({"ok": False, "error": "Report task not found"}, status=404)
+                        return
+                    self.write_json({"ok": True, "data": task})
+                except Exception as exc:  # noqa: BLE001
+                    traceback.print_exc()
+                    self.write_json({"ok": False, "error": str(exc)}, status=500)
+                return
+            if parsed.path == "/api/talent-report/task/snapshot/manifest":
+                try:
+                    tenant_id, _owner_id = resolve_report_task_scope()
+                    report_id = (
+                        query.get("report_id", [""])[0]
+                        or query.get("reportId", [""])[0]
+                        or query.get("task_id", [""])[0]
+                        or query.get("taskId", [""])[0]
+                    ).strip()
+                    if not report_id:
+                        self.write_json({"ok": False, "error": "Missing report_id"}, status=400)
+                        return
+                    manifest = state.get_report_task_snapshot_manifest(tenant_id, report_id)
+                    if not manifest:
+                        self.write_json({"ok": False, "error": "Report task not found"}, status=404)
+                        return
+                    self.write_json({"ok": True, "data": manifest})
+                except Exception as exc:  # noqa: BLE001
+                    traceback.print_exc()
+                    self.write_json({"ok": False, "error": str(exc)}, status=500)
+                return
             if parsed.path == "/api/industry-scale":
                 try:
                     province = (
@@ -10677,6 +13553,23 @@ def make_handler(state: PolicyContentState):
                 ).strip()
                 city = query.get("city", [""])[0].strip()
                 district = query.get("district", [""])[0].strip()
+                selection_context_raw = query.get("selection_context", [""])[0].strip()
+                selection_context_payload: dict[str, Any] = {}
+                if selection_context_raw:
+                    try:
+                        parsed_selection_context = json.loads(selection_context_raw)
+                        if isinstance(parsed_selection_context, dict):
+                            selection_context_payload = parsed_selection_context
+                    except (TypeError, json.JSONDecodeError):
+                        selection_context_payload = {}
+                if not province and selection_context_payload:
+                    province = str(selection_context_payload.get("province") or "").strip()
+                if not city and selection_context_payload:
+                    city = str(selection_context_payload.get("city") or "").strip()
+                if not district and selection_context_payload:
+                    district = str(selection_context_payload.get("district") or "").strip()
+                if not region and selection_context_payload:
+                    region = str(selection_context_payload.get("regionArea") or selection_context_payload.get("region") or "").strip()
                 explicit_province = province
                 refresh = query_bool(query, "refresh", False)
                 inferred_province = ""
@@ -10693,7 +13586,7 @@ def make_handler(state: PolicyContentState):
                     "cityProvided": bool(city),
                     "districtProvided": bool(district),
                     "refresh": query.get("refresh", [""])[0].strip() or None,
-                    "selection_context": query.get("selection_context", [""])[0].strip() or None,
+                    "selection_context": selection_context_raw or None,
                 }
                 parsed_params = {
                     "region": region or None,
@@ -10724,16 +13617,28 @@ def make_handler(state: PolicyContentState):
                     hint = direct_admin_province_hint(city)
                     self.write_json(
                         {
-                            "ok": False,
+                            "ok": True,
                             "error": "Missing province",
                             "message": "区域背景接口缺少必填主字段 province；selectedProvince/provinceName 仅作为兼容别名，前端应优先传 province。",
                             "hint": hint or "请传入具体省份，例如 province=陕西省；只传 region/region_area 不会回退全国。",
+                            "data": {
+                                "generatedAt": datetime.now().astimezone().isoformat(timespec="seconds"),
+                                "filter": {"region": region or None, "province": None, "city": city or None, "district": district or None},
+                                "regional_policy_background": "",
+                                "regionalPolicyBackground": "",
+                                "regionalPolicyParagraphs": [],
+                                "regional_policy_sources": [],
+                                "regionalPolicySources": [],
+                                "sourcePolicyCount": 0,
+                                "cacheHit": False,
+                                "missingProvince": True,
+                                "dataPath": str(REGIONAL_POLICY_BACKGROUND_DATA_FILE),
+                            },
                             "acceptedParams": accepted_params,
                             "requiredParams": required_params,
                             "receivedParams": received_params,
                             "debug": debug,
-                        },
-                        status=400,
+                        }
                     )
                     return
                 try:
@@ -10893,6 +13798,40 @@ def make_handler(state: PolicyContentState):
                     self.write_json({"ok": True, "data": payload})
                 except ValueError as exc:
                     self.write_json({"ok": False, "error": str(exc)}, status=400)
+                except Exception as exc:  # noqa: BLE001 - return error to page for graceful fallback.
+                    traceback.print_exc()
+                    self.write_json({"ok": False, "error": str(exc)}, status=500)
+                return
+
+            if parsed.path == "/api/position-capability-profiles":
+                position_ids = split_query_ints(query_position_ids(query))
+                position_titles_text = (
+                    query.get("position_titles", [""])[0].strip()
+                    or query.get("job_titles", [""])[0].strip()
+                    or query.get("jobs", [""])[0].strip()
+                    or query.get("job", [""])[0].strip()
+                )
+                position_titles = [
+                    title.strip()
+                    for title in re.split(r"[、,，;；\n\r]+", position_titles_text)
+                    if title.strip()
+                ]
+                try:
+                    profiles = state.get_position_profiles_for_selection(position_ids, position_titles)
+                    self.write_json(
+                        {
+                            "ok": True,
+                            "data": {
+                                "items": profiles,
+                                "count": len(profiles),
+                                "source": {
+                                    "table": f"lengjing.{POSITION_PROFILE_TABLE}",
+                                    "positionIds": position_ids,
+                                    "positionTitles": position_titles,
+                                },
+                            },
+                        }
+                    )
                 except Exception as exc:  # noqa: BLE001 - return error to page for graceful fallback.
                     traceback.print_exc()
                     self.write_json({"ok": False, "error": str(exc)}, status=500)
@@ -11634,21 +14573,95 @@ def make_handler(state: PolicyContentState):
                     section = int(body.get("section") or 0)
                     province = str(body.get("province") or "").strip()
                     major = str(body.get("major") or "").strip()
-                    if section == CONCLUSION_ANALYSIS_SECTION:
+                    if section in {CONCLUSION_ANALYSIS_SECTION, CONCLUSION_JOB_DEMAND_SECTION, CONCLUSION_EDUCATION_EXPERIENCE_SECTION, CONCLUSION_CAPABILITY_SECTION}:
                         selection = body.get("selection") if isinstance(body.get("selection"), dict) else {}
-                        payload = state.get_conclusion_regional_layout_analysis(
-                            raw_region=str(selection.get("regionArea") or selection.get("region") or body.get("region") or "").strip(),
-                            raw_province=str(selection.get("province") or province or "").strip(),
-                            raw_city=str(selection.get("city") or body.get("city") or "").strip(),
-                            raw_district=str(selection.get("district") or body.get("district") or "").strip(),
-                            raw_major=major,
-                        )
+                        kwargs = {
+                            "raw_region": str(selection.get("regionArea") or selection.get("region") or body.get("region") or "").strip(),
+                            "raw_province": str(selection.get("province") or province or "").strip(),
+                            "raw_city": str(selection.get("city") or body.get("city") or "").strip(),
+                            "raw_district": str(selection.get("district") or body.get("district") or "").strip(),
+                            "raw_major": major,
+                        }
+                        if section == CONCLUSION_ANALYSIS_SECTION:
+                            payload = state.get_conclusion_regional_layout_analysis(**kwargs)
+                        elif section == CONCLUSION_JOB_DEMAND_SECTION:
+                            payload = state.get_conclusion_job_demand_analysis(**kwargs)
+                        elif section == CONCLUSION_EDUCATION_EXPERIENCE_SECTION:
+                            payload = state.get_conclusion_education_experience_analysis(**kwargs)
+                        else:
+                            payload = state.get_conclusion_capability_analysis(
+                                **kwargs,
+                                raw_position_titles=str(body.get("position_titles") or selection.get("positionLabel") or "").strip(),
+                                raw_position_ids=str(body.get("position_ids") or "").strip(),
+                                raw_l1_ids=str(body.get("position_l1_ids") or "").strip(),
+                                raw_l2_ids=str(body.get("position_l2_ids") or "").strip(),
+                                raw_l3_ids=str(body.get("position_l3_ids") or "").strip(),
+                            )
                     else:
                         payload = state.get_section_analysis(section, province, major)
                     self.write_json({"ok": True, "data": payload})
                 except ValueError as exc:
                     self.write_json({"ok": False, "error": str(exc)}, status=400)
                 except Exception as exc:  # noqa: BLE001 - keep page responsive with explicit error.
+                    traceback.print_exc()
+                    self.write_json({"ok": False, "error": str(exc)}, status=500)
+                return
+            if parsed.path in {
+                "/api/talent-report/task",
+                "/api/talent-report/task/start",
+                "/api/talent-report/task/delete",
+                "/api/talent-report/task/snapshot/items",
+            }:
+                try:
+                    body = _read_json_body(self, max_bytes=2_000_000)
+                    tenant_id, owner_id = resolve_report_task_scope()
+                    if parsed.path == "/api/talent-report/task":
+                        selection = normalize_report_task_selection(body.get("selection") or body)
+                        if not selection:
+                            self.write_json({"ok": False, "error": "Missing selection"}, status=400)
+                            return
+                        force_new = bool(body.get("forceNew") or body.get("force_new"))
+                        task = state.create_report_task(
+                            tenant_id,
+                            selection,
+                            force_new=force_new,
+                            owner_id=owner_id,
+                        )
+                        self.write_json({"ok": True, "data": task}, status=202)
+                        return
+                    report_id = str(
+                        body.get("report_id")
+                        or body.get("reportId")
+                        or body.get("task_id")
+                        or body.get("taskId")
+                        or ""
+                    ).strip()
+                    if not report_id:
+                        self.write_json({"ok": False, "error": "Missing report_id"}, status=400)
+                        return
+                    if parsed.path == "/api/talent-report/task/snapshot/items":
+                        raw_item_keys = body.get("item_keys") or body.get("itemKeys") or []
+                        if not isinstance(raw_item_keys, list):
+                            self.write_json({"ok": False, "error": "item_keys must be an array"}, status=400)
+                            return
+                        snapshot = state.get_report_task_snapshot_items(tenant_id, report_id, raw_item_keys)
+                        if snapshot is None:
+                            self.write_json({"ok": False, "error": "Report task not found"}, status=404)
+                            return
+                        self.write_ascii_json({"ok": True, "data": snapshot})
+                        return
+                    if parsed.path == "/api/talent-report/task/start":
+                        task = state.get_report_task(tenant_id, report_id)
+                        if not task:
+                            self.write_json({"ok": False, "error": "Report task not found"}, status=404)
+                            return
+                        if task.get("status") != "completed":
+                            state.start_report_task_async(report_id)
+                        self.write_json({"ok": True, "data": state.get_report_task(tenant_id, report_id)})
+                        return
+                    state.delete_report_task(tenant_id, report_id)
+                    self.write_json({"ok": True})
+                except Exception as exc:  # noqa: BLE001
                     traceback.print_exc()
                     self.write_json({"ok": False, "error": str(exc)}, status=500)
                 return
@@ -11777,6 +14790,85 @@ def make_handler(state: PolicyContentState):
             self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(data)))
             self.send_header("Cache-Control", "public, max-age=86400")
+            self.end_headers()
+            self.wfile.write(data)
+
+        def serve_report_snapshot_file(self, raw_path: str) -> None:
+            from urllib.parse import unquote
+
+            parts = [unquote(part) for part in raw_path.split("/")]
+            if len(parts) != 3:
+                self.write_json({"ok": False, "error": "Invalid snapshot file path"}, status=400)
+                return
+            report_id, item_key, filename = parts
+            try:
+                safe_item_key = _report_snapshot_asset_component(item_key, "item key")
+                if Path(filename).name != filename or not re.fullmatch(r"[A-Za-z0-9._-]+", filename):
+                    raise ReportSnapshotError("invalid report snapshot filename")
+                tenant_id, _owner_id = resolve_report_task_scope()
+                if not state.get_report_task(tenant_id, report_id):
+                    self.write_json({"ok": False, "error": "Report task not found"}, status=404)
+                    return
+                task_dir = _report_snapshot_task_dir(report_id)
+                file_path = (task_dir / safe_item_key / filename).resolve()
+                if task_dir not in file_path.parents or not file_path.is_file():
+                    self.write_json({"ok": False, "error": "Snapshot file not found"}, status=404)
+                    return
+            except (RuntimeError, ValueError, ReportSnapshotError) as exc:
+                self.write_json({"ok": False, "error": str(exc)}, status=400)
+                return
+            ext = file_path.suffix.lower()
+            content_type = {
+                ".jpg": "image/jpeg",
+                ".jpeg": "image/jpeg",
+                ".png": "image/png",
+                ".gif": "image/gif",
+                ".webp": "image/webp",
+                ".svg": "image/svg+xml",
+                ".bmp": "image/bmp",
+            }.get(ext, "application/octet-stream")
+            data = file_path.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "private, max-age=31536000, immutable")
+            self.end_headers()
+            self.wfile.write(data)
+
+        def serve_report_snapshot_bundle(self, report_id: str) -> None:
+            try:
+                tenant_id, _owner_id = resolve_report_task_scope()
+                metadata = state.build_report_task_snapshot_bundle(tenant_id, report_id)
+                if not metadata:
+                    self.write_json({"ok": False, "error": "Report task not found"}, status=404)
+                    return
+                bundle_path, _metadata_path = _report_snapshot_bundle_paths(report_id)
+                if not bundle_path.is_file():
+                    raise ReportSnapshotError("report snapshot bundle file is missing")
+                etag = f'"{metadata.get("bundleSha256") or ""}"'
+                if etag != '""' and self.headers.get("If-None-Match", "").strip() == etag:
+                    self.send_response(304)
+                    self.send_header("ETag", etag)
+                    self.send_header("Cache-Control", "private, max-age=31536000, immutable")
+                    self.end_headers()
+                    return
+                data = bundle_path.read_bytes()
+                if len(data) != _safe_int(metadata.get("compressedBytes"), -1):
+                    raise ReportSnapshotError("report snapshot bundle size mismatch")
+            except ReportSnapshotError as exc:
+                self.write_json({"ok": False, "error": str(exc)}, status=409)
+                return
+            except (OSError, RuntimeError, ValueError) as exc:
+                traceback.print_exc()
+                self.write_json({"ok": False, "error": str(exc)}, status=500)
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Encoding", "gzip")
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("ETag", etag)
+            self.send_header("X-Report-Snapshot-Sha256", str(metadata.get("payloadSha256") or ""))
+            self.send_header("Cache-Control", "private, max-age=31536000, immutable")
             self.end_headers()
             self.wfile.write(data)
 

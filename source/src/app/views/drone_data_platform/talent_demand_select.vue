@@ -1,24 +1,24 @@
 <template>
-    <div class="tdr-page">
-        <header class="tdr-nav">
+    <div class="tdr-page" :class="{ 'tdr-page--embedded': embedded }">
+        <header v-if="!embedded" class="tdr-nav">
             <button type="button" class="tdr-nav-brand" @click="backToHome">无人机专业大数据平台</button>
             <nav class="tdr-nav-links" aria-label="页面导航">
                 <RouterLink to="/admin/drone_data_platform">首页</RouterLink>
-                <RouterLink to="/admin/drone_data_platform_talent_demand_report">报告正文</RouterLink>
+                <RouterLink to="/admin/drone_data_platform_talent_demand_reports">报告列表</RouterLink>
             </nav>
         </header>
 
-        <div class="tdr-body">
-            <div class="tdr-topbar">
-                <button type="button" class="tdr-back-home" @click="backToHome">
+        <div class="tdr-body" :class="{ 'tdr-body--embedded': embedded }">
+            <div v-if="!embedded" class="tdr-topbar">
+                <button type="button" class="tdr-back-home" @click="backToReportList">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                         <path d="M19 12H5M12 19l-7-7 7-7" stroke-linecap="round" stroke-linejoin="round" />
                     </svg>
-                    返回首页
+                    返回列表页
                 </button>
             </div>
 
-            <header class="tdr-hero">
+            <header v-if="!embedded" class="tdr-hero">
                 <h1 class="tdr-hero-title">人才需求调研报告</h1>
                 <p class="tdr-hero-sub">
                     基于全国院校数据与行业调研，AI 智能生成专业人才需求分析报告
@@ -35,7 +35,7 @@
                 </div>
             </header>
 
-            <section class="tdr-card">
+            <section class="tdr-card" :class="{ 'tdr-card--embedded': embedded }">
                 <div class="tdr-card-head">
                     <div class="tdr-card-head-line" />
                     <span class="tdr-card-head-text">配置报告参数</span>
@@ -186,6 +186,7 @@
                                             'tdr-position-option--branch': hasPositionOptionChildren(data),
                                             'tdr-position-option--included': data.includedByParent
                                         }"
+                                        @click="onPositionOptionClick($event, data)"
                                     >
                                         <span class="tdr-position-option-label">{{ data.label }}</span>
                                         <span v-if="data.includedByParent" class="tdr-position-option-lock">已包含</span>
@@ -221,7 +222,7 @@
                 </p>
             </section>
 
-            <div class="tdr-stats">
+            <div v-if="!embedded" class="tdr-stats">
                 <div v-for="item in bottomStats" :key="item.label" class="tdr-stat">
                     <div class="tdr-stat-top">
                         <span class="tdr-stat-icon" :class="`tdr-stat-icon--${item.variant}`">
@@ -251,12 +252,21 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
-import { RouterLink, useRouter } from 'vue-router';
+import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import { clawMajorSelect, type ClawMajorSelectRow } from '@/app/api/claw/major';
 import { getPolicyContentBaseUrl } from '@/talent-demand-report/policyContentApi';
+import { createReportTask, type ReportTask, type ReportTaskSelection } from '@/talent-demand-report/reportTaskStore';
 
-const REPORT_PATH = '/admin/drone_data_platform_talent_demand_report';
+const props = withDefaults(defineProps<{ embedded?: boolean }>(), {
+    embedded: false
+});
+const emit = defineEmits<{
+    (event: 'task-created', task: ReportTask): void;
+}>();
+const embedded = computed(() => props.embedded);
+
+const REPORT_LIST_PATH = '/admin/drone_data_platform_talent_demand_reports';
 const HOME_PATH = '/admin/drone_data_platform';
 const REPORT_SELECTION_STORAGE_KEY = 'talent-demand-report.selection.v1';
 
@@ -291,6 +301,39 @@ const AREA_PROVINCE_MAP: Record<Exclude<AreaOption, '全国'>, string[]> = {
     西南: ['云南省', '贵州省', '四川省', '西藏自治区', '重庆市'],
     西北: ['陕西省', '甘肃省', '青海省', '宁夏回族自治区', '新疆维吾尔自治区'],
     中国港澳台: ['中国台湾', '中国香港', '中国澳门']
+};
+const FALLBACK_CITY_OPTIONS: Record<string, string[]> = {
+    河北省: ['石家庄市', '唐山市', '秦皇岛市', '邯郸市', '邢台市', '保定市', '张家口市', '承德市', '沧州市', '廊坊市', '衡水市'],
+    山西省: ['太原市', '大同市', '阳泉市', '长治市', '晋城市', '朔州市', '晋中市', '运城市', '忻州市', '临汾市', '吕梁市'],
+    山东省: ['济南市', '青岛市', '淄博市', '枣庄市', '东营市', '烟台市', '潍坊市', '济宁市', '泰安市', '威海市', '日照市', '临沂市', '德州市', '聊城市', '滨州市', '菏泽市'],
+    内蒙古自治区: ['呼和浩特市', '包头市', '乌海市', '赤峰市', '通辽市', '鄂尔多斯市', '呼伦贝尔市', '巴彦淖尔市', '乌兰察布市', '兴安盟', '锡林郭勒盟', '阿拉善盟'],
+    北京市: ['北京市'],
+    天津市: ['天津市'],
+    黑龙江省: ['哈尔滨市', '齐齐哈尔市', '牡丹江市', '佳木斯市', '大庆市', '鸡西市', '双鸭山市', '伊春市', '七台河市', '鹤岗市', '黑河市', '绥化市', '大兴安岭地区'],
+    吉林省: ['长春市', '吉林市', '四平市', '辽源市', '通化市', '白山市', '松原市', '白城市', '延边朝鲜族自治州'],
+    辽宁省: ['沈阳市', '大连市', '鞍山市', '抚顺市', '本溪市', '丹东市', '锦州市', '营口市', '阜新市', '辽阳市', '盘锦市', '铁岭市', '朝阳市', '葫芦岛市'],
+    安徽省: ['合肥市', '芜湖市', '蚌埠市', '淮南市', '马鞍山市', '淮北市', '铜陵市', '安庆市', '黄山市', '滁州市', '阜阳市', '宿州市', '六安市', '亳州市', '池州市', '宣城市'],
+    江苏省: ['南京市', '无锡市', '徐州市', '常州市', '苏州市', '南通市', '连云港市', '淮安市', '盐城市', '扬州市', '镇江市', '泰州市', '宿迁市'],
+    浙江省: ['杭州市', '宁波市', '温州市', '嘉兴市', '湖州市', '绍兴市', '金华市', '衢州市', '舟山市', '台州市', '丽水市'],
+    上海市: ['上海市'],
+    河南省: ['郑州市', '开封市', '洛阳市', '平顶山市', '安阳市', '鹤壁市', '新乡市', '焦作市', '濮阳市', '许昌市', '漯河市', '三门峡市', '南阳市', '商丘市', '信阳市', '周口市', '驻马店市', '济源市'],
+    湖北省: ['武汉市', '黄石市', '十堰市', '宜昌市', '襄阳市', '鄂州市', '荆门市', '孝感市', '荆州市', '黄冈市', '咸宁市', '随州市', '恩施土家族苗族自治州', '仙桃市', '潜江市', '天门市', '神农架林区'],
+    湖南省: ['长沙市', '株洲市', '湘潭市', '衡阳市', '邵阳市', '岳阳市', '常德市', '张家界市', '益阳市', '郴州市', '永州市', '怀化市', '娄底市', '湘西土家族苗族自治州'],
+    江西省: ['南昌市', '景德镇市', '萍乡市', '九江市', '新余市', '鹰潭市', '赣州市', '吉安市', '宜春市', '抚州市', '上饶市'],
+    福建省: ['福州市', '厦门市', '莆田市', '三明市', '泉州市', '漳州市', '南平市', '龙岩市', '宁德市'],
+    广东省: ['广州市', '深圳市', '珠海市', '汕头市', '佛山市', '韶关市', '湛江市', '肇庆市', '江门市', '茂名市', '惠州市', '梅州市', '汕尾市', '河源市', '阳江市', '清远市', '东莞市', '中山市', '潮州市', '揭阳市', '云浮市'],
+    广西壮族自治区: ['南宁市', '柳州市', '桂林市', '梧州市', '北海市', '防城港市', '钦州市', '贵港市', '玉林市', '百色市', '贺州市', '河池市', '来宾市', '崇左市'],
+    海南省: ['海口市', '三亚市', '三沙市', '儋州市'],
+    云南省: ['昆明市', '曲靖市', '玉溪市', '保山市', '昭通市', '丽江市', '普洱市', '临沧市', '楚雄彝族自治州', '红河哈尼族彝族自治州', '文山壮族苗族自治州', '西双版纳傣族自治州', '大理白族自治州', '德宏傣族景颇族自治州', '怒江傈僳族自治州', '迪庆藏族自治州'],
+    贵州省: ['贵阳市', '六盘水市', '遵义市', '安顺市', '毕节市', '铜仁市', '黔西南布依族苗族自治州', '黔东南苗族侗族自治州', '黔南布依族苗族自治州'],
+    四川省: ['成都市', '自贡市', '攀枝花市', '泸州市', '德阳市', '绵阳市', '广元市', '遂宁市', '内江市', '乐山市', '南充市', '眉山市', '宜宾市', '广安市', '达州市', '雅安市', '巴中市', '资阳市', '阿坝藏族羌族自治州', '甘孜藏族自治州', '凉山彝族自治州'],
+    西藏自治区: ['拉萨市', '日喀则市', '昌都市', '林芝市', '山南市', '那曲市', '阿里地区'],
+    重庆市: ['重庆市'],
+    陕西省: ['西安市', '铜川市', '宝鸡市', '咸阳市', '渭南市', '延安市', '汉中市', '榆林市', '安康市', '商洛市'],
+    甘肃省: ['兰州市', '嘉峪关市', '金昌市', '白银市', '天水市', '武威市', '张掖市', '平凉市', '酒泉市', '庆阳市', '定西市', '陇南市', '临夏回族自治州', '甘南藏族自治州'],
+    青海省: ['西宁市', '海东市', '海北藏族自治州', '黄南藏族自治州', '海南藏族自治州', '果洛藏族自治州', '玉树藏族自治州', '海西蒙古族藏族自治州'],
+    宁夏回族自治区: ['银川市', '石嘴山市', '吴忠市', '固原市', '中卫市'],
+    新疆维吾尔自治区: ['乌鲁木齐市', '克拉玛依市', '吐鲁番市', '哈密市', '昌吉回族自治州', '博尔塔拉蒙古自治州', '巴音郭楞蒙古自治州', '阿克苏地区', '克孜勒苏柯尔克孜自治州', '喀什地区', '和田地区', '伊犁哈萨克自治州', '塔城地区', '阿勒泰地区']
 };
 const PROVINCE_AREA_ALIASES: Record<string, string> = {
     台湾: '中国台湾',
@@ -336,6 +379,7 @@ interface HomeSummaryData {
 }
 
 const router = useRouter();
+const route = useRoute();
 
 const gradeOptions = GRADE_OPTIONS;
 const majors = ref<ClawMajorSelectRow[]>([]);
@@ -639,6 +683,23 @@ function hasPositionOptionChildren(data: PositionCascaderOption): boolean {
     return Array.isArray(data.children) && data.children.length > 0;
 }
 
+function onPositionOptionClick(event: MouseEvent, data: PositionCascaderOption) {
+    if (hasPositionOptionChildren(data) || data.disabled || data.includedByParent) return;
+    const option = event.currentTarget instanceof HTMLElement
+        ? event.currentTarget.closest('.el-cascader-node')
+        : null;
+    const checkbox = option?.querySelector<HTMLElement>('.el-checkbox:not(.is-disabled)');
+    if (!checkbox) return;
+    event.preventDefault();
+    event.stopPropagation();
+    checkbox.click();
+}
+
+function isVisiblePositionRow(row: ClawPositionManageRow): boolean {
+    const title = String(row.title || '').trim();
+    return Boolean(title) && title !== '未命名岗位';
+}
+
 function onPositionPathsChange(value: unknown) {
     const paths = normalizeLeafPositionPaths(removePathsIncludedBySelectedParent(normalizePositionPaths(value)));
     if (paths.length > MAX_SELECTED_POSITION_COUNT) {
@@ -724,12 +785,88 @@ async function loadProvinces() {
     }
 }
 
+function readStorageSelection(storage: Storage | null): Record<string, string> {
+    if (!storage) return {};
+    try {
+        const raw = storage.getItem(REPORT_SELECTION_STORAGE_KEY);
+        if (!raw) return {};
+        const parsed = JSON.parse(raw) as Record<string, unknown>;
+        return Object.entries(parsed).reduce<Record<string, string>>((record, [key, value]) => {
+            const text = String(value || '').trim();
+            if (text) record[key] = text;
+            return record;
+        }, {});
+    } catch {
+        return {};
+    }
+}
+
+function readRouteSelection(): Record<string, string> {
+    return Object.entries(route.query).reduce<Record<string, string>>((record, [key, value]) => {
+        const first = Array.isArray(value) ? value[0] : value;
+        const text = String(first || '').trim();
+        if (text) record[key] = text;
+        return record;
+    }, {});
+}
+
+function readInitialSelection(): Record<string, string> {
+    const local = typeof window === 'undefined' ? {} : readStorageSelection(window.localStorage);
+    const session = typeof window === 'undefined' ? {} : readStorageSelection(window.sessionStorage);
+    return {
+        ...local,
+        ...session,
+        ...readRouteSelection()
+    };
+}
+
+function applyInitialSelectionBeforeMajorLoad(selection: Record<string, string>) {
+    const grade = String(selection.grade || '').trim();
+    if (GRADE_OPTIONS.some(item => item.value === grade)) selectedGrade.value = grade;
+    const province = String(selection.province || '').trim();
+    const city = String(selection.city || '').trim();
+    if (province) {
+        selectedProvince.value = province;
+        selectedArea.value = resolveAreaByProvince(province);
+    } else if (selection.region_area || selection.regionArea || selection.region) {
+        const area = String(selection.region_area || selection.regionArea || selection.region || '').trim() as AreaOption;
+        if (AREA_OPTIONS.includes(area)) selectedArea.value = area;
+    }
+    if (city) selectedCity.value = city;
+}
+
+function applyInitialMajorSelection(selection: Record<string, string>) {
+    const majorId = Number(selection.major_id || 0);
+    if (majorId && majors.value.some(item => item.id === majorId)) {
+        selectedMajorId.value = majorId;
+        return;
+    }
+    const majorTitle = String(selection.major_title || '').trim();
+    if (!majorTitle) return;
+    const hit = majors.value.find(item => item.title === majorTitle || item.title.includes(majorTitle) || majorTitle.includes(item.title));
+    if (hit) selectedMajorId.value = hit.id;
+}
+
+function normalizeProvinceOptionName(name: string) {
+    const text = String(name || '').trim();
+    if (!text) return '';
+    if (FALLBACK_CITY_OPTIONS[text]) return text;
+    const matched = Object.keys(FALLBACK_CITY_OPTIONS).find(province => cleanProvinceToolbarLabel(province) === text);
+    return matched || text;
+}
+
+function fallbackCityOptionsForProvince(province: string): ProvinceOption[] {
+    const normalized = normalizeProvinceOptionName(province);
+    return (FALLBACK_CITY_OPTIONS[normalized] || [])
+        .map(name => ({ value: name, shortLabel: name }));
+}
+
 async function loadCities() {
     cityOptions.value = [];
     if (!selectedProvince.value) return;
     citiesLoading.value = true;
     try {
-        const params = new URLSearchParams({ province: selectedProvince.value });
+        const params = new URLSearchParams({ province: normalizeProvinceOptionName(selectedProvince.value) });
         const response = await fetch(`${getPolicyContentBaseUrl()}/api/region/cities?${params.toString()}`);
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const payload = await response.json() as {
@@ -737,16 +874,17 @@ async function loadCities() {
             data?: { items?: RegionApiItem[] };
             items?: RegionApiItem[];
         };
-        cityOptions.value = parseRegionOptions(payload);
+        const parsed = parseRegionOptions(payload).map(option => ({ ...option, shortLabel: option.value }));
+        cityOptions.value = parsed.length ? parsed : fallbackCityOptionsForProvince(selectedProvince.value);
     } catch {
-        cityOptions.value = [];
+        cityOptions.value = fallbackCityOptionsForProvince(selectedProvince.value);
     } finally {
         citiesLoading.value = false;
     }
 }
 
 function resolveAreaByProvince(province: string): AreaOption {
-    const normalized = PROVINCE_AREA_ALIASES[province] || province;
+    const normalized = PROVINCE_AREA_ALIASES[province] || normalizeProvinceOptionName(province);
     return PROVINCE_AREA_MAP[normalized] || '全国';
 }
 
@@ -762,7 +900,9 @@ async function loadPositions() {
         const response = await fetch(`${getPolicyContentBaseUrl()}/api/claw/positions`);
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const payload = await response.json() as { ok?: boolean; data?: { items?: ClawPositionManageRow[] } };
-        positionRows.value = Array.isArray(payload?.data?.items) ? payload.data.items : [];
+        positionRows.value = Array.isArray(payload?.data?.items)
+            ? payload.data.items.filter(isVisiblePositionRow)
+            : [];
     } catch {
         positionRows.value = [];
     } finally {
@@ -776,6 +916,10 @@ async function loadHomeSummary() {
 
 function backToHome() {
     router.push(HOME_PATH);
+}
+
+function backToReportList() {
+    router.push(REPORT_LIST_PATH);
 }
 
 function persistReportSelection(query: Record<string, string>) {
@@ -797,7 +941,7 @@ function persistReportSelection(query: Record<string, string>) {
 
 function generateReport() {
     if (!canGenerate.value) return;
-    const query: Record<string, string> = {};
+    const query: ReportTaskSelection = {};
     if (selectedMajorId.value != null) query.major_id = String(selectedMajorId.value);
     if (selectedMajorTitle.value) query.major_title = selectedMajorTitle.value;
     if (selectedArea.value) {
@@ -814,12 +958,23 @@ function generateReport() {
     if (focusPositionTitle.value) query.position_titles = focusPositionTitle.value;
     if (selectedGrade.value) query.grade = selectedGrade.value;
     persistReportSelection(query);
-    router.push({ path: REPORT_PATH, query });
+    try {
+        const task = createReportTask(query, { forceNew: true });
+        emit('task-created', task);
+        if (!props.embedded) router.push(REPORT_LIST_PATH);
+    } catch (error) {
+        console.error('报告任务创建失败', error);
+        ElMessage.error(error instanceof Error ? error.message : '报告任务创建失败');
+    }
 }
 
-onMounted(() => {
-    void loadMajors();
+onMounted(async () => {
+    const initialSelection = readInitialSelection();
+    applyInitialSelectionBeforeMajorLoad(initialSelection);
+    await loadMajors();
+    applyInitialMajorSelection(initialSelection);
     void loadProvinces();
+    if (selectedProvince.value) void loadCities();
     void loadPositions();
     void loadHomeSummary();
 });
@@ -844,6 +999,12 @@ function parseRegionOptions(payload: { data?: { items?: RegionApiItem[] }; items
 .tdr-page {
     min-height: 100vh;
     background: linear-gradient(180deg, #f8fafc 0%, #eef2ff 40%, #f5f3ff 100%);
+}
+
+.tdr-page--embedded {
+    width: 100%;
+    min-height: 0;
+    background: transparent;
 }
 
 .tdr-nav {
@@ -895,6 +1056,13 @@ function parseRegionOptions(payload: { data?: { items?: RegionApiItem[] }; items
     min-height: calc(100vh - 64px);
     margin: 0 auto;
     padding: 12px 24px 32px;
+}
+
+.tdr-body--embedded {
+    display: block;
+    max-width: none;
+    min-height: 0;
+    padding: 0;
 }
 
 .tdr-topbar {
@@ -982,6 +1150,7 @@ function parseRegionOptions(payload: { data?: { items?: RegionApiItem[] }; items
 }
 
 .tdr-card {
+    box-sizing: border-box;
     width: 100%;
     padding: 24px 32px 28px;
     border-radius: 24px;
@@ -991,6 +1160,26 @@ function parseRegionOptions(payload: { data?: { items?: RegionApiItem[] }; items
         rgba(99, 102, 241, 0.1) 0 8px 40px,
         rgba(0, 0, 0, 0.04) 0 2px 8px;
     backdrop-filter: blur(12px);
+}
+
+.tdr-card--embedded {
+    border-width: 1px;
+    border-color: rgba(207, 216, 239, 0.82);
+    border-radius: 20px;
+    box-shadow: 0 20px 48px rgba(83, 101, 180, 0.13);
+    backdrop-filter: none;
+    animation: tdr-generator-enter 260ms ease-out both;
+}
+
+@keyframes tdr-generator-enter {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
 .tdr-card-head {
@@ -1307,11 +1496,16 @@ function parseRegionOptions(payload: { data?: { items?: RegionApiItem[] }; items
 }
 
 :global(.tdr-position-option) {
-    display: inline-flex;
+    display: flex;
     align-items: center;
+    width: 100%;
     min-width: 0;
     max-width: 100%;
     gap: 8px;
+}
+
+:global(.tdr-position-option:not(.tdr-position-option--branch):not(.tdr-position-option--included)) {
+    cursor: pointer;
 }
 
 :global(.tdr-position-option-label) {
@@ -1501,6 +1695,10 @@ function parseRegionOptions(payload: { data?: { items?: RegionApiItem[] }; items
         min-height: auto;
     }
 
+    .tdr-body--embedded {
+        padding: 0;
+    }
+
     .tdr-card {
         padding: 24px 20px;
     }
@@ -1515,6 +1713,12 @@ function parseRegionOptions(payload: { data?: { items?: RegionApiItem[] }; items
 
     .tdr-stats {
         gap: 24px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tdr-card--embedded {
+        animation: none;
     }
 }
 </style>

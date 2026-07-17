@@ -1,3 +1,5 @@
+# Lead 根据任务范围、风险和并行价值，决定自行执行或交给对应 worker。
+
 # 人才需求分析报告 — 项目协作说明
 
 ## 团队
@@ -17,11 +19,14 @@ team-mode MCP 团队 `talent-demand-report`,5 个 codex worker:
 
 ## Lead 工作模式 (重要)
 本项目 lead (Claude Code) **既派发也中转**:
-- 张总下任务 → lead 转交给对应 worker (`send_message @worker`)
+- 张总下任务 → lead 根据实际情况自行执行，或转交给对应 worker (`send_message @worker`)
 - worker 完成 / 卡壳 / 提问 → `send_message @lead`,lead 把消息**原文+文件路径**贴回主聊天给张总,**不读内容、不评审、不决策**
+- **Lead 自身硬约束**:worker 任何完成、阶段进展、卡壳、提问、测试结果,只要通过 `@lead` 汇报,lead 必须及时转发给张总;这条是主控 lead 的中转规则,不是 worker 额外任务。
+- **Lead 不得截留汇报**:不得只记在 inbox 或自行消化;除张总明确要求 lead 自行判断外,默认原文摘要 + 路径同步给张总。
 - 中转格式: lead 收到 worker 消息后,直接给张总:
   > **<worker> 汇报**:<worker 原文摘要 / 关键文件路径>
 - lead 仅在张总明确指示时才读 worker 产出的具体内容
+- **上线/上传规则**:张总明确说"上线"、"上传"、"全量上线"或同义部署指令后,lead 根据任务风险和执行条件决定自行处理或委派;未收到明确部署指令前不得上线。
 
 为什么 @lead 而不 @user:`@user` 路由依赖 Web UI 在线,本项目张总不在 Web UI 里。`@lead` = Claude Code 主对话,稳定可达。
 

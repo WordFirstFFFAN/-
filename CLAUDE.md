@@ -1,3 +1,5 @@
+# 任何更改完成后，必须先完成对应验证，再汇报结果或执行上线。
+
 # 人才需求分析报告 — 项目协作说明
 
 ## 团队
@@ -74,7 +76,7 @@ team-mode 的 worker 是 **codex CLI managed worker**(`codex app-server` 子进�
 - **codex config.toml duplicate key**:本机 `~/.codex/config.toml` 曾有手动添加的旧 `[mcp_servers."team-mode"]` (stdio) 与 agent-teams-mcp 自动管理的 (http) 同 key 冲突,导致 codex worker 起不来。已清理,只保留 managed 段。
 - **worker 形态只有 CLI**:team-mode worker = codex CLI(`codex app-server`),不存在"VSCode 插件 worker"。worker 网络/环境只来自 `worker_add` 的 `env`。详见上方「Worker 拉起规程」。
 - **worker 必须配代理**:codex CLI worker 不继承系统代理,不注入 `HTTPS_PROXY` 就连不上 OpenAI 后端 → `dead`。每次 `worker_add` 按「Worker 拉起规程」注入。
-- **中文文件 apply_patch 崩溃**:Windows GBK 代码页下,codex 改含大量中文的文件(如 `policy_content_server.py`/`*.vue`)时 apply_patch 校验易乱码失败(`Failed to find expected lines`),反复失败会写崩 stdio 管道(`os error 232`)导致 worker 死。**派任务时要求 worker:中文文件改动若 apply_patch 失败,改用整文件重写(full rewrite),不要反复 patch。**
+- **中文文件 apply_patch 失败 → 永远不要整文件重写**:Windows GBK 代码页下,codex 改含大量中文的文件(如 `policy_content_server.py`/`*.vue`)时 apply_patch 校验可能乱码失败(`Failed to find expected lines`)。**严禁用「整文件重写 / full rewrite」兜底**——重写风险更大(覆盖无关内容、丢格式、超长文件被截断),是用更糟的方案掩盖根因。正确做法:① 缩小 patch 范围、逐块小步改,锚点取唯一且不含易乱码字符的行;② apply_patch 反复失败先停手 @lead,而不是升级成重写。根因是 Windows 编码/中文锚点匹配问题,已通过 UTF-8 beta + `PYTHONUTF8/PYTHONIOENCODING` env 缓解(测试 A/B/C 全过);仍失败则报 lead 排查环境,不要绕。
 - **worker 别碰无关失败**:`source/tests/test_region_projects_query.py` 有预先存在、与当前任务无关的失败用例。派任务时明确"只跑 `py_compile` + 本任务相关验证,不跑全量 unittest,不修无关测试",否则 worker 会卡死在那里走不到汇报。
 - **项目非 git 仓库 → worker 禁跑 git**:本项目根目录不是 git 仓库。codex worker 若执行任何 `git` 命令(status/diff/log/add…)会报 `fatal: not a git repository`,使其 tool router 退出 1,触发 codex BUG:仍上报 TurnComplete 但 `send_message` 静默失败 → 表现成"worker 完成了却没回报"。派任务时必须写明"本项目不是 git 仓库,不要执行任何 git 命令,看文件用读文件工具;改前备份用文件复制不用 git"。worker 出现"无回报"先查 `.agent-teams/runtime/codex-stderr-*.log` 是否有 `not a git repository`。
 

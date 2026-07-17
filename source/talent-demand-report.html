@@ -6,7 +6,32 @@
     <title>无人机应用技术专业人才需求调研报告</title>
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app">
+      <style>
+        .app-boot-shell {
+          min-height: 100vh;
+          display: grid;
+          place-items: center;
+          font-family: "Microsoft YaHei", Arial, sans-serif;
+          color: #33506f;
+          background: #f8fbff;
+        }
+        .app-boot-shell span {
+          display: inline-flex;
+          align-items: center;
+          gap: 10px;
+          font-size: 15px;
+        }
+        .app-boot-shell i {
+          width: 10px;
+          height: 10px;
+          border-radius: 999px;
+          background: #22c6c8;
+          box-shadow: 0 0 0 6px rgba(34, 198, 200, 0.12);
+        }
+      </style>
+      <div class="app-boot-shell"><span><i></i>正在打开报告...</span></div>
+    </div>
     <script type="module" src="/src/talent-demand-report/main.ts"></script>
   </body>
 </html>

@@ -5,7 +5,7 @@ import vue from '@vitejs/plugin-vue'
 import react from '@vitejs/plugin-react'
 
 export default defineConfig({
-    base: '/',
+    base: process.env.TALENT_REPORT_ASSET_BASE || '/',
     publicDir: false,
     server: {
         host: '0.0.0.0',

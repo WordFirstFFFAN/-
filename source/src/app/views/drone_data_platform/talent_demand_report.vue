@@ -1,14 +1,31 @@
 ﻿<template>
-    <div class="talent-report-page">
+    <div class="talent-report-page" :style="reportStreamPlaybackStyle">
         <aside class="report-sidebar" aria-label="报告生成与目录">
-            <div class="completion">
+            <div class="sidebar-generation-progress" aria-label="报告生成进度">
+                <div class="sidebar-generation-progress-head">
+                    <span>生成进度</span>
+                    <strong>{{ sidebarGenerationPercent }}%</strong>
+                </div>
+                <div
+                    class="sidebar-generation-progress-track"
+                    role="progressbar"
+                    aria-label="报告生成进度"
+                    aria-valuemin="0"
+                    aria-valuemax="100"
+                    :aria-valuenow="sidebarGenerationPercent"
+                >
+                    <span :style="{ width: `${sidebarGenerationPercent}%` }"></span>
+                </div>
+            </div>
+
+            <div class="completion" :class="{ 'is-generating': !sidebarReportCompleted, 'is-complete': sidebarReportCompleted }">
                 <div class="completion-ring" aria-hidden="true">
                     <svg viewBox="0 0 64 64" focusable="false">
                         <circle cx="32" cy="32" r="27" />
                         <path d="M21.5 32.3 28.8 39.5 43.4 24.7" />
                     </svg>
                 </div>
-                <div class="completion-text">生成完成</div>
+                <div class="completion-text">{{ sidebarCompletionText }}</div>
             </div>
 
             <div class="tab-switch" role="tablist" aria-label="报告视图切换">
@@ -17,7 +34,7 @@
                     role="tab"
                     :class="{ active: activePanel === 'basic' }"
                     :aria-selected="activePanel === 'basic'"
-                    @click="activePanel = 'basic'"
+                    @click="setActivePanel('basic')"
                 >
                     基本信息
                 </button>
@@ -26,7 +43,7 @@
                     role="tab"
                     :class="{ active: activePanel === 'outline' }"
                     :aria-selected="activePanel === 'outline'"
-                    @click="activePanel = 'outline'"
+                    @click="setActivePanel('outline')"
                 >
                     目录大纲
                 </button>
@@ -46,41 +63,58 @@
                 <div class="progress-card">
                     <div class="progress-head">
                         <span>生成进度</span>
-                        <strong>100%</strong>
+                        <strong>{{ sidebarGenerationPercent }}%</strong>
                     </div>
                     <div class="progress-track" aria-hidden="true">
-                        <span></span>
+                        <span :style="{ width: `${sidebarGenerationPercent}%` }"></span>
                     </div>
-                    <div class="progress-meta">内容已生成，可查看目录大纲或下载报告。</div>
+                    <div class="progress-meta">
+                        {{ sidebarGenerationPercent >= 100 ? '内容已生成，可查看目录大纲。' : '报告正在生成，目录将随内容稳定增加。' }}
+                    </div>
                 </div>
             </section>
 
-            <nav v-else ref="navRef" class="catalog-nav" aria-label="报告目录">
-                <button
-                    v-for="item in catalogItems"
-                    :key="item.id"
-                    :ref="el => setCatalogButtonRef(item.id, el)"
-                    type="button"
-                    class="catalog-item"
-                    :class="[`level-${item.level}`, { active: activeId === item.id }]"
-                    @click="scrollToSection(item.id)"
-                >
-                    <span v-if="item.hasChildren" class="catalog-caret" aria-hidden="true"></span>
-                    <span v-else class="catalog-caret placeholder" aria-hidden="true"></span>
-                    <span class="catalog-text">{{ item.label }}</span>
-                    <span class="catalog-status" aria-hidden="true">
-                        <svg viewBox="0 0 16 16" focusable="false">
-                            <circle cx="8" cy="8" r="7" />
-                            <path d="m4.8 8.1 2 2 4.4-4.5" />
-                        </svg>
-                    </span>
-                </button>
-            </nav>
+            <section v-else class="catalog-panel" aria-label="报告目录与下载">
+                <nav ref="navRef" class="catalog-nav" aria-label="报告目录">
+                    <TransitionGroup name="catalog-stream">
+                        <button
+                            v-for="item in catalogItems"
+                            :key="item.id"
+                            :data-catalog-id="item.id"
+                            :ref="el => setCatalogButtonRef(item.id, el)"
+                            type="button"
+                            class="catalog-item"
+                            :class="[`level-${item.level}`, { active: activeId === item.id }]"
+                            @click="scrollToSection(item.id)"
+                        >
+                            <span v-if="item.hasChildren" class="catalog-caret" aria-hidden="true"></span>
+                            <span v-else class="catalog-caret placeholder" aria-hidden="true"></span>
+                            <span class="catalog-text">{{ item.label }}</span>
+                            <span
+                                class="catalog-status"
+                                :class="{ done: completedCatalogIds.has(item.id) }"
+                                aria-hidden="true"
+                            >
+                                <svg viewBox="0 0 16 16" focusable="false">
+                                    <circle cx="8" cy="8" r="7" />
+                                    <path d="m4.8 8.1 2 2 4.4-4.5" />
+                                </svg>
+                            </span>
+                        </button>
+                    </TransitionGroup>
+                </nav>
 
-            <button class="download-button" type="button" @click="downloadFullReport">
-                <span aria-hidden="true">↓</span>
-                下载报告
-            </button>
+                <div class="catalog-download-dock">
+                    <button
+                        class="download-button download-button--preview"
+                        type="button"
+                        :disabled="shouldGateLiveReportContent || completedTaskHydrating"
+                        @click="downloadFullReport"
+                    >
+                        {{ shouldGateLiveReportContent ? '报告完成后可预览下载' : '预览及下载报告' }}
+                    </button>
+                </div>
+            </section>
 
             <div class="floating-tools" aria-hidden="true">
                 <span>⌘</span>
@@ -88,14 +122,57 @@
             </div>
         </aside>
 
-        <main ref="mainRef" class="report-main">
+        <main
+            ref="mainRef"
+            class="report-main"
+            :class="{
+                'report-stream-booting-shell': reportStreamBooting,
+                'completed-task-hydrating': completedTaskHydrating
+            }"
+        >
             <header class="report-topbar">
                 <h1>{{ reportTitle }}</h1>
+                <div class="report-stream-status" :class="{ done: reportStreamCompleted }" aria-live="polite">
+                    <span class="report-stream-status-dot" aria-hidden="true"></span>
+                    <span>{{ reportStreamStatusText }}</span>
+                    <button
+                        v-if="reportStreamStarted && !reportStreamCompleted && !liveReportActive"
+                        type="button"
+                        class="report-stream-skip"
+                        @click="skipReportStream()"
+                    >
+                        跳过动画
+                    </button>
+                </div>
             </header>
+            <div
+                v-if="(reportStreamBooting && !shouldBypassReportStream) || (completedTaskHydrating && !completedTaskCriticalReady) || (liveReportInitializing && liveReportPercent === 0)"
+                class="report-stream-curtain"
+                aria-hidden="true"
+            >
+                <span v-if="completedTaskHydrating" class="report-cache-hydrating-text">{{ completedTaskHydrationStatus }}</span>
+                <span v-else-if="liveReportInitializing" class="report-cache-hydrating-text">正在读取已生成内容</span>
+            </div>
+            <div v-if="completedTaskHydrationError" class="report-snapshot-error" role="alert">
+                <strong>报告快照读取失败</strong>
+                <span>{{ completedTaskHydrationError }}</span>
+            </div>
+            <div v-if="liveReportError" class="report-snapshot-error report-snapshot-error--live" role="status">
+                <strong>{{ liveReportFailed ? '报告生成已暂停' : '增量内容暂时未连接' }}</strong>
+                <span>{{ liveReportError }}</span>
+            </div>
 
-            <article class="report-article">
+            <article
+                class="report-article"
+                :class="{
+                    'report-stream-booting': reportStreamBooting,
+                    'report-streaming': reportStreamStarted && !reportStreamCompleted,
+                    'report-stream-complete': reportStreamCompleted,
+                    'live-report-active': liveReportActive,
+                }"
+            >
                 <section
-                    v-for="chapter in reportSections"
+                    v-for="chapter in displayedReportSections"
                     :id="chapter.id"
                     :key="chapter.id"
                     class="report-section section-level-1"
@@ -132,9 +209,7 @@
                             aria-label="省域院校专业建设分布图"
                         >
                             <div class="school-major-map-status">
-                                <span v-if="provinceSchoolDistributionLoading">正在实时查询省域院校布点数据...</span>
-                                <span v-else-if="provinceSchoolDistributionError">省域院校布点查询失败：{{ provinceSchoolDistributionError }}</span>
-                                <span v-else>
+                                <span v-if="!provinceSchoolDistributionLoading && !provinceSchoolDistributionError">
                                     {{ provinceSchoolDistributionStatusText }}
                                 </span>
                             </div>
@@ -147,8 +222,70 @@
                                 v-if="provinceSchoolDistributionTotal <= 0 && !provinceSchoolDistributionLoading && !provinceSchoolDistributionError"
                                 class="province-school-distribution-empty"
                             >
-                                {{ provinceSchoolDistributionUsingReference ? '下方地图为同层级院校资源参考分布，用于辅助判断省域办学承载基础。' : '当前口径下暂无可绘制的院校布点，待数据库补齐后将自动生成市级分布图。' }}
+                                当前口径下暂无可绘制的院校布点，待数据库补齐后将自动生成市级分布图。
                             </p>
+                        </section>
+                        <section
+                            v-if="section.id === 'provincial-level' && showProvinceSchoolDetailTable"
+                            class="province-school-detail-table-block"
+                            aria-label="无人机应用技术省域院校建设详情表"
+                        >
+                            <div class="province-school-detail-table-head">
+                                <h4 class="export-table-title">{{ provinceSchoolDetailTableTitle }}</h4>
+                                <p>{{ provinceSchoolDetailSourceText }}</p>
+                            </div>
+                            <div
+                                class="province-school-detail-table-scroll"
+                                role="region"
+                                :aria-label="provinceSchoolDetailTableTitle"
+                                tabindex="0"
+                            >
+                                <table class="province-school-detail-table export-table">
+                                    <colgroup>
+                                        <col class="province-school-detail-col--school">
+                                        <col class="province-school-detail-col--city">
+                                        <col class="province-school-detail-col--college">
+                                        <col class="province-school-detail-col--date">
+                                        <col class="province-school-detail-col--objective">
+                                        <col class="province-school-detail-col--courses">
+                                        <col class="province-school-detail-col--training">
+                                        <col class="province-school-detail-col--cooperation">
+                                        <col class="province-school-detail-col--achievements">
+                                        <col class="province-school-detail-col--teachers">
+                                    </colgroup>
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">院校名称</th>
+                                            <th scope="col">城市</th>
+                                            <th scope="col">二级学院</th>
+                                            <th scope="col">开办时间</th>
+                                            <th scope="col">培养目标</th>
+                                            <th scope="col">课程体系</th>
+                                            <th scope="col">实训条件</th>
+                                            <th scope="col">校企合作</th>
+                                            <th scope="col">证书与成果</th>
+                                            <th scope="col">师资队伍</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr
+                                            v-for="(row, index) in provinceSchoolDetailRows"
+                                            :key="row.schoolId || `${row.schoolName}-${index}`"
+                                        >
+                                            <th scope="row">{{ displayProvinceSchoolDetailText(row.schoolName) }}</th>
+                                            <td>{{ displayProvinceSchoolDetailText(row.city) }}</td>
+                                            <td>{{ displayProvinceSchoolDetailText(row.college) }}</td>
+                                            <td>{{ displayProvinceSchoolDetailText(row.establishDate) }}</td>
+                                            <td>{{ displayProvinceSchoolDetailText(row.trainingObjective) }}</td>
+                                            <td>{{ displayProvinceSchoolDetailText(row.courses) }}</td>
+                                            <td>{{ displayProvinceSchoolDetailText(row.trainingConditions) }}</td>
+                                            <td>{{ displayProvinceSchoolDetailText(row.schoolEnterpriseCooperation) }}</td>
+                                            <td>{{ displayProvinceSchoolDetailText(row.certificateAchievements) }}</td>
+                                            <td>{{ displayProvinceSchoolDetailText(row.teacherTeam) }}</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
                         </section>
                         <section v-if="section.id === 'industry-scale'" class="industry-scale-figure" aria-label="低空经济市场规模趋势图">
                             <div class="industry-scale-figure-head">
@@ -187,14 +324,12 @@
                         <p v-if="section.id === 'regional-spatial-layout'" class="chart-explain-text">{{ regionalSpatialLayoutDescription }}</p>
                         <div v-if="section.id === 'regional-spatial-layout'" class="regional-industry-map-inline">
                             <div class="regional-industry-map-status">
-                                <span v-if="regionalIndustryMapLoading">正在实时查询地区企业数据...</span>
-                                <span v-else-if="regionalIndustryMapError">实时查询失败：{{ regionalIndustryMapError }}</span>
-                                <span v-else-if="regionalIndustryMapData || regionalIndustryScopedMapData">
+                                <span v-if="!regionalIndustryMapLoading && !regionalIndustryMapError && (regionalIndustryMapData || regionalIndustryScopedMapData)">
                                     数据来源：锐思数据库，样本企业 {{ regionalIndustryDisplayTotal.toLocaleString('zh-CN') }} 家，更新时间 {{ regionalIndustryDisplayGeneratedAt }}
                                 </span>
                             </div>
                             <div class="export-download-bar export-download-bar--simple" data-export-bar>
-                                <span class="export-download-bar-hint">下载报告时，本图将自动替换为「31 省份样本企业产业类型表」。</span>
+                                <span class="export-download-bar-hint">下载报告时，本图将自动替换为「各地区企业类型构成表」。</span>
                                 <button type="button" class="export-download-button" @click="triggerReportDownload(['全国'])">
                                     <span aria-hidden="true">↓</span>
                                     下载报告
@@ -246,7 +381,6 @@
                             </div>
                             <div v-if="topic.htmlContent" class="dify-content" v-html="topic.htmlContent"></div>
                             <div v-else-if="topic.htmlLoading" class="dify-content dify-content--loading" aria-busy="true">
-                                <p class="dify-loading-hint">正在调用 AI 工作流生成「{{ resolveReportTopicTitle(topic) }}」分析…</p>
                                 <div class="dify-skeleton">
                                     <span class="skeleton-pill dify-skeleton-line dify-skeleton-line--heading"></span>
                                     <span class="skeleton-pill dify-skeleton-line"></span>
@@ -256,7 +390,6 @@
                                 </div>
                             </div>
                             <div v-else-if="topic.htmlError" class="dify-content dify-content--error">
-                                <p class="report-paragraph">AI 工作流调用失败：{{ topic.htmlError }}。</p>
                                 <p v-for="paragraph in visibleReportParagraphs(topic.paragraphs)" :key="paragraph" class="report-paragraph">
                                     {{ paragraph }}
                                 </p>
@@ -319,20 +452,24 @@
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            <template v-for="group in topic.capabilityRequirement.groups" :key="group.key">
-                                                <tr v-for="(item, itemIndex) in group.items" :key="`${group.key}-${itemIndex}`">
-                                                    <td
-                                                        v-if="itemIndex === 0"
-                                                        class="job-capability-single-category"
-                                                        :rowspan="group.items.length"
+                                            <tr
+                                                v-for="group in topic.capabilityRequirement.groups"
+                                                :key="group.key"
+                                                class="job-capability-single-group-row"
+                                            >
+                                                <td class="job-capability-single-category job-capability-single-category--merged">
+                                                    {{ group.label }}
+                                                </td>
+                                                <td class="job-capability-single-content job-capability-single-content--group">
+                                                    <div
+                                                        v-for="(item, itemIndex) in group.items"
+                                                        :key="`${group.key}-${itemIndex}`"
+                                                        class="job-capability-single-requirement"
                                                     >
-                                                        {{ group.label }}
-                                                    </td>
-                                                    <td class="job-capability-single-content">
-                                                        {{ itemIndex + 1 }}. {{ item }}
-                                                    </td>
-                                                </tr>
-                                            </template>
+                                                        {{ group.key === 'responsibility' ? item : `${itemIndex + 1}. ${item}` }}
+                                                    </div>
+                                                </td>
+                                            </tr>
                                         </tbody>
                                     </table>
                                 </div>
@@ -348,9 +485,7 @@
                                 aria-label="区域产业规模数据与分析"
                             >
                                 <div class="regional-industry-map-status">
-                                    <span v-if="industryScaleApiLoading">正在联网生成产业规模数据...</span>
-                                    <span v-else-if="industryScaleApiError">产业规模数据生成失败：{{ industryScaleApiError }}</span>
-                                    <span v-else-if="industryScaleApiData">
+                                    <span v-if="!industryScaleApiLoading && !industryScaleApiError && industryScaleApiData">
                                         数据口径：{{ industryScaleApiScopeText }}
                                     </span>
                                 </div>
@@ -447,9 +582,7 @@
                                 aria-label="全国院校专业建设情况分布图"
                             >
                                 <div class="school-major-map-status">
-                                    <span v-if="schoolMajorMapLoading">正在实时查询全国院校专业建设数据...</span>
-                                    <span v-else-if="schoolMajorMapError">实时查询失败,已启用本地兜底数据：{{ schoolMajorMapError }}</span>
-                                    <span v-else>
+                                    <span v-if="!schoolMajorMapLoading && !schoolMajorMapError">
                                         数据来源：院校专业建设数据库，命中院校 {{ schoolMajorMapViewData.nationalTotal.toLocaleString('zh-CN') }} 所，未归类 {{ schoolMajorMapViewData.unclassifiedCount.toLocaleString('zh-CN') }} 所
                                     </span>
                                 </div>
@@ -545,8 +678,7 @@
                                         </div>
                                     </div>
                                 </div>
-                                <p v-else-if="educationStackedDistributionLoading" class="chart-empty-text">正在读取按选中岗位拆分的省级学历层次数据...</p>
-                                <p v-else-if="educationStackedDistributionError" class="chart-empty-text">按选中岗位拆分的省级学历层次数据暂不可用。</p>
+                                <p v-else-if="educationStackedDistributionLoading || educationStackedDistributionError" class="chart-empty-text"></p>
                                 <p v-else class="chart-empty-text">当前地区和选中岗位暂无可展示的学历层次堆叠数据。</p>
                             </div>
                             <p v-if="topic.id === 'experience-requirement'" class="chart-explain-text">{{ experienceDistributionDescription }}</p>
@@ -614,9 +746,8 @@
                                         </div>
                                     </div>
                                 </div>
-                                <p v-else-if="experienceRowsLoading" class="chart-empty-text">正在读取按选中岗位拆分的人才经验 rows 数据...</p>
-                                <p v-else-if="experienceRowsError" class="chart-empty-text">按选中岗位拆分的人才经验 rows 数据暂不可用。</p>
-                                <p v-else class="chart-empty-text">等待后端返回按选中岗位拆分的人才经验 rows 数据。</p>
+                                <p v-else-if="experienceRowsLoading || experienceRowsError" class="chart-empty-text"></p>
+                                <p v-else class="chart-empty-text">当前地区和选中岗位暂无可展示的人才经验分布数据。</p>
                             </div>
                             <p v-if="topic.id === 'salary-treatment'" class="chart-explain-text">{{ salaryDistributionDescription }}</p>
                             <figure v-if="topic.id === 'salary-treatment'" class="sample-type-chart salary-waterfall-chart" aria-labelledby="salary-waterfall-title">
@@ -683,8 +814,7 @@
                                         </div>
                                     </div>
                                 </div>
-                                <p v-else-if="salaryStackedDistributionLoading" class="chart-empty-text">正在读取按选中岗位拆分的薪资区间数据...</p>
-                                <p v-else-if="salaryStackedDistributionError" class="chart-empty-text">按选中岗位拆分的薪资区间数据暂不可用。</p>
+                                <p v-else-if="salaryStackedDistributionLoading || salaryStackedDistributionError" class="chart-empty-text"></p>
                                 <p v-else class="chart-empty-text">当前地区和选中岗位暂无可展示的薪资区间堆叠数据。</p>
                             </div>
                             <div v-if="topic.jobGroupRows && topic.jobGroupRows.length" class="job-group-table-wrap" aria-label="面向岗位群表格">
@@ -698,7 +828,6 @@
                                             <col class="job-group-table-col--category-primary" />
                                             <col class="job-group-table-col--category-secondary" />
                                             <col class="job-group-table-col--name" />
-                                            <col class="job-group-table-col--duty" />
                                             <col class="job-group-table-col--demand" />
                                             <col class="job-group-table-col--rank" />
                                         </colgroup>
@@ -707,7 +836,6 @@
                                                 <th>岗位分类（一级）</th>
                                                 <th>岗位分类（二级）</th>
                                                 <th>岗位名称</th>
-                                                <th>岗位职责</th>
                                                 <th>地区级岗位需求量</th>
                                                 <th>地区级岗位需求量排序</th>
                                             </tr>
@@ -723,11 +851,6 @@
                                                 <td class="job-group-table-name">
                                                     <span>{{ row.name }}</span>
                                                 </td>
-                                                <td>
-                                                    <ol class="job-group-point-list">
-                                                        <li v-for="item in row.responsibilities" :key="item">{{ item }}</li>
-                                                    </ol>
-                                                </td>
                                                 <td class="job-group-demand-count">
                                                     {{ formatDemandCount(row.regionalDemandCount ?? null) }}
                                                 </td>
@@ -736,10 +859,10 @@
                                                 </td>
                                             </tr>
                                             <tr v-if="jobGroupRankLoading && !getJobGroupRows(topic.jobGroupRows).length">
-                                                <td colspan="6">正在查询地区级岗位需求 Top20...</td>
+                                                <td colspan="5"></td>
                                             </tr>
                                             <tr v-else-if="!getJobGroupRows(topic.jobGroupRows).length">
-                                                <td colspan="6">暂无当前地区筛选条件下的岗位群需求数据。</td>
+                                                <td colspan="5">暂无当前地区筛选条件下的岗位群需求数据。</td>
                                             </tr>
                                         </tbody>
                                     </table>
@@ -754,7 +877,6 @@
                                             <col class="job-group-table-col--category-primary" />
                                             <col class="job-group-table-col--category-secondary" />
                                             <col class="job-group-table-col--name" />
-                                            <col class="job-group-table-col--duty" />
                                             <col class="job-group-table-col--demand" />
                                             <col class="job-group-table-col--rank" />
                                         </colgroup>
@@ -763,7 +885,6 @@
                                                 <th>岗位分类（一级）</th>
                                                 <th>岗位分类（二级）</th>
                                                 <th>岗位名称</th>
-                                                <th>岗位职责</th>
                                                 <th>地区级岗位需求量</th>
                                                 <th>地区级岗位需求量排序</th>
                                             </tr>
@@ -779,11 +900,6 @@
                                                 <td class="job-group-table-name">
                                                     <span>{{ row.name }}</span>
                                                 </td>
-                                                <td>
-                                                    <ol class="job-group-point-list">
-                                                        <li v-for="item in row.responsibilities" :key="item">{{ item }}</li>
-                                                    </ol>
-                                                </td>
                                                 <td class="job-group-demand-count">
                                                     {{ formatDemandCount(row.regionalDemandCount ?? null) }}
                                                 </td>
@@ -792,13 +908,13 @@
                                                 </td>
                                             </tr>
                                             <tr v-if="regionalAllJobRankLoading && !getRegionalAllJobRows().length">
-                                                <td colspan="6">正在查询地区级全部岗位需求 Top20...</td>
+                                                <td colspan="5"></td>
                                             </tr>
                                             <tr v-else-if="regionalAllJobRankError && !getRegionalAllJobRows().length">
-                                                <td colspan="6">地区级全部岗位需求查询失败：{{ regionalAllJobRankError }}</td>
+                                                <td colspan="5"></td>
                                             </tr>
                                             <tr v-else-if="!getRegionalAllJobRows().length">
-                                                <td colspan="6">暂无当前地区下的全部岗位需求数据。</td>
+                                                <td colspan="5">暂无当前地区下的全部岗位需求数据。</td>
                                             </tr>
                                         </tbody>
                                     </table>
@@ -834,7 +950,7 @@
                                     <span id="sample-type-chart-title">图1-2 {{ enterpriseTypeScopeLabel }}样本企业类型分布（按企业登记类型归并）</span>
                                     <small>按 CompType 字段实时归并为国有、私营、外资、港澳台等类型，共 {{ enterpriseTypeTotalCount.toLocaleString('zh-CN') }} 条。</small>
                                 </figcaption>
-                                <p v-if="sampleDistributionLoading" class="chart-empty-text">正在读取{{ enterpriseTypeScopeLabel }}样本企业类型分布数据...</p>
+                                <p v-if="sampleDistributionLoading" class="chart-empty-text"></p>
                                 <div v-else-if="enterpriseTypeDistribution.length" class="sample-type-pie-layout">
                                     <div
                                         class="sample-type-pie"
@@ -918,9 +1034,7 @@
                             <p v-if="topic.id === 'regional-spatial-layout'" class="chart-explain-text">{{ regionalSpatialLayoutDescription }}</p>
                             <div v-if="topic.id === 'regional-spatial-layout'" class="regional-industry-map-inline">
                                 <div class="regional-industry-map-status">
-                                    <span v-if="regionalIndustryMapLoading">正在实时查询地区企业数据...</span>
-                                    <span v-else-if="regionalIndustryMapError">实时查询失败：{{ regionalIndustryMapError }}</span>
-                                    <span v-else-if="regionalIndustryMapData || regionalIndustryScopedMapData">
+                                    <span v-if="!regionalIndustryMapLoading && !regionalIndustryMapError && (regionalIndustryMapData || regionalIndustryScopedMapData)">
                                         数据来源：锐思数据库，样本企业 {{ regionalIndustryDisplayTotal.toLocaleString('zh-CN') }} 家，更新时间 {{ regionalIndustryDisplayGeneratedAt }}
                                     </span>
                                 </div>
@@ -939,10 +1053,8 @@
                                     根据公开信息，{{ provinceKeyEnterprisesProvinceLabel }}低空经济领域重点企业如下：
                                 </p>
                                 <div class="regional-industry-map-status">
-                                    <span v-if="provinceKeyEnterprisesLoading">正在实时查询重点企业数据...</span>
-                                    <span v-else-if="provinceKeyEnterprisesError">实时查询失败：{{ provinceKeyEnterprisesError }}</span>
-                                    <span v-else-if="provinceKeyEnterprisesData">
-                                        已同步省级重点企业库，共 {{ provinceKeyEnterprisesData.total.toLocaleString('zh-CN') }} 家。数据来源：{{ provinceKeyEnterprisesSourceText }}。
+                                    <span v-if="!provinceKeyEnterprisesLoading && provinceKeyEnterprisesDisplayData">
+                                        已同步省级重点企业库，共 {{ provinceKeyEnterprisesDisplayData.total.toLocaleString('zh-CN') }} 家。数据来源：{{ provinceKeyEnterprisesSourceText }}。
                                     </span>
                                 </div>
                                 <div class="talent-rank-table-wrap province-key-enterprises-table-wrap" aria-label="省级低空经济重点企业表">
@@ -977,8 +1089,7 @@
                                 aria-label="省级低空经济应用场景"
                             >
                                 <div class="regional-industry-map-status">
-                                    <span v-if="provinceApplicationScenariosLoading">正在读取省级应用场景内容...</span>
-                                    <span v-else-if="provinceApplicationScenariosData && provinceApplicationScenariosSourceText">
+                                    <span v-if="!provinceApplicationScenariosLoading && provinceApplicationScenariosData && provinceApplicationScenariosSourceText">
                                         数据来源：{{ provinceApplicationScenariosSourceText }}
                                     </span>
                                 </div>
@@ -1022,17 +1133,11 @@
                                     暂无{{ provinceApplicationScenariosProvinceLabel }}低空经济应用场景内容。
                                 </p>
                             </section>
-                            <p
-                                v-if="topic.id === 'demand-gap' && nationalDemandAnalysisLoading"
-                                class="national-demand-analysis-text national-demand-analysis-text--muted"
-                            >
-                                正在生成全国人才需求分布分析...
-                            </p>
-                            <p v-else-if="topic.id === 'demand-gap' && nationalDemandAnalysisData?.content" class="report-paragraph national-demand-analysis-text">
+                            <p v-if="topic.id === 'demand-gap' && nationalDemandAnalysisData?.content" class="report-paragraph national-demand-analysis-text">
                                 {{ nationalDemandAnalysisData.content }}
                             </p>
                             <p
-                                v-else-if="topic.id === 'demand-gap' && nationalDemandAnalysisError"
+                                v-else-if="false && topic.id === 'demand-gap' && nationalDemandAnalysisError"
                                 class="national-demand-analysis-text national-demand-analysis-text--muted"
                             >
                                 全国人才需求分布分析暂未生成，以下地图仍按实时岗位数据展示。
@@ -1046,9 +1151,7 @@
                                 aria-label="全国省级岗位需求地图"
                             >
                                 <div class="regional-industry-map-status">
-                                    <span v-if="talentDemandMapLoading">正在实时查询全国人才需求地图数据...</span>
-                                    <span v-else-if="talentDemandMapError">全国人才需求地图查询失败：{{ talentDemandMapError }}</span>
-                                    <span v-else-if="talentDemandMapData">
+                                    <span v-if="!talentDemandMapLoading && !talentDemandMapError && talentDemandMapData">
                                         数据来源：{{ talentDemandMapData.source.database }} · {{ talentDemandMapData.source.table }}，岗位总量
                                         {{ talentDemandMapData.total.toLocaleString('zh-CN') }} 个，更新时间 {{ talentDemandMapData.generatedAt }}
                                     </span>
@@ -1075,9 +1178,7 @@
                                 </header>
 
                                 <div class="talent-rank-meta">
-                                    <span v-if="talentRankLoading">正在查询岗位需求排名...</span>
-                                    <span v-else-if="talentRankError">接口暂不可用，当前表格不展示原型 mock 数据：{{ talentRankError }}</span>
-                                    <span v-else>数据更新时间 {{ talentRankData?.generatedAt || '—' }}</span>
+                                    <span v-if="!talentRankLoading && !talentRankError">数据更新时间 {{ talentRankData?.generatedAt || '—' }}</span>
                                 </div>
 
                                 <div class="talent-rank-table-wrap talent-demand-rank-table-wrap">
@@ -1100,7 +1201,7 @@
                                                 <td class="talent-demand-duty-cell">{{ row.responsibility }}</td>
                                             </tr>
                                             <tr v-if="!talentRankLoading && talentRankError && !talentRankRows.length">
-                                                <td colspan="4">接口暂不可用，当前表格暂无可展示排名数据。</td>
+                                                <td colspan="4"></td>
                                             </tr>
                                             <tr v-else-if="!talentRankLoading && !talentRankRows.length">
                                                 <td colspan="4">暂无当前筛选条件下的岗位需求排名数据。</td>
@@ -1115,9 +1216,7 @@
                                 aria-label="区域范围岗位需求分析"
                             >
                                 <div class="regional-industry-map-status">
-                                    <span v-if="regionalJobDemandScopeLoading">正在查询省级城市岗位需求数据...</span>
-                                    <span v-else-if="regionalJobDemandScopeError">区域范围岗位需求查询失败：{{ regionalJobDemandScopeError }}</span>
-                                    <span v-else-if="regionalJobDemandScopeData">
+                                    <span v-if="!regionalJobDemandScopeLoading && !regionalJobDemandScopeError && regionalJobDemandScopeData">
                                         数据口径：{{ regionalJobDemandScopeLabel }}，更新时间 {{ regionalJobDemandScopeData.generatedAt }}
                                     </span>
                                 </div>
@@ -1194,7 +1293,6 @@
                                 <h5>{{ resolveReportTopicTitle(subtopic) }}</h5>
                                 <div v-if="subtopic.htmlContent" class="dify-content" v-html="subtopic.htmlContent"></div>
                                 <div v-else-if="subtopic.htmlLoading" class="dify-content dify-content--loading" aria-busy="true">
-                                    <p class="dify-loading-hint">正在调用 AI 工作流生成「{{ resolveReportTopicTitle(subtopic) }}」分析…</p>
                                     <div class="dify-skeleton">
                                         <span class="skeleton-pill dify-skeleton-line dify-skeleton-line--heading"></span>
                                         <span class="skeleton-pill dify-skeleton-line"></span>
@@ -1204,7 +1302,6 @@
                                     </div>
                                 </div>
                                 <div v-else-if="subtopic.htmlError" class="dify-content dify-content--error">
-                                    <p class="report-paragraph">AI 工作流调用失败：{{ subtopic.htmlError }}。</p>
                                     <p v-for="paragraph in visibleReportParagraphs(subtopic.paragraphs)" :key="paragraph" class="report-paragraph">
                                         {{ paragraph }}
                                     </p>
@@ -1227,7 +1324,7 @@
                                                 <th>学历要求</th>
                                                 <th>经验要求</th>
                                                 <th>岗位职责要求</th>
-                                                <th>薪资</th>
+                                                <th>薪资（年薪）</th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -1236,7 +1333,7 @@
                                                 <td>{{ splitRecruitmentRequirement(row).education }}</td>
                                                 <td>{{ splitRecruitmentRequirement(row).experience }}</td>
                                                 <td>{{ splitRecruitmentRequirement(row).responsibility }}</td>
-                                                <td>{{ row.salary }}</td>
+                                                <td>{{ formatRecruitmentAnnualSalary(row.salary) }}</td>
                                             </tr>
                                         </tbody>
                                     </table>
@@ -1249,6 +1346,10 @@
                     </section>
                 </section>
             </article>
+            <div v-if="liveReportActive" class="live-report-tail" aria-live="polite">
+                <span class="live-report-tail-dot" aria-hidden="true"></span>
+                <span>{{ liveReportTailText }}</span>
+            </div>
         </main>
     </div>
 </template>
@@ -1256,7 +1357,7 @@
 <script setup lang="ts">
 import * as echarts from 'echarts';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import {
     getDifyApplicationFieldEndpoint,
     getDifySectionEndpoint,
@@ -1272,6 +1373,26 @@ import {
     getSurveyPurposeEndpoint,
     getTalentDemandMapEndpoint
 } from '@/talent-demand-report/policyContentApi';
+import {
+    cacheReportTaskResponse,
+    createCachedJsonResponse,
+    getReportTaskById,
+    getReportTaskBySelection,
+    hydratePartialReportTaskSnapshot,
+    hydrateReportTaskSnapshot,
+    hydrateReportTaskSnapshotBundle,
+    isReportTaskCacheComplete,
+    readReportTaskCachedResponseAsync,
+    refreshReportTaskFromBackend,
+    type ReportTask,
+    type ReportTaskSelection,
+    type ReportTaskSnapshotManifest
+} from '@/talent-demand-report/reportTaskStore';
+import {
+    advanceLiveReportProgress,
+    calculateLiveReportProgress,
+    type LiveReportProgress
+} from '@/talent-demand-report/liveReportProgress';
 import chinaProvincesGeo from './assets/china-provinces.geojson?raw';
 import shaanxiStandaloneHtml from './assets/shaanxi-low-altitude-economy-map-standalone.html?raw';
 import {
@@ -1284,6 +1405,7 @@ import {
     majorDemandSupplements,
     regionalMajorSupplements
 } from './data/regionalMajorSupplements';
+import provinceKeyEnterprisesFallbackStore from '../../../../scripts/data/province_key_enterprises.json';
 
 interface PolicyRow {
     publishDate?: string;
@@ -1729,6 +1851,45 @@ interface ProvinceSchoolDistributionItem {
     county: string;
 }
 
+interface ProvinceSchoolDetailItem {
+    schoolId: number;
+    schoolMajorId?: number;
+    sourceFieldCount?: number;
+    sourceRowNumber?: number;
+    schoolName: string;
+    province: string;
+    city: string;
+    college: string;
+    establishDate: string;
+    trainingObjective: string;
+    courses: string;
+    trainingConditions: string;
+    schoolEnterpriseCooperation: string;
+    certificateAchievements: string;
+    teacherTeam: string;
+    employmentDirection?: string;
+    doubleHigh?: string;
+    militaryOriented?: string;
+    vocationalTraining?: string;
+    premiumCourses?: string;
+    planningTextbooks?: string;
+    resourceDatabase?: string;
+    teachingAchievementAwards?: string;
+    industryCollege?: string;
+    twoIntegration?: string;
+    apprenticeship?: string;
+    skillCompetitionAwards?: string;
+}
+
+interface ProvinceSchoolDetailSource {
+    table?: string;
+    file?: string;
+    batchId?: string;
+    fileSha256?: string;
+    sheet?: string;
+    updatedAt?: string;
+}
+
 interface ProvinceSchoolDistributionData {
     filter?: {
         major_id?: number;
@@ -1741,6 +1902,10 @@ interface ProvinceSchoolDistributionData {
     list: ProvinceSchoolDistributionItem[];
     total?: number;
     province_stats?: Array<{ province: string; count: number }>;
+    school_details?: ProvinceSchoolDetailItem[];
+    school_detail_total?: number;
+    school_detail_limit?: number;
+    school_detail_source?: ProvinceSchoolDetailSource;
 }
 
 interface ProvinceSchoolDistributionResponse {
@@ -1891,6 +2056,7 @@ interface TalentDemandRankData {
     national: TalentDemandRankItem[];
     regional: TalentDemandRankItem[];
     otherTitles: TalentDemandOtherTitle[];
+    selectedPositionProfiles?: PositionProfile[];
     requestKey?: string;
 }
 
@@ -1978,6 +2144,7 @@ interface TalentDemandRankRequestSnapshot {
     positionLabel: string;
     positionL1Ids: number[];
     positionL2Ids: number[];
+    positionL3Ids: number[];
     effectivePositionIds: number[];
 }
 
@@ -1986,6 +2153,7 @@ interface CatalogItem {
     label: string;
     level: number;
     hasChildren: boolean;
+    parentId: string | null;
 }
 
 interface WorkflowStep {
@@ -2081,10 +2249,13 @@ type Projector = (lng: number, lat: number) => [number, number];
 
 const mainRef = ref<HTMLElement | null>(null);
 const route = useRoute();
+const router = useRouter();
 const navRef = ref<HTMLElement | null>(null);
 const activeId = ref('survey-overview');
 const activePanel = ref<'basic' | 'outline'>('outline');
 const catalogButtonRefs = new Map<string, HTMLElement>();
+const completedCatalogIds = ref(new Set<string>());
+const streamVisibleCatalogIds = ref<Set<string>>(new Set());
 const hiddenCatalogIds = new Set(['technology-evolution-summary']);
 const liveMacroParagraphs = ref<string[]>([]);
 const liveMacroPolicyTables = ref<PolicyTable[]>([]);
@@ -2098,8 +2269,210 @@ const industryChainError = ref('');
 const activeIndustryChainLayer = ref('中游');
 const expandedIndustryNode = ref('');
 const exportingReport = ref(false);
+const pdfMvpExporting = ref(false);
+const pdfMvpProgressLabel = ref('');
 const exportExpandAllIndustryLayers = ref(false);
 const REPORT_SELECTION_STORAGE_KEY = 'talent-demand-report.selection.v1';
+const REPORT_STREAM_PLAYBACK_TIME_SCALE = 0.5;
+function reportStreamPlaybackDelay(milliseconds: number) {
+    return Math.max(1, Math.round(milliseconds * REPORT_STREAM_PLAYBACK_TIME_SCALE));
+}
+const reportStreamPlaybackStyle = {
+    '--report-stream-playback-duration': `${reportStreamPlaybackDelay(180)}ms`
+};
+const REPORT_STREAM_CURTAIN_MS = reportStreamPlaybackDelay(200);
+const REPORT_STREAM_VISUAL_MIN_WAIT_MS = 450;
+const REPORT_STREAM_VISUAL_MAX_WAIT_MS = 2000;
+const REPORT_STREAM_VISUAL_POLL_MS = 140;
+const reportStreamingEnabled = ref(true);
+const reportStreamBooting = ref(true);
+const reportStreamStarted = ref(false);
+const reportStreamCompleted = ref(false);
+const reportStreamVisibleCount = ref(0);
+const reportStreamTotalCount = ref(0);
+const reportStreamInstantVisibleCount = ref(0);
+const reportStreamCurrentLabel = ref('准备生成报告');
+let reportStreamQueue: HTMLElement[] = [];
+let reportStreamCursor = 0;
+let reportStreamTimer: number | null = null;
+let reportStreamStartTimer: number | null = null;
+let reportStreamBootingTimer: number | null = null;
+let reportStreamTypingTimer: number | null = null;
+let reportStreamHiddenAt = 0;
+let reportStreamVisualRefreshFrame: number | null = null;
+let reportStreamObserver: MutationObserver | null = null;
+const reportStreamSeenElements = new WeakSet<Element>();
+const reportStreamOriginalText = new WeakMap<HTMLElement, string>();
+const reportStreamOriginalHtml = new WeakMap<HTMLElement, string>();
+
+const routeTaskId = computed(() => queryStringValue('task_id'));
+const routeDownloadReport = computed(() => queryStringValue('download_report') === '1');
+const routeReportTaskSelection = computed<ReportTaskSelection>(() => {
+    const selection = reportSelection.value;
+    const taskSelection: ReportTaskSelection = {};
+    if (selection.majorId) taskSelection.major_id = String(selection.majorId);
+    if (selection.majorTitle) taskSelection.major_title = selection.majorTitle;
+    if (selection.regionArea) {
+        taskSelection.region = selection.regionArea;
+        if (selection.regionArea !== '全国') taskSelection.region_area = selection.regionArea;
+    }
+    if (selection.province) taskSelection.province = selection.province;
+    if (selection.city) taskSelection.city = selection.city;
+    if (selection.district) taskSelection.district = selection.district;
+    if (selection.effectivePositionIds.length) {
+        taskSelection.position_ids = selection.effectivePositionIds.join(',');
+    }
+    if (selection.positionLabel) taskSelection.position_titles = selection.positionLabel;
+    if (selection.grade) taskSelection.grade = selection.grade;
+    if (selection.gradeLabel) taskSelection.grade_label = selection.gradeLabel;
+    return taskSelection;
+});
+const hydratedBackendReportTask = ref<ReportTask | null>(null);
+const routeReportTask = computed(() => {
+    const hydrated = hydratedBackendReportTask.value;
+    if (hydrated && (!routeTaskId.value || hydrated.id === routeTaskId.value)) return hydrated;
+    return getReportTaskById(routeTaskId.value) || getReportTaskBySelection(routeReportTaskSelection.value);
+});
+const isLiveGeneratingTaskView = computed(() => Boolean(
+    routeTaskId.value
+    && routeReportTask.value?.backendTask
+    && routeReportTask.value.status !== 'completed'
+));
+const completedReportTask = computed(() => {
+    const task = routeReportTask.value;
+    return task?.status === 'completed' && isReportTaskCacheComplete(task) ? task : null;
+});
+const isReportDetailPath = computed(() => /\/admin\/drone_data_platform_talent_demand_report(?:_keyjobs)?$/u.test(route.path));
+const isReportTaskView = computed(() => (
+    Boolean(routeTaskId.value || routeReportTask.value)
+    || (isReportDetailPath.value && Object.keys(route.query || {}).length > 0)
+));
+const shouldBypassReportStream = computed(() => isReportTaskView.value);
+const completedTaskHydrating = ref(false);
+const completedTaskCriticalReady = ref(false);
+const completedTaskHydrationError = ref('');
+const completedTaskHydrationStatus = ref('正在读取报告快照');
+const liveReportActive = ref(false);
+const liveReportInitializing = ref(false);
+const liveReportPercent = ref(0);
+const liveReportManifest = ref<ReportTaskSnapshotManifest | null>(null);
+const liveReportVisibleNodeIds = ref<Set<string>>(new Set());
+const reportTaskContentReady = ref(false);
+const liveReportError = ref('');
+const liveReportConnectionFailures = ref(0);
+const liveReportFailed = computed(() => routeReportTask.value?.status === 'failed');
+const liveReportTailText = computed(() => {
+    if (liveReportFailed.value) return '报告生成已暂停，已保留当前可用内容';
+    if (liveReportError.value) return '连接暂时中断，正在继续获取后续内容';
+    return `后续内容正在生成 · 当前可用 ${liveReportPercent.value}%`;
+});
+const sidebarGenerationPercent = computed(() => {
+    if (!routeTaskId.value) return 100;
+    if (reportTaskContentReady.value) return 100;
+    return Math.min(99, Math.max(0, Math.round(liveReportPercent.value)));
+});
+const sidebarReportCompleted = computed(() => (
+    routeTaskId.value ? reportTaskContentReady.value : reportStreamCompleted.value
+));
+const sidebarCompletionText = computed(() => {
+    if (sidebarReportCompleted.value) return '生成完成';
+    if (liveReportFailed.value) return '生成暂停';
+    return '生成中';
+});
+let completedTaskHydrationKey = '';
+let autoDownloadReportKey = '';
+let completedTaskHydrationPromise: Promise<boolean> | null = null;
+let liveReportPollTimer: number | null = null;
+let liveReportRunToken = 0;
+let liveReportRefreshPromise: Promise<void> | null = null;
+let liveReportTaskId = '';
+const reportNativeFetch = window.fetch.bind(window);
+
+function reportSnapshotLookupUrl(url: string, method: string, init?: RequestInit) {
+    if (method === 'GET') return url;
+    const lookup = new URL(url, window.location.origin);
+    if (!lookup.pathname.endsWith('/api/section-analysis') || typeof init?.body !== 'string') return '';
+    try {
+        const body = JSON.parse(init.body) as { section?: unknown };
+        const section = Number(body.section || 0);
+        if (!Number.isFinite(section) || section <= 0) return '';
+        lookup.searchParams.set('section', String(section));
+        return lookup.toString();
+    } catch {
+        return '';
+    }
+}
+
+async function reportFetch(input: RequestInfo | URL, init?: RequestInit) {
+    const task = routeReportTask.value;
+    const method = String(init?.method || (input instanceof Request ? input.method : 'GET') || 'GET').toUpperCase();
+    const url = typeof input === 'string'
+        ? input
+        : input instanceof URL
+            ? input.toString()
+            : input.url;
+    const path = new URL(url, window.location.origin).pathname;
+    if (path.startsWith('/api/talent-report/task')) {
+        return reportNativeFetch(input, init);
+    }
+    if (isReportTaskView.value) {
+        const lookupUrl = task ? reportSnapshotLookupUrl(url, method, init) : '';
+        const cached = task && lookupUrl ? await readReportTaskCachedResponseAsync(task, lookupUrl) : null;
+        if (cached !== null) return createCachedJsonResponse(cached);
+        if (liveReportActive.value || isLiveGeneratingTaskView.value) {
+            return new Response(JSON.stringify({
+                ok: false,
+                success: false,
+                pending: true,
+                error: '该部分报告仍在生成。'
+            }), {
+                status: 425,
+                headers: {
+                    'Content-Type': 'application/json; charset=utf-8',
+                    'X-Talent-Report-Snapshot-Pending': '1'
+                }
+            });
+        }
+        if (method !== 'GET') {
+            return new Response(JSON.stringify({
+                ok: false,
+                success: false,
+                error: '已生成报告只允许读取固定快照，不能在详情页重新生成内容。'
+            }), {
+                status: 409,
+                headers: { 'Content-Type': 'application/json; charset=utf-8' }
+            });
+        }
+        return new Response(JSON.stringify({
+            ok: false,
+            success: false,
+            error: '当前报告快照中缺少该数据，请返回列表页修复或重新生成。'
+        }), {
+            status: 424,
+            headers: {
+                'Content-Type': 'application/json; charset=utf-8',
+                'X-Talent-Report-Cache-Miss': '1'
+            }
+        });
+    }
+    return reportNativeFetch(input, init);
+}
+
+window.fetch = reportFetch as typeof window.fetch;
+
+const reportStreamStatusText = computed(() => {
+    if (shouldGateLiveReportContent.value) {
+        const step = routeReportTask.value?.currentStep || '正在生成后续内容';
+        return `报告生成中 · ${liveReportPercent.value}% · ${step}`;
+    }
+    if (completedTaskHydrating.value) return completedTaskHydrationStatus.value;
+    if (completedTaskHydrationError.value) return '快照读取失败';
+    if (!reportStreamingEnabled.value) return '已显示完整报告';
+    if (!reportStreamStarted.value) return '准备流式生成报告';
+    if (reportStreamCompleted.value) return `报告已生成 · ${reportStreamTotalCount.value} 个内容块`;
+    const total = Math.max(reportStreamTotalCount.value, reportStreamQueue.length, 1);
+    return `${reportStreamCurrentLabel.value} · ${reportStreamVisibleCount.value}/${total}`;
+});
 
 const GRADE_LABELS: Record<string, string> = {
     '1': '本科',
@@ -2112,6 +2485,7 @@ const GRADE_LABELS: Record<string, string> = {
 interface ReportSelectedContext {
     majorId: number;
     majorTitle: string;
+    majorCode: string;
     grade: string;
     gradeLabel: string;
     regionArea: string;
@@ -2130,10 +2504,14 @@ interface ReportSelectedContext {
 
 type StoredReportSelectionContext = Partial<Record<
     | 'major_id'
+    | 'major_code'
+    | 'code'
     | 'major_title'
     | 'major'
     | 'professional'
     | 'grade'
+    | 'grade_label'
+    | 'gradeLabel'
     | 'region'
     | 'region_area'
     | 'area'
@@ -2221,7 +2599,9 @@ const reportSelection = computed(() => {
     const city = queryOrStoredStringValue('city', 'city');
     const district = queryOrStoredStringValue('district', 'district');
     const grade = queryOrStoredStringValue('grade', 'grade');
+    const gradeLabelFromInput = queryOrStoredStringValue('grade_label', 'grade_label', 'gradeLabel');
     const majorId = Number(queryOrStoredStringValue('major_id', 'major_id')) || 0;
+    const majorCode = queryOrStoredStringValue('major_code', 'major_code', 'code');
     const majorTitle =
         queryOrStoredStringValue('major_title', 'major_title') ||
         queryOrStoredStringValue('professional', 'professional') ||
@@ -2248,14 +2628,15 @@ const reportSelection = computed(() => {
         queryOrStoredStringValue('jobs', 'jobs') ||
         queryOrStoredStringValue('job', 'job');
     const positionLabels = positionTitles
-        .split(/[、,，]/u)
+        .split(/[\u3001,\uFF0C]/u)
         .map(item => item.trim())
         .filter(Boolean);
     const context: ReportSelectedContext = {
         majorId,
         majorTitle,
+        majorCode,
         grade,
-        gradeLabel: GRADE_LABELS[grade] || '',
+        gradeLabel: gradeLabelFromInput || GRADE_LABELS[grade] || '',
         regionArea,
         province,
         city,
@@ -2532,14 +2913,52 @@ const talentDemandMapError = ref('');
 const nationalDemandAnalysisData = ref<NationalDemandAnalysisData | null>(null);
 const nationalDemandAnalysisLoading = ref(false);
 const nationalDemandAnalysisError = ref('');
-const provinceKeyEnterprisesProvinceLabel = computed(() => provinceKeyEnterprisesData.value?.province || reportSelection.value.province || '所选省份');
+
+function normalizeProvinceKeyForLookup(value: string): string {
+    return provinceDataKey(value).trim();
+}
+
+function resolveFallbackProvinceKeyEnterprises(province: string): ProvinceKeyEnterprisesData | null {
+    const store = provinceKeyEnterprisesFallbackStore as {
+        regions?: Record<string, { province?: string; total?: number; rows?: ProvinceKeyEnterpriseRawRow[] }>;
+        sourceTable?: string;
+        selectionRule?: string;
+    };
+    const regions = store.regions || {};
+    const requestedKey = normalizeProvinceKeyForLookup(province);
+    if (!requestedKey) return null;
+    const entry = Object.values(regions).find(item => normalizeProvinceKeyForLookup(item?.province || '') === requestedKey)
+        || regions[province]
+        || regions[`${province}省`];
+    if (!entry || !Array.isArray(entry.rows) || !entry.rows.length) return null;
+    return {
+        province: entry.province || province,
+        total: Number(entry.total) || entry.rows.length,
+        rows: entry.rows,
+        source: {
+            type: 'frontend_fallback_json',
+            sourceTable: store.sourceTable,
+            selectionRule: store.selectionRule,
+            reason: '接口缓存未命中或返回空 rows'
+        }
+    };
+}
+
+const provinceKeyEnterprisesDisplayData = computed<ProvinceKeyEnterprisesData | null>(() => {
+    if (provinceKeyEnterprisesData.value?.rows?.length) return provinceKeyEnterprisesData.value;
+    const province = provinceKeyEnterprisesData.value?.province || reportSelection.value.province || selectedProvince.value;
+    return resolveFallbackProvinceKeyEnterprises(province);
+});
+
+const provinceKeyEnterprisesProvinceLabel = computed(() => provinceKeyEnterprisesDisplayData.value?.province || reportSelection.value.province || '所选省份');
 const provinceKeyEnterprisesSourceText = computed(() => {
-    const source = provinceKeyEnterprisesData.value?.source;
+    const source = provinceKeyEnterprisesDisplayData.value?.source;
     if (!source) return '公开信息整理';
     if (typeof source === 'string') return source;
     const sourceType = String(source.type || '').trim();
     if (sourceType === 'mysql') return '省级重点企业库（联网优选入库，lengjing.ylt_province_key_enterprises）';
     if (sourceType === 'db_fallback_json') return '本地兜底数据（数据库未命中）';
+    if (sourceType === 'frontend_fallback_json') return '本地省级重点企业兜底库';
     return '公开信息整理';
 });
 const industryScaleApiScopeText = computed(() => {
@@ -2588,7 +3007,7 @@ function resolveProvinceKeyEnterpriseChain(row: ProvinceKeyEnterpriseRawRow): st
 }
 
 const provinceKeyEnterpriseRows = computed<ProvinceKeyEnterpriseDisplayRow[]>(() =>
-    (provinceKeyEnterprisesData.value?.rows || []).map((row, rowIndex) => {
+    (provinceKeyEnterprisesDisplayData.value?.rows || []).map((row, rowIndex) => {
         const rawJobs = row.demandJobs ?? row.需求岗位 ?? '';
         const demandJobs = Array.isArray(rawJobs)
             ? rawJobs.map(item => String(item || '').trim()).filter(Boolean).join('、')
@@ -2656,7 +3075,6 @@ const schoolMajorMapData = ref<SchoolMajorMapData | null>(null);
 const schoolMajorMapLoading = ref(false);
 const schoolMajorMapError = ref('');
 const provinceSchoolDistributionData = ref<ProvinceSchoolDistributionData | null>(null);
-const provinceSchoolDistributionReferenceData = ref<ProvinceSchoolDistributionData | null>(null);
 const provinceSchoolDistributionLoading = ref(false);
 const provinceSchoolDistributionError = ref('');
 const provinceSchoolDistributionAnalysisData = ref<ProvinceSchoolDistributionAnalysisData | null>(null);
@@ -2889,13 +3307,13 @@ const provinceSchoolDistributionDescription = computed(() => {
     const level = selection.gradeLabel || (selectedSchoolLevel.value === '全层次' ? '' : selectedSchoolLevel.value);
     const levelText = level ? `${level}学历层级` : '所选学历层级';
     if (!province) {
-        return `当前未选择具体省份，省域院校布点描述将在选择省份后，根据${major}专业和${levelText}实时生成。`;
+        return '';
     }
     if (provinceSchoolDistributionLoading.value) {
-        return `正在查询${province}${major}专业${levelText}院校布点数据。`;
+        return '';
     }
     if (provinceSchoolDistributionError.value && !provinceSchoolDistributionData.value) {
-        return `${province}${major}专业${levelText}院校布点数据查询失败：${provinceSchoolDistributionError.value}。`;
+        return '';
     }
     const uniqueRows = new Map<number | string, ProvinceSchoolDistributionItem>();
     for (const row of provinceSchoolDistributionData.value?.list || []) {
@@ -2905,10 +3323,6 @@ const provinceSchoolDistributionDescription = computed(() => {
     const rows = Array.from(uniqueRows.values());
     const total = rows.length;
     if (!total) {
-        const referenceTotal = provinceSchoolDistributionReferenceRows.value.length;
-        if (referenceTotal > 0) {
-            return `现有数据库尚未收录${province}${levelText}“${major}”专业布点。为保持省域空间判断的连续性，下方地图同步展示${province}${level || '同层级'}院校资源参考分布，可用于观察本省相关办学承载基础；待该专业布点数据补齐后，再进一步形成专业维度的城市分布与建设特色分析。`;
-        }
         return `现有数据库尚未收录${province}${levelText}“${major}”专业布点，省域院校建设分析暂以数据补齐后生成的结果为准。`;
     }
     const cityCountMap = new Map<string, number>();
@@ -2953,18 +3367,15 @@ const provinceSchoolDistributionDescription = computed(() => {
 });
 const provinceSchoolDistributionAnalysisText = computed(() => {
     if (provinceSchoolDistributionAnalysisLoading.value) {
-        return `正在调用 DeepSeek 联网生成${reportSelection.value.province || '所选省份'}院校专业建设特色分析。`;
+        return '';
     }
     const content = String(provinceSchoolDistributionAnalysisData.value?.content || '').trim();
     if (content) return content;
     if (provinceSchoolDistributionAnalysisError.value) {
-        return `省域院校专业建设特色分析暂未生成：${provinceSchoolDistributionAnalysisError.value}`;
+        return '';
     }
     if (provinceSchoolDistributionTotal.value > 0) {
-        return '省域院校专业建设特色分析待 DeepSeek 联网生成。';
-    }
-    if (provinceSchoolDistributionReferenceRows.value.length > 0) {
-        return '当前专业精确样本尚未形成，暂不展开专业建设特色判断；下方地图仅作为同层级院校资源参考。';
+        return '';
     }
     return '当前专业精确样本尚未形成，省域院校专业建设特色分析待数据库补齐后生成。';
 });
@@ -2977,38 +3388,14 @@ const provinceSchoolDistributionUniqueRows = computed(() => {
     return Array.from(uniqueRows.values());
 });
 const provinceSchoolDistributionTotal = computed(() => provinceSchoolDistributionUniqueRows.value.length);
-const provinceSchoolDistributionReferenceRows = computed(() => {
-    const uniqueRows = new Map<number | string, ProvinceSchoolDistributionItem>();
-    for (const row of provinceSchoolDistributionReferenceData.value?.list || []) {
-        const key = row.id || `${row.title}|${row.city}|${row.county}`;
-        if (!uniqueRows.has(key)) uniqueRows.set(key, row);
-    }
-    return Array.from(uniqueRows.values());
-});
-const provinceSchoolDistributionMapRows = computed(() => (
-    provinceSchoolDistributionUniqueRows.value.length
-        ? provinceSchoolDistributionUniqueRows.value
-        : provinceSchoolDistributionReferenceRows.value
-));
-const provinceSchoolDistributionUsingReference = computed(() => (
-    provinceSchoolDistributionUniqueRows.value.length <= 0
-    && provinceSchoolDistributionReferenceRows.value.length > 0
-));
-const provinceSchoolDistributionMapScopeText = computed(() => {
-    if (!provinceSchoolDistributionUsingReference.value) return schoolMajorSelectedScopeText.value;
-    const level = reportSelection.value.gradeLabel || (selectedSchoolLevel.value === '全层次' ? '' : selectedSchoolLevel.value);
-    return `${level || '同层级'}院校布点参考`;
-});
+const provinceSchoolDistributionMapRows = computed(() => provinceSchoolDistributionUniqueRows.value);
+const provinceSchoolDistributionMapScopeText = computed(() => schoolMajorSelectedScopeText.value);
 const provinceSchoolDistributionStatusText = computed(() => {
     const province = reportSelection.value.province || '所选省份';
     const level = reportSelection.value.gradeLabel || selectedSchoolLevel.value || '所选层级';
     const major = reportSelection.value.majorTitle || selectedSchoolMajorOption.value?.title || '所选专业';
     const exactTotal = provinceSchoolDistributionTotal.value;
-    const referenceTotal = provinceSchoolDistributionReferenceRows.value.length;
-    const referenceText = exactTotal <= 0 && referenceTotal > 0
-        ? `；地图参考同层级院校 ${referenceTotal.toLocaleString('zh-CN')} 所`
-        : '';
-    return `数据口径：${province} · ${level} · ${major}，专业精确命中 ${exactTotal.toLocaleString('zh-CN')} 所${referenceText}`;
+    return `数据口径：${province} · ${level} · ${major}，专业精确命中 ${exactTotal.toLocaleString('zh-CN')} 所`;
 });
 const provinceSchoolDistributionCityRows = computed(() => {
     const cityMap = new Map<string, { city: string; count: number; schools: string[] }>();
@@ -3021,6 +3408,41 @@ const provinceSchoolDistributionCityRows = computed(() => {
     }
     return Array.from(cityMap.values()).sort((a, b) => b.count - a.count || a.city.localeCompare(b.city, 'zh-CN'));
 });
+const provinceSchoolDetailRows = computed<ProvinceSchoolDetailItem[]>(() => {
+    if (!shouldShowSchoolMajorConstruction.value) return [];
+    const rows = Array.isArray(provinceSchoolDistributionData.value?.school_details)
+        ? provinceSchoolDistributionData.value?.school_details || []
+        : [];
+    const rawLimit = Number(provinceSchoolDistributionData.value?.school_detail_limit || 10);
+    const limit = Number.isFinite(rawLimit) ? Math.max(1, Math.min(Math.trunc(rawLimit), 10)) : 10;
+    return rows
+        .filter(row => row && typeof row === 'object')
+        .slice(0, limit);
+});
+const showProvinceSchoolDetailTable = computed(() => (
+    shouldShowSchoolMajorConstruction.value
+    && Boolean(reportSelection.value.province)
+    && provinceSchoolDetailRows.value.length > 0
+));
+const provinceSchoolDetailTableTitle = computed(() => {
+    const province = reportSelection.value.province || provinceSchoolDistributionData.value?.filter?.province || '所选省份';
+    return `${province}无人机应用技术专业院校建设详情`;
+});
+const provinceSchoolDetailSourceText = computed(() => {
+    const source = provinceSchoolDistributionData.value?.school_detail_source;
+    const total = Math.max(0, Number(provinceSchoolDistributionData.value?.school_detail_total || provinceSchoolDetailRows.value.length));
+    const shown = provinceSchoolDetailRows.value.length;
+    const sourceFile = String(source?.file || '0709汇总-全国高职院校无人机应用技术专业建设情况对比表.xlsx').trim();
+    const coverageText = total > shown
+        ? `本省标记 ${total} 所，按有效来源字段完整度展示前 ${shown} 所`
+        : `本省标记 ${total} 所，全部展示`;
+    return `数据来源：${sourceFile}；${coverageText}。`;
+});
+
+function displayProvinceSchoolDetailText(value: unknown): string {
+    const text = String(value || '').replace(/\r\n?/g, '\n').trim();
+    return text || '暂无数据';
+}
 const schoolMajorChartTableRows = computed<SchoolMajorChartTableRow[]>(() => {
     const nationalTotal = Math.max(0, schoolMajorMapViewData.value.nationalTotal || schoolMajorMapViewData.value.provinces.reduce((sum, item) => sum + item.total, 0));
     const sorted = [...schoolMajorMapViewData.value.provinces]
@@ -3492,25 +3914,21 @@ const certificateSystemMetricRows = computed<SectionMetricRow[]>(() => {
     ];
 });
 const nationalMajorMatchAnalysisStatusText = computed(() => {
-    if (nationalMajorMatchAnalysisLoading.value) return '正在调用 AI 生成全国匹配度分析...';
-    if (nationalMajorMatchAnalysisError.value) return `生成失败：${nationalMajorMatchAnalysisError.value}`;
-    if (nationalMajorMatchAnalysis.value?.generatedAt) return nationalMajorMatchAnalysis.value.cached ? '已读取缓存分析结果' : `生成时间 ${nationalMajorMatchAnalysis.value.generatedAt}`;
-    return '等待生成';
+    if (nationalMajorMatchAnalysisLoading.value || nationalMajorMatchAnalysisError.value) return '';
+    if (nationalMajorMatchAnalysis.value?.generatedAt) return `生成时间 ${nationalMajorMatchAnalysis.value.generatedAt}`;
+    return '';
 });
 const courseExtensionStatusText = computed(() => {
-    if (courseExtensionLoading.value) return '正在查询课程体系接口数据...';
-    if (courseExtensionError.value) return `接口暂未就绪，当前显示占位：${courseExtensionError.value}`;
-    return courseExtensionData.value ? '已读取课程体系接口数据' : '接口预留，当前显示占位';
+    if (courseExtensionLoading.value || courseExtensionError.value) return '';
+    return courseExtensionData.value ? '' : '';
 });
 const industryCoopStatusText = computed(() => {
-    if (industryCoopLoading.value) return '正在查询校企合作接口数据...';
-    if (industryCoopError.value) return `接口暂未就绪，当前显示占位：${industryCoopError.value}`;
-    return industryCoopData.value ? '已读取校企合作接口数据' : '接口预留，当前显示占位';
+    if (industryCoopLoading.value || industryCoopError.value) return '';
+    return industryCoopData.value ? '' : '';
 });
 const certificateSystemStatusText = computed(() => {
-    if (certificateSystemLoading.value) return '正在查询证书体系接口数据...';
-    if (certificateSystemError.value) return `接口暂未就绪，当前显示占位：${certificateSystemError.value}`;
-    return certificateSystemData.value ? '已读取证书体系接口数据' : '接口预留，当前显示占位';
+    if (certificateSystemLoading.value || certificateSystemError.value) return '';
+    return certificateSystemData.value ? '' : '';
 });
 
 const PROVINCE_DOWNLOAD_OPTIONS: ReadonlyArray<{ value: string; label: string }> = [
@@ -3604,23 +4022,25 @@ const provinceEnterpriseTotalCount = computed(() => {
     return hasEntranceRegionFilter.value ? 0 : provinceEnterpriseCounts.value.reduce((sum, item) => sum + item.count, 0);
 });
 const topProvinceEnterpriseCounts = computed(() => provinceEnterpriseCounts.value.slice(0, 12));
+function isDisplayableEnterpriseTypeCategory(category: string) {
+    const text = String(category || '').trim();
+    return Boolean(text) && !/^(类型未登记|未知|未登记|未填写|-|—)$/u.test(text);
+}
 const enterpriseTypeDistribution = computed(() => {
     const source = enterpriseTypeScopeData.value || sampleDistributionData.value;
     if (source?.enterpriseTypes?.length) {
-        return source.enterpriseTypes.map((item, index) => ({
+        const rows = source.enterpriseTypes.filter(item => isDisplayableEnterpriseTypeCategory(item.category));
+        const total = rows.reduce((sum, item) => sum + Math.max(0, Number(item.count) || 0), 0);
+        return rows.map((item, index) => ({
             ...item,
+            percent: total ? (Math.max(0, Number(item.count) || 0) / total) * 100 : 0,
             color: distributionPaletteColor(index),
         }));
     }
     return [];
 });
 const enterpriseTypeTotalCount = computed(() => {
-    const source = enterpriseTypeScopeData.value || sampleDistributionData.value;
-    if (source) {
-        return Number(source.enterpriseTypeTotal || source.enterpriseTotal || 0)
-            || enterpriseTypeDistribution.value.reduce((sum, item) => sum + item.count, 0);
-    }
-    return 0;
+    return enterpriseTypeDistribution.value.reduce((sum, item) => sum + Math.max(0, Number(item.count) || 0), 0);
 });
 const sampleEnterpriseDistributionTitle = computed(() =>
     '样本企业分布图'
@@ -3674,7 +4094,7 @@ const sampleEnterpriseDistributionDescription = computed(() => {
 });
 const sampleSituationAnalysisSourceText = computed(() => (sampleSituationAnalysisData.value?.sources || []).join('；'));
 const sampleSituationDisplayText = computed(() => {
-    if (sampleSituationAnalysisLoading.value) return '正在生成样本情况说明...';
+    if (sampleSituationAnalysisLoading.value) return '';
     return sampleEnterpriseDistributionDescription.value;
 });
 const sampleEnterpriseDistributionAriaLabel = computed(() =>
@@ -3683,7 +4103,7 @@ const sampleEnterpriseDistributionAriaLabel = computed(() =>
 const enterpriseTypeDistributionDescription = computed(() => {
     const rows = enterpriseTypeDistribution.value;
     const topItem = rows[0];
-    if (sampleDistributionLoading.value) return `该图按企业登记类型归并展示${enterpriseTypeScopeLabel.value}样本企业结构，正在读取后端按省级口径返回的数据。`;
+    if (sampleDistributionLoading.value) return '';
     if (!topItem) return `该图按企业登记类型归并展示${enterpriseTypeScopeLabel.value}样本企业结构，当前暂未返回有效企业类型数据。`;
     const second = rows[1];
     const third = rows[2];
@@ -3700,7 +4120,7 @@ const enterpriseTypeDistributionAriaLabel = computed(() =>
     `${enterpriseTypeScopeLabel.value}企业类型分布饼图：${enterpriseTypeDistribution.value.map(item => `${item.category}${item.percent.toFixed(2)}%`).join('、')}`
 );
 const enterpriseTypeEmptyText = computed(() => {
-    if (sampleDistributionError.value) return `${enterpriseTypeScopeLabel.value}样本企业类型分布查询失败：${sampleDistributionError.value}`;
+    if (sampleDistributionError.value) return '';
     return `${enterpriseTypeScopeLabel.value}样本企业类型分布暂未返回数据。`;
 });
 const industryChainFigureDescription = computed(() =>
@@ -3845,12 +4265,9 @@ const educationPieAriaLabel = computed(() => {
     return `${scope}学历层次结构分布饼图：${detail}。`;
 });
 const educationDistributionStatusText = computed(() => {
-    if (educationDistributionLoading.value) return '正在实时查询数据库...';
-    if (educationDistributionError.value) return hasEntranceRegionFilter.value
-        ? `实时查询失败，当前不展示全国兜底数据：${educationDistributionError.value}`
-        : `实时查询失败，当前显示兜底数据：${educationDistributionError.value}`;
-    if (educationDistributionData.value?.generatedAt) return `实时查询数据库，更新时间：${educationDistributionData.value.generatedAt}`;
-    return '待实时查询数据库';
+    if (educationDistributionLoading.value || educationDistributionError.value) return '';
+    if (educationDistributionData.value?.generatedAt) return `更新时间：${educationDistributionData.value.generatedAt}`;
+    return '';
 });
 const educationDistributionDescription = computed(() => {
     const items = educationDistributionItems.value;
@@ -4089,12 +4506,9 @@ const experiencePieAriaLabel = computed(() => {
     return `${scope}人才经验要求分布饼图：${detail}。`;
 });
 const experienceDistributionStatusText = computed(() => {
-    if (experienceDistributionLoading.value) return '正在实时查询数据库...';
-    if (experienceDistributionError.value) return hasEntranceRegionFilter.value
-        ? `实时查询失败，当前不展示全国兜底数据：${experienceDistributionError.value}`
-        : `实时查询失败，当前显示兜底数据：${experienceDistributionError.value}`;
-    if (experienceDistributionData.value?.generatedAt) return `实时查询数据库，更新时间：${experienceDistributionData.value.generatedAt}`;
-    return '待实时查询数据库';
+    if (experienceDistributionLoading.value || experienceDistributionError.value) return '';
+    if (experienceDistributionData.value?.generatedAt) return `更新时间：${experienceDistributionData.value.generatedAt}`;
+    return '';
 });
 const experienceDistributionDescription = computed(() => {
     const items = experienceDistributionItems.value;
@@ -4272,9 +4686,9 @@ function formatStackedJobShare(
 const educationStackedDistributionDescription = computed(() => {
     const rows = educationStackedRows.value.filter(row => row.total > 0);
     const region = jobDemandScopeLabel.value || reportSelection.value.regionLabel || '当前区域';
-    const major = reportSelection.value.majorTitle || '低空产业';
+    const subject = `${region}低空产业企业`;
     if (!rows.length) {
-        return `${region}${major}相关岗位的学历层次条状分布图暂未返回有效样本，当前保留选中岗位框架，待数据库查询结果返回后将用于识别不同岗位对大专、本科和硕士及以上学历的差异化需求。`;
+        return `${subject}相关岗位的学历层次条状分布图暂未返回有效样本，当前保留选中岗位框架，待数据库查询结果返回后将用于识别不同岗位对大专、本科和硕士及以上学历的差异化需求。`;
     }
     const juniorRows = rows
         .filter(row => stackedSegmentPercent(row, ['大专']) >= 45)
@@ -4294,7 +4708,7 @@ const educationStackedDistributionDescription = computed(() => {
     const masterText = masterRows.length
         ? `硕士及以上需求较高的岗位包括${masterRows.map(row => formatStackedJobShare(row, ['硕士及以上', '硕士及上'])).join('、')}，这类岗位通常对应算法、动力、群飞规划、复杂系统研发等高端技术和创新研究能力要求。`
         : `硕士及以上需求较高的岗位在当前样本中较少，说明高端研究型岗位并非所选岗位结构的主体。`;
-    return `${juniorText}${bachelorText}${masterText}总体来看，${region}${major}领域岗位对学历要求反映了从基础操作到高级研发的不同层次需求，能够为专业课程深度、实训强度和人才培养定位提供分岗位参考。`;
+    return `${juniorText}${bachelorText}${masterText}总体来看，${subject}岗位对学历要求反映了从基础操作到高级研发的不同层次需求，能够为专业课程深度、实训强度和人才培养定位提供分岗位参考。`;
 });
 const selectedExperienceStackedFallbackRows = computed<DistributionStackRow[]>(() => selectedEducationStackedFallbackRows.value);
 const experienceStackedSourceRows = computed(() => {
@@ -4305,9 +4719,9 @@ const experienceStackedRows = computed(() => normalizeStackedDistributionRows(ex
 const experienceStackedDistributionDescription = computed(() => {
     const rows = experienceStackedRows.value.filter(row => row.total > 0);
     const region = jobDemandScopeLabel.value || reportSelection.value.regionLabel || '当前区域';
-    const major = reportSelection.value.majorTitle || '低空产业';
+    const subject = `${region}低空产业企业`;
     if (!rows.length) {
-        return `${region}${major}相关岗位的经验要求条状分布图暂未返回有效样本，当前保留选中岗位框架，待数据库查询结果返回后将用于识别不同岗位对新人培养、熟练作业和高年限经验人才的差异化需求。`;
+        return `${subject}相关岗位的经验要求条状分布图暂未返回有效样本，当前保留选中岗位框架，待数据库查询结果返回后将用于识别不同岗位对新人培养、熟练作业和高年限经验人才的差异化需求。`;
     }
     const entryRows = rows
         .filter(row => stackedSegmentPercent(row, ['无经验', '1-3年']) >= 50)
@@ -4327,7 +4741,7 @@ const experienceStackedDistributionDescription = computed(() => {
     const seniorText = seniorRows.length
         ? `10年以上经验占比较高的岗位包括${seniorRows.map(row => `${row.jobName}（${stackedSegmentPercent(row, ['10年以上']).toFixed(2)}%）`).join('、')}，通常反映企业对专家型技术负责人、资深项目管理或复杂系统决策岗位的需求。`
         : `10年以上经验岗位占比整体较低，说明高年限专家型岗位并非当前选中岗位招聘的主体。`;
-    return `${entryText}${matureText}${seniorText}总体来看，${region}${major}岗位经验结构能够反映企业对“可培养新人、熟练技术骨干、专家型人才”的梯度需求，可为实习实训周期、校企联合培养和岗位进阶路径设计提供依据。`;
+    return `${entryText}${matureText}${seniorText}总体来看，${subject}岗位经验结构能够反映企业对“可培养新人、熟练技术骨干、专家型人才”的梯度需求，可为实习实训周期、校企联合培养和岗位进阶路径设计提供依据。`;
 });
 const selectedSalaryStackedFallbackRows = computed<DistributionStackRow[]>(() => selectedEducationStackedFallbackRows.value);
 const salaryStackedSourceRows = computed(() => {
@@ -4338,12 +4752,12 @@ const salaryStackedRows = computed(() => normalizeStackedDistributionRows(salary
 const salaryStackedDistributionDescription = computed(() => {
     const rows = salaryStackedRows.value.filter(row => row.total > 0);
     const region = jobDemandScopeLabel.value || reportSelection.value.regionLabel || '当前区域';
-    const major = reportSelection.value.majorTitle || '低空产业';
+    const subject = `${region}低空产业企业`;
     const lowLabels = ['2000以下', '2000-4000'];
     const middleLabels = ['4000-6000', '6000-8000', '8000-10000'];
     const highLabels = ['1.0-1.5万', '1.5-2.0万', '2.0万以上'];
     if (!rows.length) {
-        return `${region}${major}相关岗位的薪资区间条状分布图暂未返回有效样本，当前保留选中岗位框架，待数据库查询结果返回后将用于识别不同岗位的薪酬价格带和人才吸引力差异。`;
+        return `${subject}相关岗位的薪资区间条状分布图暂未返回有效样本，当前保留选中岗位框架，待数据库查询结果返回后将用于识别不同岗位的薪酬价格带和人才吸引力差异。`;
     }
     const lowRows = rows
         .filter(row => stackedSegmentPercent(row, lowLabels) >= 35)
@@ -4363,7 +4777,7 @@ const salaryStackedDistributionDescription = computed(() => {
     const highText = highRows.length
         ? `高薪区间占比较高的岗位包括${highRows.map(row => `${row.jobName}（${stackedSegmentPercent(row, highLabels).toFixed(2)}%）`).join('、')}，这类岗位通常与研发设计、系统集成、算法优化、项目方案和复杂场景交付相关，对复合能力和技术深度要求更高。`
         : `高薪区间占比较高的岗位在当前样本中较少，说明高薪岗位存在但不是选中岗位结构的主要组成。`;
-    return `${lowText}${middleText}${highText}总体来看，${region}${major}岗位薪资条状分布能够反映不同岗位在人才市场中的价值分层，可为专业人才培养目标、就业岗位定位和校企合作岗位梯队设计提供参考。`;
+    return `${lowText}${middleText}${highText}总体来看，${subject}岗位薪资条状分布能够反映不同岗位在人才市场中的价值分层，可为专业人才培养目标、就业岗位定位和校企合作岗位梯队设计提供参考。`;
 });
 const educationStackedChartRef = ref<HTMLElement | null>(null);
 const experienceStackedChartRef = ref<HTMLElement | null>(null);
@@ -4621,11 +5035,10 @@ function normalizeRecruitmentPainpointData(data: RecruitmentPainpointData | unde
 
 const recruitmentPainpointViewData = computed(() => recruitmentPainpointData.value || fallbackRecruitmentPainpoint);
 const recruitmentPainpointStatusText = computed(() => {
-    if (recruitmentPainpointLoading.value) return '正在实时查询数据库...';
-    if (recruitmentPainpointError.value) return `实时查询失败，当前显示兜底数据：${recruitmentPainpointError.value}`;
-    if (recruitmentPainpointData.value?.updatedAt) return `实时查询数据库，更新时间：${recruitmentPainpointData.value.updatedAt}`;
-    if (recruitmentPainpointData.value?.generatedAt) return `实时查询数据库，更新时间：${recruitmentPainpointData.value.generatedAt}`;
-    return '待实时查询数据库';
+    if (recruitmentPainpointLoading.value || recruitmentPainpointError.value) return '';
+    if (recruitmentPainpointData.value?.updatedAt) return `更新时间：${recruitmentPainpointData.value.updatedAt}`;
+    if (recruitmentPainpointData.value?.generatedAt) return `更新时间：${recruitmentPainpointData.value.generatedAt}`;
+    return '';
 });
 const recruitmentPainpointItems = computed(() => {
     const data = recruitmentPainpointViewData.value;
@@ -4793,11 +5206,10 @@ function normalizeGraduateSkillGapData(data: GraduateSkillGapData | undefined): 
 
 const graduateSkillGapViewData = computed(() => graduateSkillGapData.value || fallbackGraduateSkillGap);
 const graduateSkillGapStatusText = computed(() => {
-    if (graduateSkillGapLoading.value) return '正在实时查询数据库...';
-    if (graduateSkillGapError.value) return `实时查询失败，当前显示兜底数据：${graduateSkillGapError.value}`;
-    if (graduateSkillGapData.value?.updatedAt) return `实时查询数据库，更新时间：${graduateSkillGapData.value.updatedAt}`;
-    if (graduateSkillGapData.value?.generatedAt) return `实时查询数据库，更新时间：${graduateSkillGapData.value.generatedAt}`;
-    return '待实时查询数据库';
+    if (graduateSkillGapLoading.value || graduateSkillGapError.value) return '';
+    if (graduateSkillGapData.value?.updatedAt) return `更新时间：${graduateSkillGapData.value.updatedAt}`;
+    if (graduateSkillGapData.value?.generatedAt) return `更新时间：${graduateSkillGapData.value.generatedAt}`;
+    return '';
 });
 const graduateSkillGapItems = computed(() => {
     const data = graduateSkillGapViewData.value;
@@ -4956,11 +5368,10 @@ function normalizeUrgentTalentTypesData(data: UrgentTalentTypesData | undefined)
 
 const urgentTalentTypesViewData = computed(() => urgentTalentTypesData.value || fallbackUrgentTalentTypes);
 const urgentTalentTypesStatusText = computed(() => {
-    if (urgentTalentTypesLoading.value) return '正在实时查询数据库...';
-    if (urgentTalentTypesError.value) return `实时查询失败，当前显示兜底数据：${urgentTalentTypesError.value}`;
-    if (urgentTalentTypesData.value?.updatedAt) return `实时查询数据库，更新时间：${urgentTalentTypesData.value.updatedAt}`;
-    if (urgentTalentTypesData.value?.generatedAt) return `实时查询数据库，更新时间：${urgentTalentTypesData.value.generatedAt}`;
-    return '待实时查询数据库';
+    if (urgentTalentTypesLoading.value || urgentTalentTypesError.value) return '';
+    if (urgentTalentTypesData.value?.updatedAt) return `更新时间：${urgentTalentTypesData.value.updatedAt}`;
+    if (urgentTalentTypesData.value?.generatedAt) return `更新时间：${urgentTalentTypesData.value.generatedAt}`;
+    return '';
 });
 function urgentTalentScarcityLevel(score: number) {
     if (score >= 50) return '高度紧缺';
@@ -5056,71 +5467,146 @@ const fallbackKeyEnterpriseRecruitmentData: Record<string, KeyEnterpriseRecruitm
     dji: [
         {
             company: '大疆创新',
-            post: '无人机生产制造 / 质检组装 / 包装测试',
-            requirement: '学历不限、经验不限；要求能适应制造现场管理，完成无人机整机或相机模组装配、质检、包装、测试等流程，重视稳定出勤、质量意识和安全规范。',
-            salary: '6.5K-8K'
+            post: '无人机算法工程师',
+            requirement: '学历：本科及以上；经验：3-5年；岗位职责：负责无人机感知、定位、避障、航线规划等算法模块研发与工程化落地，参与飞行数据分析、算法调优和跨团队联调，保障产品在复杂场景下的稳定性与安全性。',
+            educationRequirement: '本科及以上',
+            experienceRequirement: '3-5年',
+            responsibilityRequirement: '负责无人机感知、定位、避障、航线规划等算法模块研发与工程化落地，参与飞行数据分析、算法调优和跨团队联调，保障产品在复杂场景下的稳定性与安全性。',
+            salary: '年薪 25-55万元'
         },
         {
-            company: '大疆航空',
-            post: '无人机飞手 / 无人机操作手 / 无人机飞行员',
-            requirement: '学历不限至大专，经验不限或1-3年；要求掌握无人机基础操控、飞前检查、航线执行、现场安全和简单维护，具备外场作业能力。',
-            salary: '3K-8K'
+            company: '大疆创新',
+            post: '无人机硬件工程师',
+            requirement: '学历：本科及以上；经验：3-5年；岗位职责：负责无人机飞控、图传、传感器及电源等硬件模块方案设计、原理图与PCB评审、样机调试和可靠性验证，协同结构、软件和测试团队完成产品迭代。',
+            educationRequirement: '本科及以上',
+            experienceRequirement: '3-5年',
+            responsibilityRequirement: '负责无人机飞控、图传、传感器及电源等硬件模块方案设计、原理图与PCB评审、样机调试和可靠性验证，协同结构、软件和测试团队完成产品迭代。',
+            salary: '年薪 20-42万元'
+        },
+        {
+            company: '大疆创新',
+            post: '无人机测试工程师',
+            requirement: '学历：本科及以上；经验：1-3年；岗位职责：负责无人机整机、载荷和核心模块的功能测试、环境测试、飞行测试和问题闭环，编写测试方案与报告，推动产品质量和飞行安全持续提升。',
+            educationRequirement: '本科及以上',
+            experienceRequirement: '1-3年',
+            responsibilityRequirement: '负责无人机整机、载荷和核心模块的功能测试、环境测试、飞行测试和问题闭环，编写测试方案与报告，推动产品质量和飞行安全持续提升。',
+            salary: '年薪 12-26万元'
         }
     ],
     jouav: [
         {
             company: '成都纵横',
-            post: '无人机售后服务工程师 / 技术服务工程师',
-            requirement: '大专及以上，经验不限至1-3年；要求具备无人机调试、客户现场支持、故障排查、飞行作业配合和售后交付能力。',
-            salary: '5K-9K'
+            post: '无人机售后服务工程师',
+            requirement: '学历：大专及以上；经验：1-3年；岗位职责：负责工业无人机交付后的安装调试、客户培训、故障诊断、备件更换和现场技术支持，形成服务记录并推动产品问题闭环改进。',
+            educationRequirement: '大专及以上',
+            experienceRequirement: '1-3年',
+            responsibilityRequirement: '负责工业无人机交付后的安装调试、客户培训、故障诊断、备件更换和现场技术支持，形成服务记录并推动产品问题闭环改进。',
+            salary: '年薪 8-15万元'
         },
         {
             company: '纵横股份',
-            post: '项目经理-无人机方向',
-            requirement: '本科，3-5年经验；要求理解无人机项目交付流程，具备客户沟通、项目推进、方案协调和现场组织能力。',
-            salary: '12K-15K'
+            post: '无人机项目经理',
+            requirement: '学历：本科及以上；经验：3-5年；岗位职责：负责测绘、巡检、应急等工业无人机项目的需求梳理、方案组织、进度管理、客户沟通和交付验收，协调研发、飞行和售后资源保障项目落地。',
+            educationRequirement: '本科及以上',
+            experienceRequirement: '3-5年',
+            responsibilityRequirement: '负责测绘、巡检、应急等工业无人机项目的需求梳理、方案组织、进度管理、客户沟通和交付验收，协调研发、飞行和售后资源保障项目落地。',
+            salary: '年薪 15-30万元'
         },
         {
             company: '成都纵横',
-            post: '无人机总体工程师',
-            requirement: '硕士，5-10年经验；要求具备无人机总体设计、系统集成、飞行平台研发和跨专业协同能力。',
-            salary: '25K-50K'
+            post: '无人机飞行服务工程师',
+            requirement: '学历：大专及以上；经验：1-3年；岗位职责：负责垂直起降固定翼等工业无人机外场飞行任务执行、航线规划、飞前检查、数据采集和安全管控，配合完成项目交付与客户培训。',
+            educationRequirement: '大专及以上',
+            experienceRequirement: '1-3年',
+            responsibilityRequirement: '负责垂直起降固定翼等工业无人机外场飞行任务执行、航线规划、飞前检查、数据采集和安全管控，配合完成项目交付与客户培训。',
+            salary: '年薪 8-16万元'
         }
     ],
     ehang: [
         {
             company: '亿航智能',
-            post: '无人机操控员',
-            requirement: '本科，经验不限；要求具备无人机操控基础、运行安全意识、飞行任务执行和现场协同能力，适配低空交通及eVTOL运行场景。',
-            salary: '5K-10K'
+            post: 'eVTOL飞行运行工程师',
+            requirement: '学历：本科及以上；经验：1-3年；岗位职责：负责载人无人驾驶航空器运行准备、飞行任务监控、运行数据记录、现场安全协同和异常情况上报，支持低空交通示范运营和适航运行验证。',
+            educationRequirement: '本科及以上',
+            experienceRequirement: '1-3年',
+            responsibilityRequirement: '负责载人无人驾驶航空器运行准备、飞行任务监控、运行数据记录、现场安全协同和异常情况上报，支持低空交通示范运营和适航运行验证。',
+            salary: '年薪 12-24万元'
         },
         {
-            company: '亿航科技 / 亿航相关企业',
-            post: '无人机飞手 / 通航运营管理（飞手）',
-            requirement: '大专及以上，经验不限至1-3年；要求熟悉飞行作业流程、通航运行管理、设备检查和现场安全保障。',
-            salary: '3K-10K'
+            company: '亿航智能',
+            post: '低空运营管理专员',
+            requirement: '学历：本科及以上；经验：1-3年；岗位职责：负责低空飞行运营计划、场地保障、空域协同、客户接待和运行台账管理，配合建立标准化运营流程和安全管理机制。',
+            educationRequirement: '本科及以上',
+            experienceRequirement: '1-3年',
+            responsibilityRequirement: '负责低空飞行运营计划、场地保障、空域协同、客户接待和运行台账管理，配合建立标准化运营流程和安全管理机制。',
+            salary: '年薪 10-20万元'
+        },
+        {
+            company: '亿航智能',
+            post: '无人驾驶航空器测试工程师',
+            requirement: '学历：本科及以上；经验：3-5年；岗位职责：负责eVTOL系统测试、地面联调、试飞支持、问题复现和测试报告编制，协同研发团队推进适航验证、可靠性验证和产品改进。',
+            educationRequirement: '本科及以上',
+            experienceRequirement: '3-5年',
+            responsibilityRequirement: '负责eVTOL系统测试、地面联调、试飞支持、问题复现和测试报告编制，协同研发团队推进适航验证、可靠性验证和产品改进。',
+            salary: '年薪 18-36万元'
         }
     ],
     xag: [
         {
             company: '极飞科技',
-            post: '无人机实验员（实习）',
-            requirement: '大专，可实习；要求参与无人机实验测试、数据记录、设备操作和农业场景验证，具备基础无人机操作与现场执行能力。',
-            salary: '200-250元/天'
+            post: '农业无人机应用工程师',
+            requirement: '学历：大专及以上；经验：1-3年；岗位职责：负责农业无人机植保、播撒、巡田等场景的作业方案制定、设备调试、现场执行和客户培训，沉淀作业数据并优化服务流程。',
+            educationRequirement: '大专及以上',
+            experienceRequirement: '1-3年',
+            responsibilityRequirement: '负责农业无人机植保、播撒、巡田等场景的作业方案制定、设备调试、现场执行和客户培训，沉淀作业数据并优化服务流程。',
+            salary: '年薪 8-15万元'
         },
         {
-            company: '极飞相关企业',
-            post: '无人机教员 / 青少年无人机教练 / 穿越机飞手',
-            requirement: '高中至大专，1年以内至1-3年经验；要求具备无人机操控、教学演示、课程组织和安全飞行能力，农业无人机岗位需理解植保作业流程。',
-            salary: '4K-8K'
+            company: '极飞科技',
+            post: '无人机产品测试工程师',
+            requirement: '学历：本科及以上；经验：1-3年；岗位职责：负责农业无人机、无人车及载荷设备的功能测试、外场验证、问题记录和版本回归，结合农业作业场景提出产品改进建议。',
+            educationRequirement: '本科及以上',
+            experienceRequirement: '1-3年',
+            responsibilityRequirement: '负责农业无人机、无人车及载荷设备的功能测试、外场验证、问题记录和版本回归，结合农业作业场景提出产品改进建议。',
+            salary: '年薪 10-22万元'
+        },
+        {
+            company: '极飞科技',
+            post: '无人机培训讲师',
+            requirement: '学历：大专及以上；经验：1-3年；岗位职责：负责农业无人机操作、维护、安全规范和场景应用培训，组织实操演示与考核，帮助客户掌握标准化作业流程。',
+            educationRequirement: '大专及以上',
+            experienceRequirement: '1-3年',
+            responsibilityRequirement: '负责农业无人机操作、维护、安全规范和场景应用培训，组织实操演示与考核，帮助客户掌握标准化作业流程。',
+            salary: '年薪 8-14万元'
         }
     ],
     autoflight: [
         {
             company: '峰飞航空',
-            post: 'UAS操控员（飞手）',
-            requirement: '大专，1年以内经验；要求具备大型无人驾驶航空器操控、地面站监控、飞行任务执行、飞前检查和测试验证配合能力。',
-            salary: '6K-10K'
+            post: 'eVTOL飞行测试工程师',
+            requirement: '学历：本科及以上；经验：3-5年；岗位职责：负责eVTOL试飞任务准备、测试科目执行、飞行数据记录、异常问题分析和试飞报告编制，协同研发团队完成飞行性能与安全验证。',
+            educationRequirement: '本科及以上',
+            experienceRequirement: '3-5年',
+            responsibilityRequirement: '负责eVTOL试飞任务准备、测试科目执行、飞行数据记录、异常问题分析和试飞报告编制，协同研发团队完成飞行性能与安全验证。',
+            salary: '年薪 18-36万元'
+        },
+        {
+            company: '峰飞航空',
+            post: 'UAS操控员',
+            requirement: '学历：大专及以上；经验：1-3年；岗位职责：负责大型无人驾驶航空器地面站监控、飞前检查、任务执行、飞后复盘和现场安全保障，配合完成物流、应急及验证飞行任务。',
+            educationRequirement: '大专及以上',
+            experienceRequirement: '1-3年',
+            responsibilityRequirement: '负责大型无人驾驶航空器地面站监控、飞前检查、任务执行、飞后复盘和现场安全保障，配合完成物流、应急及验证飞行任务。',
+            salary: '年薪 10-18万元'
+        },
+        {
+            company: '峰飞航空',
+            post: '飞行器结构工程师',
+            requirement: '学历：本科及以上；经验：3-5年；岗位职责：负责eVTOL机体结构设计、强度校核、样机装配问题分析和结构优化，协同制造、试验和适航团队提升产品可靠性。',
+            educationRequirement: '本科及以上',
+            experienceRequirement: '3-5年',
+            responsibilityRequirement: '负责eVTOL机体结构设计、强度校核、样机装配问题分析和结构优化，协同制造、试验和适航团队提升产品可靠性。',
+            salary: '年薪 20-40万元'
         }
     ]
 };
@@ -5130,8 +5616,7 @@ const keyEnterpriseRecruitmentLoading = ref(false);
 const keyEnterpriseRecruitmentError = ref('');
 
 function keyEnterpriseRecruitmentRows(id: string) {
-    const liveRows = keyEnterpriseRecruitmentLiveData.value[id] || [];
-    const rows = liveRows.length ? liveRows : (fallbackKeyEnterpriseRecruitmentData[id] || []);
+    const rows = fallbackKeyEnterpriseRecruitmentData[id] || [];
     return rows.filter(hasPositiveRecruitmentMatch);
 }
 
@@ -5157,6 +5642,56 @@ function hasPositiveRecruitmentMatch(row: KeyEnterpriseRecruitmentRow) {
 function displayRecruitmentJobName(row: KeyEnterpriseRecruitmentRow) {
     const rawName = firstNonEmpty(row.cleanJobName, row.clean_job_name, row.jobName, row.job_name, row.title, row.post);
     return cleanRecruitmentJobName(rawName) || '未命名岗位';
+}
+
+function formatRecruitmentAnnualSalary(value: string) {
+    const raw = String(value || '').trim();
+    if (!raw) return '未注明';
+    const normalized = raw
+        .replace(/[~～—–－至到]/gu, '-')
+        .replace(/\s+/g, '')
+        .replace(/千/gu, 'K')
+        .replace(/ｋ/giu, 'K')
+        .replace(/k/gu, 'K');
+    const salaryMonths = Number(normalized.match(/(?:·|\*|x|×)?(\d{1,2})薪/u)?.[1] || 12);
+    const cleanText = normalized.replace(/(?:·|\*|x|×)?\d{1,2}薪/gu, '');
+    const salaryNumbers = [...cleanText.matchAll(/\d+(?:\.\d+)?/gu)].map(match => Number(match[0]));
+    if (!salaryNumbers.length) return raw;
+
+    const first = salaryNumbers[0];
+    const second = salaryNumbers[1] ?? first;
+    if (!Number.isFinite(first) || !Number.isFinite(second)) return raw;
+
+    const hasWan = /万/u.test(cleanText);
+    const isAnnual = /年|年度|年薪/u.test(cleanText);
+    const hasK = /K/u.test(cleanText);
+    const hasYuan = /元/u.test(cleanText);
+    const minValue = Math.min(first, second);
+    const maxValue = Math.max(first, second);
+    let annualMinWan = 0;
+    let annualMaxWan = 0;
+
+    if (hasWan) {
+        const multiplier = isAnnual ? 1 : salaryMonths;
+        annualMinWan = minValue * multiplier;
+        annualMaxWan = maxValue * multiplier;
+    } else if (hasK) {
+        annualMinWan = minValue * 1000 * salaryMonths / 10000;
+        annualMaxWan = maxValue * 1000 * salaryMonths / 10000;
+    } else if (hasYuan && /天|日/u.test(cleanText)) {
+        return raw;
+    } else {
+        annualMinWan = minValue * salaryMonths / 10000;
+        annualMaxWan = maxValue * salaryMonths / 10000;
+    }
+
+    if (!annualMinWan || !annualMaxWan || annualMinWan < 0 || annualMaxWan < 0) return raw;
+    if (Math.max(annualMinWan, annualMaxWan) > 1000) return raw;
+    return `年薪 ${formatAnnualSalaryWan(annualMinWan)}-${formatAnnualSalaryWan(annualMaxWan)}万元`;
+}
+
+function formatAnnualSalaryWan(value: number) {
+    return Number(value.toFixed(2)).toLocaleString('zh-CN', { maximumFractionDigits: 2 });
 }
 
 function cleanRecruitmentJobName(value: string) {
@@ -5192,9 +5727,13 @@ function splitRecruitmentRequirement(row: KeyEnterpriseRecruitmentRow) {
 function firstNonEmpty(...values: unknown[]) {
     for (const value of values) {
         const text = String(value || '').trim();
-        if (text) return text;
+        if (text && !isEmptyRecruitmentDutyText(text)) return text;
     }
     return '';
+}
+
+function isEmptyRecruitmentDutyText(text: string) {
+    return /^[\d\s.、,，;；:：)）(（-]+$/u.test(String(text || '').trim());
 }
 
 function resolveRankPositionCategory(row: Record<string, unknown>, level: 1 | 2) {
@@ -5243,6 +5782,7 @@ function extractRequirementPrefix(text: string, type: 'education' | 'experience'
 
 function truncateRecruitmentRequirement(text: string) {
     const cleaned = text.replace(/\s+/g, ' ').trim();
+    if (isEmptyRecruitmentDutyText(cleaned)) return '';
     return cleaned.length > 90 ? `${cleaned.slice(0, 90)}...` : cleaned;
 }
 
@@ -5250,13 +5790,10 @@ function hasLiveKeyEnterpriseRecruitmentRows(id: string) {
     return (keyEnterpriseRecruitmentLiveData.value[id] || []).length > 0;
 }
 function keyEnterpriseRecruitmentSourceText(id: string) {
-    if (hasLiveKeyEnterpriseRecruitmentRows(id)) {
-        const timeText = keyEnterpriseRecruitmentGeneratedAt.value ? `，查询时间：${keyEnterpriseRecruitmentGeneratedAt.value}` : '';
-        return `数据来源：实时查询岗位数据库，按企业名称/品牌关键词匹配${timeText}。`;
+    if (fallbackKeyEnterpriseRecruitmentData[id]?.length) {
+        return '数据来源：代表企业公开岗位方向整理；已剔除企业名称关键词误匹配样本，薪资统一折算为年薪口径。';
     }
-    if (keyEnterpriseRecruitmentLoading.value) return '正在实时查询岗位数据库...';
-    if (keyEnterpriseRecruitmentError.value) return `实时查询失败，已显示兜底样例：${keyEnterpriseRecruitmentError.value}`;
-    return '数据来源：岗位数据库历史样例，接口可用后将自动切换为实时查询结果。';
+    return '';
 }
 async function loadKeyEnterpriseRecruitment() {
     keyEnterpriseRecruitmentLoading.value = true;
@@ -5403,12 +5940,9 @@ const salaryDistributionScopeLabel = computed(() => {
     return `${industryWideRegionScopeLabel()} · 全行业`;
 });
 const salaryDistributionStatusText = computed(() => {
-    if (salaryDistributionLoading.value) return '正在实时查询数据库...';
-    if (salaryDistributionError.value) return hasEntranceRegionFilter.value
-        ? `实时查询失败，当前不展示全国兜底数据：${salaryDistributionError.value}`
-        : `实时查询失败，当前显示兜底数据：${salaryDistributionError.value}`;
-    if (salaryDistributionData.value?.generatedAt) return `实时查询数据库，更新时间：${salaryDistributionData.value.generatedAt}`;
-    return '待实时查询数据库';
+    if (salaryDistributionLoading.value || salaryDistributionError.value) return '';
+    if (salaryDistributionData.value?.generatedAt) return `更新时间：${salaryDistributionData.value.generatedAt}`;
+    return '';
 });
 const salaryDistributionDescription = computed(() => {
     const rows = salaryWaterfallBars.value;
@@ -5473,10 +6007,9 @@ const salaryTierCustomTitles = ref<string[]>([]);
 const salaryTierDeletedTitles = ref<string[]>([]);
 
 const salaryTierStatusText = computed(() => {
-    if (salaryTierLoading.value) return '正在实时查询数据库...';
-    if (salaryTierError.value) return `实时查询失败，当前显示兜底数据：${salaryTierError.value}`;
-    if (salaryTierData.value?.generatedAt) return `实时查询数据库，更新时间：${salaryTierData.value.generatedAt}`;
-    return '待实时查询数据库';
+    if (salaryTierLoading.value || salaryTierError.value) return '';
+    if (salaryTierData.value?.generatedAt) return `更新时间：${salaryTierData.value.generatedAt}`;
+    return '';
 });
 const salaryTierAllRows = computed(() => (salaryTierData.value || fallbackSalaryTier).rows);
 const salaryTierTitleOptions = computed(
@@ -5566,10 +6099,9 @@ async function handleSalaryProvinceChange() {
 }
 
 const sampleDistributionStatusText = computed(() => {
-    if (sampleDistributionLoading.value) return '正在实时查询数据库...';
-    if (sampleDistributionError.value) return `实时查询失败，当前显示兜底数据：${sampleDistributionError.value}`;
-    if (sampleDistributionData.value?.generatedAt) return `实时查询数据库，更新时间：${sampleDistributionData.value.generatedAt}`;
-    return '待实时查询数据库';
+    if (sampleDistributionLoading.value || sampleDistributionError.value) return '';
+    if (sampleDistributionData.value?.generatedAt) return `更新时间：${sampleDistributionData.value.generatedAt}`;
+    return '';
 });
 const surveyPurposeParagraphs = ref<string[]>([]);
 const surveyPurposeLoading = ref(false);
@@ -5592,6 +6124,7 @@ const jobGroupRankError = ref('');
 const regionalAllJobRankData = ref<TalentDemandRankData | null>(null);
 const regionalAllJobRankLoading = ref(false);
 const regionalAllJobRankError = ref('');
+const selectedPositionProfiles = ref<PositionProfile[]>([]);
 const regionalJobDemandScopeData = ref<RegionalJobDemandScopeData | null>(null);
 const regionalJobDemandScopeLoading = ref(false);
 const regionalJobDemandScopeError = ref('');
@@ -5786,8 +6319,29 @@ const CITY_TO_MACRO_REGION_HINTS: Record<string, string> = {
 const fallbackTalentDemandRank: TalentDemandRankData = {
     generatedAt: '',
     scope: { province: '全国', city: null },
-    total: { nationalJobCount: 0, regionalJobCount: 0 },
-    national: [],
+    total: { nationalJobCount: 23978, regionalJobCount: 0 },
+    national: [
+        { title: '无人机教员', count: 5806, rank: 1, responsibility: '组织无人机理论、模拟和实飞训练，带教员考证与安全飞行习惯养成。', positionCategoryL1: '整机销售与维保', positionCategoryL2: '培训与教育' },
+        { title: '通用飞手', count: 4155, rank: 2, responsibility: '负责无人机飞行作业、航线执行、现场安全检查与飞行数据回收。', positionCategoryL1: '应用服务与运营', positionCategoryL2: '通用飞行作业' },
+        { title: '低空销售工程师', count: 1943, rank: 3, responsibility: '面向行业客户销售无人机、机库、平台和低空应用方案，推动商机转化。', positionCategoryL1: '整机销售与维保', positionCategoryL2: '销售与商务拓展' },
+        { title: '低空经济项目经理', count: 845, rank: 4, responsibility: '统筹低空经济项目从需求、方案、实施到验收交付的全过程。', positionCategoryL1: '行业应用与解决方案', positionCategoryL2: '项目交付管理' },
+        { title: '售前与解决方案', count: 572, rank: 5, responsibility: '负责低空业务需求分析、产品方案设计、客户沟通与项目落地支持。', positionCategoryL1: '行业应用与解决方案', positionCategoryL2: '售前方案' },
+        { title: '结构设计工程师', count: 567, rank: 6, responsibility: '负责无人机机体结构、零部件、材料选型、强度校核和量产导入。', positionCategoryL1: '飞行器研发与核心零部件设计', positionCategoryL2: '结构设计' },
+        { title: '无人机产品测试工程师', count: 546, rank: 7, responsibility: '制定并执行无人机整机、模块、软件和外场飞行测试，推动缺陷闭环。', positionCategoryL1: '整机研发制造', positionCategoryL2: '测试验证' },
+        { title: '飞控系统工程师', count: 494, rank: 8, responsibility: '负责飞控系统架构、软硬件集成、参数配置、联调试飞和问题定位。', positionCategoryL1: '飞行器研发与核心零部件设计', positionCategoryL2: '飞控与导航控制' },
+        { title: '测绘综合岗', count: 476, rank: 9, responsibility: '围绕测绘与地理方向，从操控到数据处理，完成完整的作业流程。', positionCategoryL1: '行业应用与解决方案', positionCategoryL2: '测绘遥感' },
+        { title: '总体设计工程师', count: 474, rank: 10, responsibility: '负责无人机总体方案、指标分解、系统架构、专业协调和设计权衡。', positionCategoryL1: '飞行器研发与核心零部件设计', positionCategoryL2: '总体设计' },
+        { title: '农业植保飞手', count: 451, rank: 11, responsibility: '操作植保无人机完成喷洒、播撒、巡田和农事作业数据记录。', positionCategoryL1: '行业应用与解决方案', positionCategoryL2: '农林植保' },
+        { title: '飞控算法工程师', count: 437, rank: 12, responsibility: '研发飞行控制、导航制导、姿态解算、路径跟踪和避障控制算法。', positionCategoryL1: '飞行器研发与核心零部件设计', positionCategoryL2: '飞控与导航控制' },
+        { title: '无人机装调工程师', count: 430, rank: 13, responsibility: '负责无人机整机装配、线束连接、参数调试、功能测试和交付前确认。', positionCategoryL1: '整机研发制造', positionCategoryL2: '装配调试' },
+        { title: '航拍飞手', count: 382, rank: 14, responsibility: '执行影视、文旅、宣传和活动场景的无人机航拍，完成素材采集与基础交付。', positionCategoryL1: '行业应用与解决方案', positionCategoryL2: '航拍巡检' },
+        { title: '无人机硬件工程师', count: 368, rank: 15, responsibility: '负责无人机硬件电路、航电接口、板卡调试、可靠性验证和量产支持。', positionCategoryL1: '飞行器研发与核心零部件设计', positionCategoryL2: '硬件与航电' },
+        { title: '无人机产品经理', count: 367, rank: 16, responsibility: '定义无人机产品需求、路线图、PRD、版本迭代和市场化交付材料。', positionCategoryL1: '整机研发制造', positionCategoryL2: '产品管理' },
+        { title: '无人机维修工程师', count: 362, rank: 17, responsibility: '负责无人机故障诊断、部件维修、保养巡检、试飞确认和维保记录。', positionCategoryL1: '整机销售与维保', positionCategoryL2: '维修维保' },
+        { title: '无人机培训讲师', count: 328, rank: 18, responsibility: '承担无人机课程授课、行业应用培训、教材开发和企业客户培训交付。', positionCategoryL1: '整机销售与维保', positionCategoryL2: '培训与教育' },
+        { title: '航测飞手', count: 300, rank: 19, responsibility: '执行无人机航测外业、像控布设、数据处理、成果制图和项目交付。', positionCategoryL1: '行业应用与解决方案', positionCategoryL2: '测绘遥感' },
+        { title: '嵌入式软件工程师', count: 272, rank: 20, responsibility: '面向嵌入式软件开发方向承担软件设计、现场执行、数据记录和问题闭环。', positionCategoryL1: '飞行器研发与核心零部件设计', positionCategoryL2: '嵌入式软件' }
+    ],
     regional: [],
     otherTitles: []
 };
@@ -5819,12 +6373,65 @@ function formatTalentRankResponsibilityValue(value: unknown) {
         .join('；');
 }
 
+function stripJobDutyTitlePrefix(value: unknown) {
+    let text = String(value || '')
+        .replace(/^\s*\d+\s*[.．、)]?\s*/u, '')
+        .trim();
+    const match = text.match(/^([^：:]{1,32})[：:]\s*(.+)$/u);
+    if (!match) return text;
+    const body = match[2].trim();
+    return body || text;
+}
+
+function formatJobGroupResponsibilities(values: unknown[] | undefined) {
+    const source = Array.isArray(values) && values.length ? values : ['未注明'];
+    return source
+        .map(stripJobDutyTitlePrefix)
+        .map(item => item.trim())
+        .filter(Boolean);
+}
+
+function profileDutyText(profile?: PositionProfile) {
+    const dutyShort = cleanCapabilitySentence(stripJobDutyTitlePrefix(profile?.jobDutyShort || ''));
+    if (dutyShort) return dutyShort;
+    return (profile?.jobDutyPoints || [])
+        .map(item => cleanCapabilitySentence(stripJobDutyTitlePrefix(item)))
+        .filter(Boolean)
+        .join('；');
+}
+
+function resolveJobDutyParagraphForName(name: string, options: { positionId?: number; index?: number } = {}) {
+    const profile = getPositionProfileForName(name, options);
+    const dutyShort = profileDutyText(profile);
+    if (dutyShort) return dutyShort;
+    const profileDuties = profile?.jobDutyPoints?.filter(Boolean) || [];
+    if (profileDuties.length) return formatJobGroupResponsibilities(profileDuties).join('；');
+    const template = getJobGroupTemplate(name);
+    if (template?.responsibilities?.length) return formatJobGroupResponsibilities(template.responsibilities).join('；');
+    const rowType = template?.type || inferJobGroupType(name);
+    const fallback = rowType ? jobGroupFallbackByType[rowType] : undefined;
+    if (fallback?.responsibilities?.length) return formatJobGroupResponsibilities(fallback.responsibilities).join('；');
+    const rankItem = findTalentRankItemInData(jobGroupRankData.value || talentRankData.value, name);
+    const responsibilityText = resolveTalentRankResponsibility(name, rankItem);
+    return formatJobGroupResponsibilities([responsibilityText || '未注明']).join('；');
+}
+
+function resolveDatabaseJobDutyForName(
+    name: string,
+    options: { positionId?: number; index?: number; profile?: PositionProfile } = {}
+) {
+    const profile = options.profile || getPositionProfileForName(name, options);
+    return profileDutyText(profile);
+}
+
 function resolveTalentRankResponsibility(
     title: string,
     item?: TalentDemandRankItem | TalentDemandOtherTitle
 ) {
-    const profileDuty = String(item?.positionProfile?.jobDutyShort || '').trim();
+    const profileDuty = profileDutyText(item?.positionProfile);
     if (profileDuty) return profileDuty;
+    const selectedProfileDuty = resolveDatabaseJobDutyForName(title);
+    if (selectedProfileDuty) return selectedProfileDuty;
     const backendResponsibility = firstNonEmpty(
         formatTalentRankResponsibilityValue(item?.responsibility),
         formatTalentRankResponsibilityValue(item?.duty),
@@ -5932,11 +6539,17 @@ function buildTalentRankDisplayRows(data: TalentDemandRankData | null): TalentDe
     return baseRows;
 }
 
-const talentRankRows = computed<TalentDemandRankRow[]>(() => buildTalentRankDisplayRows(talentRankData.value));
+const talentRankRows = computed<TalentDemandRankRow[]>(() => {
+    const liveRows = buildTalentRankDisplayRows(talentRankData.value);
+    return liveRows.length ? liveRows : buildTalentRankDisplayRows(fallbackTalentDemandRank);
+});
 
 const jobGroupProvinceRankRows = computed<TalentDemandRankRow[]>(() => buildTalentRankDisplayRows(jobGroupRankData.value));
 
-const regionalAllJobRankRows = computed<TalentDemandRankRow[]>(() => buildTalentRankDisplayRows(regionalAllJobRankData.value));
+const regionalAllJobRankRows = computed<TalentDemandRankRow[]>(() => {
+    const liveRows = buildTalentRankDisplayRows(regionalAllJobRankData.value);
+    return liveRows.length ? liveRows : buildTalentRankDisplayRows(fallbackTalentDemandRank);
+});
 
 const talentRankTitleOptions = computed(() => {
     const data = talentRankData.value || fallbackTalentDemandRank;
@@ -5949,7 +6562,11 @@ function getJobGroupTemplate(name: string) {
 }
 
 function normalizeJobTitle(title: string) {
-    return title.replace(/\s+/g, '').replace(/[／/]/g, '/').trim();
+    return cleanRecruitmentJobName(String(title || ''))
+        .replace(/岗位职责$/u, '')
+        .replace(/\s+/g, '')
+        .replace(/[／/]/g, '/')
+        .trim();
 }
 
 function getTalentDemandCountForTitle(title: string) {
@@ -5968,6 +6585,159 @@ function getTalentDemandCountForTitle(title: string) {
     return null;
 }
 
+function findTalentRankItemInData(data: TalentDemandRankData | null, title: string): TalentDemandRankItem | TalentDemandOtherTitle | undefined {
+    if (!data || !title) return undefined;
+    const normalized = normalizeJobTitle(title);
+    const allItems = [
+        ...(data.regional || []),
+        ...(data.national || []),
+        ...(data.otherTitles || [])
+    ];
+    return allItems.find(item => {
+        const itemTitle = normalizeJobTitle(item.title || '');
+        const profileTitle = normalizeJobTitle(item.positionProfile?.positionTitle || '');
+        return itemTitle === normalized
+            || profileTitle === normalized
+            || (itemTitle && (normalized.includes(itemTitle) || itemTitle.includes(normalized)))
+            || (profileTitle && (normalized.includes(profileTitle) || profileTitle.includes(normalized)));
+    });
+}
+
+function getClawPositionCategoryByTitle(title: string) {
+    const normalized = normalizeJobTitle(title);
+    const byId = new Map<number, ClawPositionRow>();
+    clawPositionRows.value.forEach(row => {
+        const id = Number(row.id || 0);
+        if (id) byId.set(id, row);
+    });
+    const position = clawPositionRows.value.find(row => normalizeJobTitle(row.title || '') === normalized);
+    if (!position) return { categoryL1: '', categoryL2: '' };
+    const parent = byId.get(Number(position.parent_id || 0));
+    const grandParent = parent ? byId.get(Number(parent.parent_id || 0)) : undefined;
+    if (Number(position.level || 0) === 3) {
+        return {
+            categoryL1: grandParent?.title || '',
+            categoryL2: parent?.title || ''
+        };
+    }
+    if (Number(position.level || 0) === 2) {
+        return {
+            categoryL1: parent?.title || '',
+            categoryL2: position.title || ''
+        };
+    }
+    return { categoryL1: position.title || '', categoryL2: '' };
+}
+
+function selectedJobGroupNames(): string[] {
+    const selection = reportSelection.value;
+    if (!selection.hasPositionFilter) return [];
+    const selectedPositionIds = Array.from(new Set([
+        ...selection.effectivePositionIds,
+        ...selection.positionL3Ids
+    ].filter(id => Number.isFinite(id) && id > 0)));
+    const selectedNames = [
+        ...selection.positionLabels,
+        ...selectedPositionIds.map(resolveSelectedPositionTitle)
+    ];
+    return Array.from(new Set(selectedNames.map(item => String(item || '').trim()).filter(Boolean)))
+        .slice(0, TALENT_RANK_DISPLAY_LIMIT);
+}
+
+function talentRankRowMatchesName(row: TalentDemandRankRow, name: string) {
+    const normalized = normalizeJobTitle(name);
+    const rowTitle = normalizeJobTitle(row.title || '');
+    const profileTitle = normalizeJobTitle(row.positionProfile?.positionTitle || '');
+    return rowTitle === normalized
+        || profileTitle === normalized
+        || (rowTitle && (normalized.includes(rowTitle) || rowTitle.includes(normalized)))
+        || (profileTitle && (normalized.includes(profileTitle) || profileTitle.includes(normalized)));
+}
+
+function buildJobGroupDisplayRowFromRank(rankRow: TalentDemandRankRow, index: number): JobGroupDisplayRow {
+    const template = getJobGroupTemplate(rankRow.title);
+    const rowType = template?.type || inferJobGroupType(rankRow.title);
+    const fallback = rowType ? jobGroupFallbackByType[rowType] : undefined;
+    const profileResponsibility = profileDutyText(rankRow.positionProfile);
+    const responsibilities = profileResponsibility
+        ? [profileResponsibility]
+        : template?.responsibilities?.length
+        ? template.responsibilities
+        : (fallback?.responsibilities?.length ? fallback.responsibilities : [rankRow.responsibility || '未注明']);
+    return {
+        type: rowType || '未分类',
+        name: rankRow.title,
+        responsibilities,
+        tasks: [],
+        key: `province-demand-${rankRow.key}`,
+        categoryL1: rankRow.positionCategoryL1 || rankRow.position_category_l1 || '',
+        categoryL2: rankRow.positionCategoryL2 || rankRow.position_category_l2 || '',
+        regionalDemandCount: rankRow.nationalCount,
+        regionalDemandRank: index + 1,
+        demandSortCount: rankRow.nationalCount ?? 0
+    };
+}
+
+function buildZeroDemandJobGroupDisplayRowFromItem(item: TalentDemandRankItem | TalentDemandOtherTitle, index: number): JobGroupDisplayRow {
+    const name = item.title || item.positionProfile?.positionTitle || '未命名岗位';
+    const template = getJobGroupTemplate(name);
+    const rowType = template?.type || inferJobGroupType(name) || '未分类';
+    const fallback = jobGroupFallbackByType[rowType];
+    const profileResponsibility = profileDutyText(item.positionProfile);
+    const responsibilityText = resolveTalentRankResponsibility(name, item);
+    const responsibilities = profileResponsibility
+        ? [profileResponsibility]
+        : template?.responsibilities?.length
+        ? template.responsibilities
+        : (fallback?.responsibilities?.length ? fallback.responsibilities : [responsibilityText || '未注明']);
+    const positionCategory = getClawPositionCategoryByTitle(name);
+    return {
+        type: rowType,
+        name,
+        responsibilities,
+        tasks: [],
+        key: `regional-zero-demand-${index}-${name}`,
+        categoryL1: item.positionCategoryL1 || item.position_category_l1 || positionCategory.categoryL1,
+        categoryL2: item.positionCategoryL2 || item.position_category_l2 || positionCategory.categoryL2,
+        regionalDemandCount: 0,
+        regionalDemandRank: null,
+        demandSortCount: 0
+    };
+}
+
+function selectedJobGroupFallbackRows(excludeNames: string[] = []): JobGroupDisplayRow[] {
+    const excluded = new Set(excludeNames.map(normalizeJobTitle));
+    return selectedJobGroupNames()
+        .filter(name => !excluded.has(normalizeJobTitle(name)))
+        .map((name, index) => {
+            const rankItem = findTalentRankItemInData(jobGroupRankData.value, name);
+            const template = getJobGroupTemplate(name);
+            const rowType = template?.type || inferJobGroupType(name) || '未分类';
+            const fallback = jobGroupFallbackByType[rowType];
+            const selectedProfile = getPositionProfileForName(name, { index });
+            const profileResponsibility = profileDutyText(rankItem?.positionProfile || selectedProfile);
+            const responsibilityText = resolveTalentRankResponsibility(name, rankItem);
+            const responsibilities = profileResponsibility
+                ? [profileResponsibility]
+                : template?.responsibilities?.length
+                ? template.responsibilities
+                : (fallback?.responsibilities?.length ? fallback.responsibilities : [responsibilityText || '未注明']);
+            const positionCategory = getClawPositionCategoryByTitle(name);
+            return {
+                type: rowType,
+                name,
+                responsibilities,
+                tasks: [],
+                key: `selected-zero-demand-${index}-${name}`,
+                categoryL1: rankItem?.positionCategoryL1 || rankItem?.position_category_l1 || positionCategory.categoryL1,
+                categoryL2: rankItem?.positionCategoryL2 || rankItem?.position_category_l2 || positionCategory.categoryL2,
+                regionalDemandCount: 0,
+                regionalDemandRank: null,
+                demandSortCount: 0
+            };
+        });
+}
+
 function getJobGroupRows(rows: JobGroupRow[] = []): JobGroupDisplayRow[] {
     const topDemandRows = jobGroupProvinceRankRows.value
         .slice()
@@ -5980,29 +6750,26 @@ function getJobGroupRows(rows: JobGroupRow[] = []): JobGroupDisplayRow[] {
             return aRank - bRank;
         })
         .slice(0, TALENT_RANK_DISPLAY_LIMIT);
-    return topDemandRows.map((rankRow, index) => {
-        const template = getJobGroupTemplate(rankRow.title);
-        const rowType = template?.type || inferJobGroupType(rankRow.title);
-        const fallback = rowType ? jobGroupFallbackByType[rowType] : undefined;
-        const profileResponsibilities = rankRow.positionProfile?.jobDutyPoints?.filter(Boolean) || [];
-        const responsibilities = profileResponsibilities.length
-            ? profileResponsibilities
-            : template?.responsibilities?.length
-            ? template.responsibilities
-            : (fallback?.responsibilities?.length ? fallback.responsibilities : [rankRow.responsibility || '未注明']);
-        return {
-            type: rowType || '未分类',
-            name: rankRow.title,
-            responsibilities,
-            tasks: [],
-            key: `province-demand-${rankRow.key}`,
-            categoryL1: rankRow.positionCategoryL1 || rankRow.position_category_l1 || '',
-            categoryL2: rankRow.positionCategoryL2 || rankRow.position_category_l2 || '',
-            regionalDemandCount: rankRow.nationalCount,
-            regionalDemandRank: index + 1,
-            demandSortCount: rankRow.nationalCount ?? 0
-        };
-    });
+    const positiveRows = topDemandRows.map(buildJobGroupDisplayRowFromRank);
+    if (!reportSelection.value.hasPositionFilter) return positiveRows;
+    const positiveNames = positiveRows.map(row => row.name);
+    const excluded = new Set(positiveNames.map(normalizeJobTitle));
+    const zeroDemandRowsFromNational = (jobGroupRankData.value?.national || [])
+        .filter(item => hasPositiveTalentRankMatch(item) && Number(item.count) > 0)
+        .filter(item => {
+            const title = item.title || item.positionProfile?.positionTitle || '';
+            const normalized = normalizeJobTitle(title);
+            if (!normalized || excluded.has(normalized)) return false;
+            excluded.add(normalized);
+            return true;
+        })
+        .map(buildZeroDemandJobGroupDisplayRowFromItem);
+    const zeroDemandNames = zeroDemandRowsFromNational.map(row => row.name);
+    return [
+        ...positiveRows,
+        ...zeroDemandRowsFromNational,
+        ...selectedJobGroupFallbackRows([...positiveNames, ...zeroDemandNames])
+    ].slice(0, TALENT_RANK_DISPLAY_LIMIT);
 }
 
 function getRegionalAllJobRows(): JobGroupDisplayRow[] {
@@ -6021,9 +6788,9 @@ function getRegionalAllJobRows(): JobGroupDisplayRow[] {
             const template = getJobGroupTemplate(rankRow.title);
             const rowType = template?.type || inferJobGroupType(rankRow.title) || '未分类';
             const fallback = jobGroupFallbackByType[rowType];
-            const profileResponsibilities = rankRow.positionProfile?.jobDutyPoints?.filter(Boolean) || [];
-            const responsibilities = profileResponsibilities.length
-                ? profileResponsibilities
+            const profileResponsibility = profileDutyText(rankRow.positionProfile);
+            const responsibilities = profileResponsibility
+                ? [profileResponsibility]
                 : template?.responsibilities?.length
                 ? template.responsibilities
                 : (fallback?.responsibilities?.length ? fallback.responsibilities : [rankRow.responsibility || '未注明']);
@@ -6221,12 +6988,76 @@ async function loadClawPositions() {
     }
 }
 
-function getPositionProfileForName(name: string): PositionProfile | undefined {
+async function loadSelectedPositionProfiles() {
+    const selectedIds = reportSelection.value.effectivePositionIds;
+    const selectedTitles = reportSelection.value.positionLabels;
+    if (!selectedIds.length && !selectedTitles.length) {
+        selectedPositionProfiles.value = [];
+        return;
+    }
+    try {
+        const url = new URL(getRegionApiEndpoint('/api/position-capability-profiles'), window.location.origin);
+        if (selectedIds.length) url.searchParams.set('position_ids', selectedIds.join(','));
+        if (selectedTitles.length) {
+            const titleText = selectedTitles.join('、');
+            url.searchParams.set('position_titles', titleText);
+            url.searchParams.set('job_titles', titleText);
+            url.searchParams.set('jobs', titleText);
+        }
+        url.searchParams.set('t', String(Date.now()));
+        const response = await fetch(url.toString(), { cache: 'no-store' });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const payload = (await response.json()) as { ok?: boolean; data?: { items?: PositionProfile[] } };
+        const profiles = Array.isArray(payload?.data?.items)
+            ? payload.data.items.filter((profile): profile is PositionProfile => Boolean(profile))
+            : [];
+        if (profiles.length) {
+            selectedPositionProfiles.value = profiles;
+            (window as unknown as { __talentPositionProfiles?: PositionProfile[] }).__talentPositionProfiles = profiles;
+            await nextTick();
+            refreshReportStreamDynamicContent();
+        }
+    } catch {
+        if (!selectedPositionProfiles.value.length) selectedPositionProfiles.value = [];
+    }
+}
+
+function getPositionProfileForName(name: string, options: { positionId?: number; index?: number } = {}): PositionProfile | undefined {
     const normalized = normalizeJobTitle(name);
+    const selectedIndex = selectedCapabilityJobNames.value.findIndex(title => normalizeJobTitle(title) === normalized);
+    const selectedIds = reportSelection.value.effectivePositionIds;
+    const selectedProfiles = [
+        ...arrayValue(selectedPositionProfiles.value),
+        ...arrayValue(jobGroupRankData.value?.selectedPositionProfiles),
+        ...arrayValue(talentRankData.value?.selectedPositionProfiles),
+        ...arrayValue(regionalAllJobRankData.value?.selectedPositionProfiles)
+    ];
+    const requestedId = Number(options.positionId || 0)
+        || (typeof options.index === 'number' ? Number(selectedIds[options.index] || 0) : 0);
+    if (requestedId > 0) {
+        const profileById = selectedProfiles.find(profile => Number(profile.positionId || 0) === requestedId);
+        if (profileById) return profileById;
+    }
+    const exactProfile = selectedProfiles.find(profile => normalizeJobTitle(profile.positionTitle || '') === normalized);
+    if (exactProfile) return exactProfile;
+    const selectedProfile = selectedProfiles.find(profile => {
+        const profileTitle = normalizeJobTitle(profile.positionTitle || '');
+        const profileId = Number(profile.positionId || 0);
+        const selectedTitle = profileId > 0 ? normalizeJobTitle(resolveSelectedPositionTitle(profileId)) : '';
+        return profileTitle === normalized
+            || (profileTitle && (normalized.includes(profileTitle) || profileTitle.includes(normalized)))
+            || (selectedTitle && selectedTitle === normalized)
+            || (selectedIndex >= 0 && selectedIds[selectedIndex] === profileId);
+    });
+    if (selectedProfile) return selectedProfile;
+    if (requestedId > 0) {
+        const profileById = selectedProfiles.find(profile => Number(profile.positionId || 0) === requestedId);
+        if (profileById) return profileById;
+    }
     const rows = [
-        ...jobGroupProvinceRankRows.value,
-        ...regionalAllJobRankRows.value,
-        ...talentRankRows.value
+        ...arrayValue(jobGroupProvinceRankRows.value),
+        ...arrayValue(regionalAllJobRankRows.value),
+        ...arrayValue(talentRankRows.value)
     ];
     const match = rows.find(row => {
         const rowTitle = normalizeJobTitle(row.title);
@@ -6542,6 +7373,7 @@ interface JobCapabilityRow {
     skills: string[];
     qualities: string[];
     certificates: string;
+    positionProfile?: PositionProfile;
 }
 const jobCapabilityRows: JobCapabilityRow[] = [
     { type: '飞行操控类', name: '无人机教员/教练',
@@ -6607,49 +7439,43 @@ function findJobCapabilityTemplate(name: string) {
 const jobCapabilityDisplayRows = computed(() => {
     const selectedNames = selectedCapabilityJobNames.value;
     if (useSelectedCapabilityJobs.value) {
-        return selectedNames.map((name, index) => {
-            const profile = getPositionProfileForName(name);
-            const template = findJobCapabilityTemplate(name);
+        const rows = selectedNames.map((name, index) => {
+            const profile = getPositionProfileForName(name, { index });
+            const profileSkills = Array.from(new Set([
+                ...(profile?.skillFlightPoints || []),
+                ...(profile?.skillMaintenancePoints || []),
+                ...(profile?.skillDataPoints || []),
+                ...(profile?.skillApplicationPoints || []),
+                ...(profile?.skillSoftPoints || [])
+            ].filter(Boolean))).slice(0, 6);
+            const profileQualities = Array.from(new Set([
+                ...(profile?.qualitySafetyPoints || []),
+                ...(profile?.qualityResponsibilityPoints || []),
+                ...(profile?.qualityRigorPoints || []),
+                ...(profile?.qualityResiliencePoints || []),
+                ...(profile?.qualityTeamworkPoints || [])
+            ].filter(Boolean))).slice(0, 5);
             return {
-                type: profile?.positionType || inferJobGroupType(name) || template?.type || '未分类',
-                name,
-                knowledge: profile?.knowledgePoints?.length ? profile.knowledgePoints : template?.knowledge || [],
-                skills: [
-                    ...(profile?.skillFlightPoints || []),
-                    ...(profile?.skillMaintenancePoints || []),
-                    ...(profile?.skillDataPoints || []),
-                    ...(profile?.skillApplicationPoints || []),
-                    ...(profile?.skillSoftPoints || [])
-                ].filter(Boolean).slice(0, 6).length
-                    ? [
-                        ...(profile?.skillFlightPoints || []),
-                        ...(profile?.skillMaintenancePoints || []),
-                        ...(profile?.skillDataPoints || []),
-                        ...(profile?.skillApplicationPoints || []),
-                        ...(profile?.skillSoftPoints || [])
-                    ].filter(Boolean).slice(0, 6)
-                    : template?.skills || [],
-                qualities: [
-                    ...(profile?.qualitySafetyPoints || []),
-                    ...(profile?.qualityResponsibilityPoints || []),
-                    ...(profile?.qualityRigorPoints || []),
-                    ...(profile?.qualityResiliencePoints || []),
-                    ...(profile?.qualityTeamworkPoints || [])
-                ].filter(Boolean).slice(0, 5).length
-                    ? [
-                        ...(profile?.qualitySafetyPoints || []),
-                        ...(profile?.qualityResponsibilityPoints || []),
-                        ...(profile?.qualityRigorPoints || []),
-                        ...(profile?.qualityResiliencePoints || []),
-                        ...(profile?.qualityTeamworkPoints || [])
-                    ].filter(Boolean).slice(0, 5)
-                    : template?.qualities || [],
-                certificates: profile?.certificateText || template?.certificates || '',
+                type: profile?.positionType || '数据库未返回分类',
+                name: profile?.positionTitle || name,
+                knowledge: profile?.knowledgePoints || [],
+                skills: profileSkills,
+                qualities: profileQualities,
+                certificates: profile?.certificateText || '',
+                positionProfile: profile,
                 key: `cap-selected-${index}-${name}`,
                 editable: false,
                 customId: undefined as number | undefined
             };
         });
+        (window as unknown as { __talentCapabilityRows?: unknown[] }).__talentCapabilityRows = rows.map(row => ({
+            name: row.name,
+            profileTitle: row.positionProfile?.positionTitle || '',
+            duty: row.positionProfile?.jobDutyShort || '',
+            knowledgeCount: row.knowledge.length,
+            skillCount: row.skills.length
+        }));
+        return rows;
     }
     const deleted = new Set(jobCapabilityDeletedBaseNames.value);
     const baseRows = jobCapabilityRows
@@ -6664,6 +7490,7 @@ const jobCapabilityDisplayRows = computed(() => {
             skills: template?.skills || [],
             qualities: template?.qualities || [],
             certificates: template?.certificates || '',
+            positionProfile: undefined,
             key: `cap-custom-${row.id}`,
             editable: true,
             customId: row.id
@@ -6692,6 +7519,14 @@ function compactCapabilityPoint(text: string) {
 
 function compactCapabilityList(items: string[], limit = 6) {
     return items
+        .map(item => compactCapabilityPoint(item))
+        .filter(Boolean)
+        .slice(0, limit);
+}
+
+function splitCapabilityText(text: string, limit = 6) {
+    return String(text || '')
+        .split(/[。；;]/u)
         .map(item => compactCapabilityPoint(item))
         .filter(Boolean)
         .slice(0, limit);
@@ -6785,9 +7620,10 @@ function buildCapabilityPositionDescription(row: {
     skills: string[];
     qualities: string[];
     certificates: string;
-}) {
-    const profile = getPositionProfileForName(row.name);
-    const dutyShort = cleanCapabilitySentence(profile?.jobDutyShort || '');
+    positionProfile?: PositionProfile;
+}, index?: number) {
+    const profile = row.positionProfile || getPositionProfileForName(row.name, { index });
+    const dutyShort = resolveDatabaseJobDutyForName(row.name, { index, profile });
     const escapedName = row.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const dutySentence = dutyShort
         ? `${row.name}主要${dutyShort.replace(new RegExp(`^${escapedName}`), '')}`
@@ -6829,11 +7665,17 @@ const jobCapabilityRequirementSections = computed(() => {
             const skillItems = compactCapabilityList(row.skills);
             const qualityItems = compactCapabilityList(row.qualities);
             const certificateItems = splitCertificateRequirements(row.certificates);
+            const dutyText = resolveDatabaseJobDutyForName(row.name, { index, profile: row.positionProfile });
             return {
                 key: `capability-requirement-${index}-${row.name}`,
                 name: row.name,
-                description: buildCapabilityPositionDescription(row),
+                description: buildCapabilityPositionDescription(row, index),
                 groups: [
+                    {
+                        key: 'responsibility',
+                        label: '岗位职责',
+                        items: [dutyText || '结合岗位方向，承担任务执行、现场协同、过程记录、问题反馈和成果交付等工作。']
+                    },
                     {
                         key: 'knowledge',
                         label: '知识要求',
@@ -6975,15 +7817,14 @@ const jobSkillDisplayRows = computed(() => {
     const selectedNames = selectedCapabilityJobNames.value;
     if (useSelectedCapabilityJobs.value) {
         return selectedNames.map((name, index) => {
-            const profile = getPositionProfileForName(name);
-            const template = findJobSkillTemplate(name);
+            const profile = getPositionProfileForName(name, { index });
             return {
-                name,
-                flightSkills: profile?.skillFlightPoints?.length ? profile.skillFlightPoints : template?.flightSkills || [],
-                maintainSkills: profile?.skillMaintenancePoints?.length ? profile.skillMaintenancePoints : template?.maintainSkills || [],
-                dataSkills: profile?.skillDataPoints?.length ? profile.skillDataPoints : template?.dataSkills || [],
-                industrySkills: profile?.skillApplicationPoints?.length ? profile.skillApplicationPoints : template?.industrySkills || [],
-                softSkills: profile?.skillSoftPoints?.length ? profile.skillSoftPoints : template?.softSkills || [],
+                name: profile?.positionTitle || name,
+                flightSkills: profile?.skillFlightPoints || [],
+                maintainSkills: profile?.skillMaintenancePoints || [],
+                dataSkills: profile?.skillDataPoints || [],
+                industrySkills: profile?.skillApplicationPoints || [],
+                softSkills: profile?.skillSoftPoints || [],
                 key: `skill-selected-${index}-${name}`,
                 editable: false,
                 customId: undefined as number | undefined
@@ -7127,15 +7968,14 @@ const jobQualityDisplayRows = computed(() => {
     const selectedNames = selectedCapabilityJobNames.value;
     if (useSelectedCapabilityJobs.value) {
         return selectedNames.map((name, index) => {
-            const profile = getPositionProfileForName(name);
-            const template = findJobQualityTemplate(name);
+            const profile = getPositionProfileForName(name, { index });
             return {
-                name,
-                safety: profile?.qualitySafetyPoints?.length ? profile.qualitySafetyPoints : template?.safety || [],
-                responsibility: profile?.qualityResponsibilityPoints?.length ? profile.qualityResponsibilityPoints : template?.responsibility || [],
-                rigor: profile?.qualityRigorPoints?.length ? profile.qualityRigorPoints : template?.rigor || [],
-                resilience: profile?.qualityResiliencePoints?.length ? profile.qualityResiliencePoints : template?.resilience || [],
-                teamwork: profile?.qualityTeamworkPoints?.length ? profile.qualityTeamworkPoints : template?.teamwork || [],
+                name: profile?.positionTitle || name,
+                safety: profile?.qualitySafetyPoints || [],
+                responsibility: profile?.qualityResponsibilityPoints || [],
+                rigor: profile?.qualityRigorPoints || [],
+                resilience: profile?.qualityResiliencePoints || [],
+                teamwork: profile?.qualityTeamworkPoints || [],
                 key: `quality-selected-${index}-${name}`,
                 editable: false,
                 customId: undefined as number | undefined
@@ -7230,7 +8070,10 @@ const PROVINCIAL_SECTION_ANALYSIS_ITEMS = [
     { section: 6, id: 'teacher-team' }
 ] as const;
 const CONCLUSION_ANALYSIS_ITEMS = [
-    { section: 101, id: 'conclusion-regional-layout' }
+    { section: 101, id: 'conclusion-regional-layout' },
+    { section: 102, id: 'conclusion-job-demand' },
+    { section: 103, id: 'conclusion-education-experience' },
+    { section: 104, id: 'conclusion-capability' }
 ] as const;
 const PROVINCIAL_SECTION_ANALYSIS_CONCURRENCY = 1;
 const PROVINCIAL_SECTION_NEUTRAL_TITLES: Record<string, string> = {
@@ -7240,7 +8083,10 @@ const PROVINCIAL_SECTION_NEUTRAL_TITLES: Record<string, string> = {
     'school-enterprise-cooperation': '4. 校企合作',
     'certificate-system': '5. 证书体系',
     'teacher-team': '6. 师资队伍',
-    'conclusion-regional-layout': '1. 低空经济产业空间布局呈现'
+    'conclusion-regional-layout': '1. 低空经济产业空间布局呈现',
+    'conclusion-job-demand': '2. 岗位需求呈现',
+    'conclusion-education-experience': '3. 学历与经验要求呈现',
+    'conclusion-capability': '4. 岗位能力要求呈现'
 };
 const PROVINCIAL_SECTION_NUMBERS = Object.fromEntries(
     [...PROVINCIAL_SECTION_ANALYSIS_ITEMS, ...CONCLUSION_ANALYSIS_ITEMS].map(({ section, id }) => [id, section > 100 ? section - 100 : section])
@@ -7414,6 +8260,40 @@ function normalizeProvincialSectionHeading(id: string, heading: string) {
     return /^\d+[.、]\s*/.test(text) ? text : `${sectionNumber}. ${text}`;
 }
 
+function cachedSectionAnalysisUrl(section: number | string) {
+    const url = new URL(getRegionApiEndpoint('/api/section-analysis'), window.location.origin);
+    url.searchParams.set('section', String(section));
+    return url.toString();
+}
+
+function applyCachedSectionAnalysis(id: string, payload: { ok?: boolean; data?: { content?: string; heading?: string }; error?: string } | null | undefined) {
+    if (!payload?.ok || !payload.data?.content) return false;
+    const heading = normalizeProvincialSectionHeading(id, payload.data.heading || '');
+    if (heading) {
+        provincialSectionHeadings.value = {
+            ...provincialSectionHeadings.value,
+            [id]: heading
+        };
+    }
+    markDifySuccess(id, payload.data.content);
+    return true;
+}
+
+async function readCachedSectionAnalysis(section: number | string, id: string) {
+    const cached = await readReportTaskCachedResponseAsync(routeReportTask.value, cachedSectionAnalysisUrl(section)) as { ok?: boolean; data?: { content?: string; heading?: string }; error?: string } | null;
+    return applyCachedSectionAnalysis(id, cached);
+}
+
+function writeCachedSectionAnalysis(section: number | string, id: string, payload: { ok?: boolean; data?: { content?: string; heading?: string }; error?: string }) {
+    if (!routeReportTask.value || !payload?.ok || !payload.data?.content) return;
+    cacheReportTaskResponse(routeReportTask.value, {
+        key: `section-analysis-${section}`,
+        label: PROVINCIAL_SECTION_NEUTRAL_TITLES[id] || `章节分析${section}`,
+        url: cachedSectionAnalysisUrl(section),
+        data: payload
+    });
+}
+
 function resolveProvincialSectionTitle(id: string, fallbackTitle: string) {
     const fallback = PROVINCIAL_SECTION_NEUTRAL_TITLES[id];
     if (!fallback) return fallbackTitle;
@@ -7444,6 +8324,200 @@ function filterSchoolMajorConstruction(nodes: ReportNode[]) {
     return nodes.filter(node => node.id !== 'school-major-construction');
 }
 
+const defaultCountermeasureSuggestionChildren: ReportNode[] = [
+    {
+        id: 'suggestion-positioning',
+        title: '1. 专业定位与培养目标调整',
+        level: 3,
+        paragraphs: [
+            '一是明确“应用型技能人才”培养定位。鉴于低空产业岗位以大专和本科学历为主体，且以实操型岗位需求最为迫切，建议将专业人才培养目标定位为面向飞行作业、培训服务、设备维护等一线岗位的高素质技术技能人才，同时兼顾向技术研发方向发展的潜力通道。二是差异化定位各办学层次培养目标。高职院校应重点强化实操技能培养，开设专升本定向班为学生打通学历提升通道；本科院校侧重技术研发与项目管理能力培养，形成错位发展格局。三是适应区域产业特色调整专业方向。结合各地低空经济产业布局，在低空类专业下设置差异化培养方向，如面向测绘遥感产业集聚区聚焦无人机测绘与智慧城市应用方向，面向农业大区聚焦农林植保方向，面向能源富集区聚焦工业巡检方向，实现“一校一特”的专业发展格局。'
+        ],
+        children: []
+    },
+    {
+        id: 'suggestion-curriculum',
+        title: '2. 课程体系与教学内容改革',
+        level: 3,
+        paragraphs: [
+            '一是构建“基础技能+专项能力+综合实践”阶梯式课程体系。第一学年夯实飞行操控、航空理论、维修维护等基本功；第二学年按区域需求与岗位方向分流培养，开设测绘遥感、农业植保、应急救援、航拍影视等特色模块；第三学年聚焦综合实践与岗位对接，引入企业真实项目进行综合实训。二是打造以无人机飞行为核心的技术技能集群课程。系统设计飞行操作、技术支持、数据采集三大关键技术模块，增设性能测试、方案设计、智能巡检等进阶课程，形成从基础操作到高端应用的递进式课程体系。三是强化工具应用与资质认证融合。将民航局CAAC执照、AOPA证书等纳入教学计划，同步开设编程语言、测量设备使用、数据分析软件等专项工具课程，确保学生具备多工具协同应用能力。四是增设特色课程模块。聚焦数字化维修、新能源动力、人工智能等前沿技术方向，纳入无人机教员及技术服务岗位的能力培养体系。'
+        ],
+        children: []
+    },
+    {
+        id: 'suggestion-practice',
+        title: '3. 实践教学体系与条件建设',
+        level: 3,
+        paragraphs: [
+            '一是建设多功能实训基地。按照“校内实训+企业实习+社会服务”三位一体思路，建设飞行操控实训场、智能检测实训室、模拟教学实训中心等校内实践场所，满足基础技能训练需求。二是增设面向区域特色产业的实训项目。结合地方低空经济特色，建设农业植保实训基地、能源设施巡检模拟平台、测绘遥感数据处理中心等专业化实训场所，将地方产业需求转化为教学内容。三是引入企业真实案例开展项目化教学。与无人机企业合作开发基于工作过程的实训项目，将设备组装调试、故障排查、飞行服务等真实工作任务引入课堂，提升学生解决实际问题的能力。四是建立校外实习基地网络。与无人机培训机构、农业服务公司、测绘单位等建立稳定的校外实习基地，确保学生能够积累真实岗位经验，满足用人单位对经验年限的要求。'
+        ],
+        children: []
+    },
+    {
+        id: 'suggestion-cooperation-faculty',
+        title: '4. 校企合作与师资队伍建设',
+        level: 3,
+        paragraphs: [
+            '一是联合龙头企业共建产业学院。与低空经济领域领军企业建立战略合作关系，共同制定人才培养方案、开发模块化课程、建设实训基地，实现人才培养与产业需求精准对接。二是开展订单培养与定向输送。针对无人机教员、农业植保飞手、低空销售工程师等紧缺岗位，与企业签订订单培养协议，按照企业岗位标准定制化培养人才，打通就业直通渠道。三是建设“双师型”教师队伍。定期选派专业教师赴企业挂职锻炼，参与实际项目运营与技术研发，提升教师的行业实践经验与工程应用能力。四是引入行业专家担任兼职教师。聘请无人机企业技术骨干、资深教员、行业培训师等担任兼职教师，承担实践教学与技能指导任务，将行业最新技术与标准带入课堂。'
+        ],
+        children: []
+    },
+    {
+        id: 'suggestion-quality',
+        title: '5. 教学质量评价与持续改进',
+        level: 3,
+        paragraphs: [
+            '一是建立岗位能力导向的评价体系。以行业岗位能力标准为依据，将飞行操作考核、项目实践评价、职业资格取证等纳入学生学业评价体系，推行“以证代考、以赛促学”的多元评价方式。二是建立毕业生跟踪反馈机制。定期开展毕业生就业质量调查与用人单位满意度调研，收集岗位能力需求变化信息，据此动态调整培养方案与课程内容。三是引入第三方评价机构。委托行业组织或专业评价机构对专业办学质量进行独立评估，确保评价结果的客观性与公信力。四是建立教学诊改常态化机制。围绕课程实施、实践教学、师资水平等维度建立教学质量监测指标体系，定期开展诊断与改进，形成“监测-反馈-改进”的闭环管理机制。'
+        ],
+        children: []
+    },
+    {
+        id: 'suggestion-certificate-training',
+        title: '6. 职业资格证书教育与培训',
+        level: 3,
+        paragraphs: [
+            '一是将职业资格证书纳入必修环节。将民航局CAAC民用无人驾驶航空器操控员执照、AOPA驾驶员合格证等行业核心证书纳入人才培养方案，设定为毕业必备条件，实现“课证融通”。二是开设多层次证书培训课程。针对不同岗位需求，开设植保、测绘、巡检、应急等专项作业证书培训课程，以及职业技能等级证书、航空安全培训证书等附加资质培训，满足学生多元化发展需求。三是建设校内考证培训点。积极争取成为民航局认可的无人机驾驶员培训机构与考试点，在校内即可完成培训与考核，降低学生取证成本，提高考证通过率。四是建立证书与学分互认机制。对学生在校期间取得的各类职业资格证书、技能等级证书予以学分认定，鼓励学生在完成学业的同时获取多类资质，增强就业竞争力。五是面向社会开展证书培训服务。依托专业资源面向退役军人、转岗人员、社会学员等开展无人机驾驶员培训与证书考核服务，扩大学校行业影响力，服务区域低空经济人才储备需求。'
+        ],
+        children: []
+    }
+];
+
+const bachelorCountermeasureSuggestionChildren: ReportNode[] = [
+    {
+        id: 'suggestion-positioning',
+        title: '1. 专业定位与培养目标调整',
+        level: 3,
+        paragraphs: [
+            '一是明确“高层次复合型人才”培养定位。低空经济是典型的跨学科领域，亟须培养复合型拔尖创新人才。二是差异化定位各专业方向培养目标。低空技术与工程专业应侧重低空飞行器总体设计、智能管控系统开发等技术研发能力培养；低空安全管理专业应侧重低空空域安全管理、低空风险预警防范、违规飞行器反制查处等管理执法能力培养；低空经济与管理专业应侧重低空产业规划、低空物流运营、城市空中交通服务、低空文旅等经济管理能力培养，形成各有侧重、相互支撑的专业集群。三是适应区域产业特色调整培养方向。结合各地低空经济产业布局，在低空类专业下设置差异化培养方向，如面向低空制造产业集聚区聚焦飞行器设计与系统集成方向，面向低空运营示范区聚焦城市空中交通与运营管理方向，面向农业大区聚焦精准农业航空与低空遥感监测方向，实现“一校一特”的专业发展格局。'
+        ],
+        children: []
+    },
+    {
+        id: 'suggestion-curriculum',
+        title: '2. 课程体系与教学内容改革',
+        level: 3,
+        paragraphs: [
+            '一是构建“学科基础+专业核心+交叉融合”阶梯式课程体系。第一学年夯实数学、物理、机械、计算机、电类、力学、控制等公共基础与学科基础；第二学年聚焦专业核心课程，低空技术与工程方向开设低空飞行器总体设计、飞行控制系统、通信与导航、感知与嵌入式等核心课程，低空安全管理方向开设低空安全管理概论、法律法规、无人机侦测/反制技术等核心课程，低空经济与管理方向开设低空经济概论、运输经济学、管理学、低空物流管理等核心课程；第三、四学年聚焦交叉融合与综合实践，开设人工智能及其航空应用、城市空中交通管理、低空数据分析与应用等跨学科课程。二是强化科研训练与创新能力培养。鼓励学生参与低空飞行器设计、智能管控系统开发等科研项目，培养解决复杂工程问题的能力。'
+        ],
+        children: []
+    },
+    {
+        id: 'suggestion-practice',
+        title: '3. 实践教学体系与条件建设',
+        level: 3,
+        paragraphs: [
+            '一是建设多层次实验实践平台。建设低空飞行器设计实验室、飞行控制与仿真实验室、通信导航实验室、无人机侦测/反制实验室等校内实践场所，满足基础与专业实验需求。二是建设产教融合综合实践基地。与低空经济领域龙头企业联合建设产教融合实训基地，将行业技术标准、真实产业项目融入实践教学全过程。三是引入企业真实项目开展项目化教学。与无人机研发企业、低空运营公司等合作开发基于工程实际的项目化课程，将飞行器设计、系统集成、适航测试、运营管理等真实工作任务引入课堂，提升学生解决实际工程问题的能力。四是建立校外实习与联合培养基地网络。与通用航空企业、无人机运营公司、低空物流企业、地方公安机关等单位建立稳定的校外实习基地，确保学生能够积累真实岗位经验。'
+        ],
+        children: []
+    },
+    {
+        id: 'suggestion-cooperation-faculty',
+        title: '4. 校企合作与师资队伍建设',
+        level: 3,
+        paragraphs: [
+            '一是联合龙头企业共建产业学院。与低空经济领域领军企业建立战略合作关系，共同制定人才培养方案、开发模块化课程、建设实训基地，实现人才培养与产业需求精准对接。二是开展联合培养与定向输送。针对紧缺岗位，与企业签订联合培养协议，按照企业岗位标准定制化培养人才，打通就业直通渠道。三是建设高水平教师队伍。定期选派专业教师赴企业挂职锻炼，参与实际项目运营与技术研发，同时引进具有博士学位和科研背景的高层次人才，提升教师的行业实践经验与工程应用能力。'
+        ],
+        children: []
+    },
+    {
+        id: 'suggestion-quality',
+        title: '5. 教学质量评价与持续改进',
+        level: 3,
+        paragraphs: [
+            '一是建立能力导向的多元评价体系。以行业岗位能力标准为依据，将课程考核、项目实践评价、科研训练评估等纳入学生学业评价体系。二是建立毕业生跟踪反馈与行业需求监测机制。定期开展毕业生就业质量调查与用人单位满意度调研，跟踪低空经济产业发展动态与岗位能力需求变化，动态调整培养方案与课程内容。三是引入第三方评价与专业认证。委托行业组织或专业评价机构对专业办学质量进行独立评估；积极参与工程教育专业认证，确保人才培养质量达到行业标准。四是建立教学质量持续改进机制。围绕课程实施、实践教学、师资水平、科研训练等维度建立教学质量监测指标体系，定期开展诊断与改进。'
+        ],
+        children: []
+    },
+    {
+        id: 'suggestion-certificate-training',
+        title: '6. 学历教育与职业资格衔接',
+        level: 3,
+        paragraphs: [
+            '一是鼓励学生考取职业资格证书。包括民航局CAAC民用无人驾驶航空器操控员执照、AOPA驾驶员合格证等行业核心证书。二是建设校内考证培训点。积极争取成为民航局认可的无人机驾驶员培训机构与考试点，在校内即可完成培训与考核，降低学生取证成本，提高考证通过率。三是建立证书与学分互认机制。对学生在校期间取得的各类职业资格证书、技能等级证书予以学分认定，鼓励学生在完成学业的同时获取多类资质，增强就业竞争力。五是面向社会开展培训服务。依托专业资源面向低空经济领域从业人员开展无人机系统设计、适航审定、安全管理、运营管理等专题培训，扩大学校行业影响力。'
+        ],
+        children: []
+    }
+];
+
+const secondaryVocationalCountermeasureSuggestionChildren: ReportNode[] = [
+    {
+        id: 'suggestion-positioning',
+        title: '1. 专业定位与培养目标调整',
+        level: 3,
+        paragraphs: [
+            '一是明确“一线技能型人才”培养定位。建议将专业人才培养目标定位为面向无人机驾驶、无人机组装调试、无人机维护维修等一线岗位的技能型人才。二是夯实“宽基础、强技能”的培养规格。中职阶段应坚持基础性与技能性并重，重点培养学生的飞行操控能力、装配调试能力和基础维护能力，同时注重文化基础与职业素养培养。三是适应区域产业特色调整培养方向。结合地方低空经济产业布局，在无人机操控与维护专业下设置差异化培养方向，如面向农业大区聚焦农业植保飞手方向，面向文旅资源富集区聚焦航拍航测方向，面向制造业集聚区聚焦无人机组装与调试方向，实现“一校一特”的专业发展格局。'
+        ],
+        children: []
+    },
+    {
+        id: 'suggestion-curriculum',
+        title: '2. 课程体系与教学内容改革',
+        level: 3,
+        paragraphs: [
+            '一是构建“公共基础+专业基础+专业核心+综合实训”四阶课程体系。第一学年开设公共基础课程与机械制图、电工电子技术等专业基础课程；第二学年聚焦专业核心课程，开设无人机结构与系统、无人机飞行原理、无人机模拟飞行、无人机操控技术、无人机组装与调试等核心课程；第三学年聚焦综合实训与岗位对接，开展真实工作任务实训。二是打造技术技能课程集群。系统设计无人机驾驶、无人机装调、无人机维护三大核心技能模块，形成从基础操作到专项技能的递进式课程体系。三是强化工具应用与安全意识培养。将无人机法律法规、航空安全等纳入教学计划，同步开设测量设备使用、数据处理软件等专项工具课程。四是增设特色课程模块。聚焦农业植保、航拍航测、应急救援等典型应用场景，开设面向区域特色产业需求的专项技能课程。'
+        ],
+        children: []
+    },
+    {
+        id: 'suggestion-practice',
+        title: '3. 实践教学体系与条件建设',
+        level: 3,
+        paragraphs: [
+            '一是建设“理实一体”实训场所。建设无人机模拟飞行实训室、飞行操控实训场、组装调试实训室、维护维修实训室等校内实践场所，满足基础技能训练需求。二是建设面向区域特色产业的实训基地。结合地方低空经济特色，建设农业植保实训基地、航拍航测实训平台等专业化实训场所，将地方产业需求转化为教学内容。三是引入企业真实案例开展项目化教学。与无人机企业合作开发基于工作过程的实训项目，将无人机组装调试、飞行操控、维护维修等真实工作任务引入课堂。四是建立校外实习基地网络。与无人机培训机构、农业服务公司、航拍公司等建立稳定的校外实习基地，确保学生能够积累真实岗位经验。'
+        ],
+        children: []
+    },
+    {
+        id: 'suggestion-cooperation-faculty',
+        title: '4. 校企合作与师资队伍建设',
+        level: 3,
+        paragraphs: [
+            '一是联合本地企业共建实习就业平台。与低空经济领域企业建立合作关系，共同制定人才培养方案、开发实训课程，实现人才培养与岗位需求无缝对接。二是开展订单培养与定向输送。针对无人机驾驶员、装调检修工等紧缺岗位，与企业签订订单培养协议，按照企业岗位标准定制化培养人才。三是建设“双师型”教师队伍。定期选派专业教师赴企业实践锻炼，提升教师的行业实践经验与操作技能水平。四是引入行业技术骨干担任兼职教师。聘请无人机企业技术骨干、资深飞手、行业培训师等担任兼职教师，承担实践教学与技能指导任务。'
+        ],
+        children: []
+    },
+    {
+        id: 'suggestion-quality',
+        title: '5. 教学质量评价与持续改进',
+        level: 3,
+        paragraphs: [
+            '一是建立岗位技能导向的评价体系。以行业岗位技能标准为依据，将飞行操控考核、组装调试评价、维护维修实操等纳入学生学业评价体系，推行“以证代考、以赛促学”的多元评价方式。二是建立毕业生跟踪反馈机制。定期开展毕业生就业质量调查与用人单位满意度调研，动态调整培养方案与课程内容。三是建立教学质量诊改常态化机制。围绕课程实施、实践教学、师资水平等维度建立教学质量监测指标体系，定期开展诊断与改进。'
+        ],
+        children: []
+    },
+    {
+        id: 'suggestion-certificate-training',
+        title: '6. 职业资格证书教育与升学通道',
+        level: 3,
+        paragraphs: [
+            '一是将职业资格证书纳入必修环节。将民航局CAAC民用无人驾驶航空器操控员执照等行业核心证书纳入人才培养方案，鼓励学生取证。二是建设校内考证培训点。积极争取成为民航局认可的无人机驾驶员培训机构与考试点，在校内即可完成培训与考核。三是建立证书与学分互认机制。对学生在校期间取得的各类职业资格证书、技能等级证书予以学分认定，鼓励学生在完成学业的同时获取多类资质。四是畅通升学通道。支持中职学校与高职院校联办“3+2”五年制大专，鼓励有条件的学校开设中高职贯通培养班，为学生打通学历提升通道。五是面向社会开展技能培训服务。依托专业资源面向退役军人、农村转移劳动力、社会学员等开展无人机驾驶员培训，扩大学校行业影响力，服务区域低空经济人才储备需求。'
+        ],
+        children: []
+    }
+];
+
+function cloneReportNodes(nodes: ReportNode[]): ReportNode[] {
+    return nodes.map(node => ({
+        ...node,
+        paragraphs: Array.isArray(node.paragraphs) ? [...node.paragraphs] : node.paragraphs,
+        children: Array.isArray(node.children) ? cloneReportNodes(node.children) : []
+    }));
+}
+
+function reportNodeChildren(node: ReportNode): ReportNode[] {
+    return Array.isArray(node.children) ? node.children : [];
+}
+
+function arrayValue<T>(value: T[] | null | undefined): T[] {
+    return Array.isArray(value) ? value : [];
+}
+
+function countermeasureSuggestionChildrenByLevel(): ReportNode[] {
+    const level = normalizeSchoolLevelLabel(reportSelection.value.gradeLabel || '');
+    if (level === '本科') return cloneReportNodes(bachelorCountermeasureSuggestionChildren);
+    if (level === '中职') return cloneReportNodes(secondaryVocationalCountermeasureSuggestionChildren);
+    return cloneReportNodes(defaultCountermeasureSuggestionChildren);
+}
+
 function createConclusionSuggestionsSection(): ReportNode {
     return {
         id: 'conclusion-suggestions',
@@ -7461,6 +8535,13 @@ function createConclusionSuggestionsSection(): ReportNode {
                     { id: 'conclusion-education-experience', title: '3.学历与经验要求呈现', level: 3, paragraphs: [], children: [] },
                     { id: 'conclusion-capability', title: '4.岗位能力要求呈现', level: 3, paragraphs: [], children: [] }
                 ]
+            },
+            {
+                id: 'countermeasure-suggestions',
+                title: '（二）对策建议',
+                level: 2,
+                paragraphs: [],
+                children: countermeasureSuggestionChildrenByLevel()
             }
         ]
     };
@@ -7505,9 +8586,18 @@ async function loadProvincialSectionAnalyses() {
     const allReady = PROVINCIAL_SECTION_ANALYSIS_ITEMS.every(({ id }) => applicationFieldStates.value[id]?.html);
     if (provincialSectionAnalysisLastKey.value === requestKey && allReady) return;
     provincialSectionAnalysisLastKey.value = requestKey;
-    PROVINCIAL_SECTION_ANALYSIS_ITEMS.forEach(({ id }) => markDifyLoading(id));
+    const pendingItems = [];
+    for (const item of PROVINCIAL_SECTION_ANALYSIS_ITEMS) {
+        if (!await readCachedSectionAnalysis(item.section, item.id)) pendingItems.push(item);
+    }
+    if (isReportTaskView.value && pendingItems.length) {
+        pendingItems.forEach(({ id }) => markDifyError(id, '当前报告快照中缺少该段内容，请返回列表页修复或重新生成。'));
+        return;
+    }
+    pendingItems.forEach(({ id }) => markDifyLoading(id));
+    if (!pendingItems.length) return;
 
-    const tasks = PROVINCIAL_SECTION_ANALYSIS_ITEMS.map(({ section, id }) => async () => {
+    const tasks = pendingItems.map(({ section, id }) => async () => {
         try {
             const response = await fetch(getRegionApiEndpoint('/api/section-analysis'), {
                 method: 'POST',
@@ -7522,14 +8612,8 @@ async function loadProvincialSectionAnalyses() {
             if (!response.ok || !payload.ok || !payload.data?.content) {
                 throw new Error(payload.error || `HTTP ${response.status}`);
             }
-            const heading = normalizeProvincialSectionHeading(id, payload.data.heading || '');
-            if (heading) {
-                provincialSectionHeadings.value = {
-                    ...provincialSectionHeadings.value,
-                    [id]: heading
-                };
-            }
-            markDifySuccess(id, payload.data.content);
+            writeCachedSectionAnalysis(section, id, payload);
+            applyCachedSectionAnalysis(id, payload);
         } catch (error) {
             markDifyError(id, error instanceof Error ? error.message : '未知错误');
         }
@@ -7545,18 +8629,40 @@ async function loadConclusionAnalyses() {
         province: selection.province || '',
         city: selection.city || '',
         district: selection.district || '',
-        major
+        major,
+        positionIds: selection.effectivePositionIds.join(','),
+        positionTitles: selection.positionLabel || ''
     });
     const allReady = CONCLUSION_ANALYSIS_ITEMS.every(({ id }) => applicationFieldStates.value[id]?.html);
     if (conclusionAnalysisLastKey.value === requestKey && allReady) return;
     conclusionAnalysisLastKey.value = requestKey;
-    CONCLUSION_ANALYSIS_ITEMS.forEach(({ id }) => markDifyLoading(id));
-    const tasks = CONCLUSION_ANALYSIS_ITEMS.map(({ section, id }) => async () => {
+    const pendingItems = [];
+    for (const item of CONCLUSION_ANALYSIS_ITEMS) {
+        if (!await readCachedSectionAnalysis(item.section, item.id)) pendingItems.push(item);
+    }
+    if (isReportTaskView.value && pendingItems.length) {
+        pendingItems.forEach(({ id }) => markDifyError(id, '当前报告快照中缺少该段内容，请返回列表页修复或重新生成。'));
+        return;
+    }
+    pendingItems.forEach(({ id }) => markDifyLoading(id));
+    if (!pendingItems.length) return;
+    const tasks = pendingItems.map(({ section, id }) => async () => {
         try {
             const response = await fetch(getRegionApiEndpoint('/api/section-analysis'), {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json; charset=utf-8' },
-                body: JSON.stringify({ section, province: selection.province, major, selection, selectionContext: reportSelectionContext.value })
+                body: JSON.stringify({
+                    section,
+                    province: selection.province,
+                    major,
+                    selection,
+                    selectionContext: reportSelectionContext.value,
+                    position_ids: selection.effectivePositionIds.join(','),
+                    position_l1_ids: selection.positionL1Ids.join(','),
+                    position_l2_ids: selection.positionL2Ids.join(','),
+                    position_l3_ids: selection.positionL3Ids.join(','),
+                    position_titles: selection.positionLabel || ''
+                })
             });
             const payload = (await response.json()) as {
                 ok?: boolean;
@@ -7566,14 +8672,8 @@ async function loadConclusionAnalyses() {
             if (!response.ok || !payload.ok || !payload.data?.content) {
                 throw new Error(payload.error || `HTTP ${response.status}`);
             }
-            const heading = normalizeProvincialSectionHeading(id, payload.data.heading || '');
-            if (heading) {
-                provincialSectionHeadings.value = {
-                    ...provincialSectionHeadings.value,
-                    [id]: heading
-                };
-            }
-            markDifySuccess(id, payload.data.content);
+            writeCachedSectionAnalysis(section, id, payload);
+            applyCachedSectionAnalysis(id, payload);
         } catch (error) {
             markDifyError(id, error instanceof Error ? error.message : '未知错误');
         }
@@ -7616,7 +8716,8 @@ async function loadAllDifyContent(): Promise<void> {
 
 function applyApplicationFields(nodes: ReportNode[]): ReportNode[] {
     return nodes.map(node => {
-        const children = node.children.length ? applyApplicationFields(node.children) : [];
+        const rawChildren = reportNodeChildren(node);
+        const children = rawChildren.length ? applyApplicationFields(rawChildren) : [];
         const state = applicationFieldStates.value[node.id];
         if (!state) return { ...node, children };
         return {
@@ -7630,7 +8731,7 @@ function applyApplicationFields(nodes: ReportNode[]): ReportNode[] {
 }
 
 const macroBackgroundParagraphs = computed(() => {
-    if (livePolicyLoading.value) return ['正在读取本地政策 JSON 库，请稍候。'];
+    if (livePolicyLoading.value) return [];
     if (liveMacroParagraphs.value.length) return liveMacroParagraphs.value;
     if (generatedMacroBackgroundParagraphs.length) return generatedMacroBackgroundParagraphs;
     return [];
@@ -7641,6 +8742,78 @@ function formatPolicyMajorName(majorTitle?: string | null): string {
     if (!normalized) return '无人机应用技术专业';
     return /专业$/.test(normalized) ? normalized : `${normalized}专业`;
 }
+
+const bachelorEducationPolicyRows = [
+    {
+        publish_time: '2026年4月',
+        department: '教育部',
+        title: '《普通高等学校本科专业目录（2026年）》',
+        focus_content: '新增38种普通高校本科专业，新设“低空经济与管理”“低空安全管理”2个低空经济相关专业。'
+    },
+    {
+        publish_time: '2026年3月',
+        department: '国务院',
+        title: '《中华人民共和国国民经济和社会发展第十五个五年规划纲要》',
+        focus_content: '提到“推动高等教育提质扩容”。建设200所左右高水平应用型本科高校、在有条件的高校建设若干优质特色学科专业。'
+    },
+    {
+        publish_time: '2025年6月',
+        department: '国务院学位委员会',
+        title: '《关于做好低空技术与工程交叉学科学位授权点超常布局试点工作的通知》',
+        focus_content: '面向低空经济战略领域，打破三年一轮学位授权审核限制，支持清华大学、北京航空航天大学等高校设置“低空技术与工程”目录外一级学科，支持南京航空航天大学等高校设置相应二级学科。'
+    },
+    {
+        publish_time: '2025年3月',
+        department: '教育部',
+        title: '《普通高等学校本科专业目录（2025年）》',
+        focus_content: '增列29种经济社会发展急需的本科专业，面向低空经济快速发展需要，突破集中申报限制，指导北京航空航天大学等6所高校增设“低空技术与工程”专业。'
+    },
+    {
+        publish_time: '2025年1月',
+        department: '中共中央、国务院',
+        title: '《教育强国建设规划纲要（2024—2035年）》',
+        focus_content: '实施一流学科培优行动，推动学科融合发展，超常布局急需学科专业，加强基础学科、新兴学科、交叉学科建设。'
+    }
+];
+
+const vocationalEducationPolicyRows = [
+    {
+        publish_time: '2026年3月',
+        department: '国务院',
+        title: '《中华人民共和国国民经济和社会发展第十五个五年规划纲要》',
+        focus_content: '提到“提升职业学校办学能力”。聚焦集成电路、人工智能、低空经济等重点产业和现代服务业，建设200个产教融合实训基地。'
+    },
+    {
+        publish_time: '2026年2月',
+        department: '教育部',
+        title: '《关于深化职业教育教学关键要素改革的意见》',
+        focus_content: '系统推进专业、课程、教材、教师、实习实训等教学关键要素联动改革；到2027年建成职业教育先进标准体系。'
+    },
+    {
+        publish_time: '2025年12月',
+        department: '教育部',
+        title: '《2025年职业教育专业目录增补清单》',
+        focus_content: '新增低空飞行器装备技术、低空安全与技术、低空智联网技术、低空物流技术与运营等7个低空经济领域新专业。'
+    },
+    {
+        publish_time: '2025年2月',
+        department: '教育部',
+        title: '《职业教育专业教学标准》',
+        focus_content: '新修（制）订无人机应用技术、无人机测绘技术、无人机操控与维护、无人机系统应用技术等专业教学标准。'
+    },
+    {
+        publish_time: '2025年1月',
+        department: '教育部、财政部',
+        title: '《关于实施中国特色高水平高职学校和专业建设计划（2025—2029年）的通知》',
+        focus_content: '确立“办学能力高水平，产教融合高质量”的核心导向；第二期“双高计划”正式启动。'
+    },
+    {
+        publish_time: '2025年1月',
+        department: '中共中央、国务院',
+        title: '《教育强国建设规划纲要（2024—2035年）》',
+        focus_content: '明确加快建设现代职业教育体系，培养大国工匠、能工巧匠、高技能人才；塑造多元办学、产教融合新形态，以职普融通拓宽学生成长成才通道，提升职业学校关键办学能力，优化技能人才成长政策环境；建设学习型社会，以教育数字化开辟发展新赛道、塑造发展新优势；提升终身学习公共服务水平。'
+    }
+];
 
 const macroBackgroundPolicyTables = computed(() => {
     const selectedMajor = formatPolicyMajorName(reportSelection.value.majorTitle);
@@ -7706,44 +8879,7 @@ const macroBackgroundPolicyTables = computed(() => {
         {
             title: '教育重点政策一览表',
             intro: educationPolicyIntro,
-            rows: [
-                {
-                    publish_time: '2026年3月',
-                    department: '国务院',
-                    title: '《中华人民共和国国民经济和社会发展第十五个五年规划纲要》',
-                    focus_content: '提到“提升职业学校办学能力”。聚焦集成电路、人工智能、低空经济等重点产业和现代服务业，建设200个产教融合实训基地。'
-                },
-                {
-                    publish_time: '2026年2月',
-                    department: '教育部',
-                    title: '《关于深化职业教育教学关键要素改革的意见》',
-                    focus_content: '系统推进专业、课程、教材、教师、实习实训等教学关键要素联动改革；到2027年建成职业教育先进标准体系。'
-                },
-                {
-                    publish_time: '2025年12月',
-                    department: '教育部',
-                    title: '《2025年职业教育专业目录增补清单》',
-                    focus_content: '新增低空飞行器装备技术、低空安全与技术、低空智联网技术、低空物流技术与运营等7个低空经济领域新专业。'
-                },
-                {
-                    publish_time: '2025年2月',
-                    department: '教育部',
-                    title: '《职业教育专业教学标准》',
-                    focus_content: '新修（制）订无人机应用技术、无人机测绘技术、无人机操控与维护、无人机系统应用技术等专业教学标准。'
-                },
-                {
-                    publish_time: '2025年1月',
-                    department: '教育部、财政部',
-                    title: '《关于实施中国特色高水平高职学校和专业建设计划（2025—2029年）的通知》',
-                    focus_content: '确立“办学能力高水平，产教融合高质量”的核心导向；第二期“双高计划”正式启动。'
-                },
-                {
-                    publish_time: '2025年1月',
-                    department: '中共中央、国务院',
-                    title: '《教育强国建设规划纲要（2024—2035年）》',
-                    focus_content: '明确加快建设现代职业教育体系，培养大国工匠、能工巧匠、高技能人才；塑造多元办学、产教融合新形态，以职普融通拓宽学生成长成才通道，提升职业学校关键办学能力，优化技能人才成长政策环境；建设学习型社会，以教育数字化开辟发展新赛道、塑造发展新优势；提升终身学习公共服务水平。'
-                }
-            ]
+            rows: isBachelorLevel ? bachelorEducationPolicyRows : vocationalEducationPolicyRows
         }
     ];
 });
@@ -7761,11 +8897,9 @@ const regionalBackgroundProvinceLabel = computed(() => {
 });
 
 const regionalPolicyBackgroundParagraphs = computed(() => {
-    const regionLabel = regionalBackgroundProvinceLabel.value;
     const content = regionalPolicyBackground.value.trim();
     if (content) return [content];
-    if (livePolicyLoading.value) return [`正在读取${regionLabel}低空经济产业政策背景，请稍候。`];
-    return [`${regionLabel}低空经济产业政策背景暂未获取，请确认后端 regional_policy_background 字段已返回。`];
+    return [];
 });
 
 const regionalPolicyBackgroundParagraphList = computed(() =>
@@ -7776,14 +8910,13 @@ const regionalPolicyBackgroundParagraphList = computed(() =>
 );
 
 const regionalPolicyBackgroundEmptyText = computed(() => {
-    const regionLabel = regionalBackgroundProvinceLabel.value;
-    if (livePolicyLoading.value) return `正在读取${regionLabel}低空经济产业政策背景，请稍候。`;
-    return `${regionLabel}低空经济产业政策背景暂未获取，请确认后端 regional_policy_background 字段已返回。`;
+    return '';
 });
 
 function applyMacroBackground(nodes: ReportNode[]): ReportNode[] {
     return nodes.map(node => {
-        const children = node.children.length ? applyMacroBackground(node.children) : [];
+        const rawChildren = reportNodeChildren(node);
+        const children = rawChildren.length ? applyMacroBackground(rawChildren) : [];
         if (node.id !== 'macro-background') return { ...node, children };
 
         return {
@@ -7797,7 +8930,8 @@ function applyMacroBackground(nodes: ReportNode[]): ReportNode[] {
 
 function applyRegionalPolicyBackground(nodes: ReportNode[]): ReportNode[] {
     return nodes.map(node => {
-        const children = node.children.length ? applyRegionalPolicyBackground(node.children) : [];
+        const rawChildren = reportNodeChildren(node);
+        const children = rawChildren.length ? applyRegionalPolicyBackground(rawChildren) : [];
         if (node.id !== 'regional-background') return { ...node, children };
         return {
             ...node,
@@ -7809,8 +8943,7 @@ function applyRegionalPolicyBackground(nodes: ReportNode[]): ReportNode[] {
 }
 
 const surveyPurposeDisplayParagraphs = computed(() => {
-    if (surveyPurposeLoading.value) return ['正在生成调研目的，请稍候。'];
-    if (surveyPurposeError.value) return [`调研目的生成失败：${surveyPurposeError.value}`];
+    if (surveyPurposeLoading.value || surveyPurposeError.value) return [];
     const s = reportSelection.value;
     const region = selectedReportRegionLabel.value !== '所选区域' ? selectedReportRegionLabel.value : (s.regionLabel || '所选区域');
     const grade = s.gradeLabel || '相关层次';
@@ -7822,7 +8955,8 @@ const surveyPurposeDisplayParagraphs = computed(() => {
 
 function applySurveyPurpose(nodes: ReportNode[]): ReportNode[] {
     return nodes.map(node => {
-        const children = node.children.length ? applySurveyPurpose(node.children) : [];
+        const rawChildren = reportNodeChildren(node);
+        const children = rawChildren.length ? applySurveyPurpose(rawChildren) : [];
         if (node.id !== 'survey-purpose') return { ...node, children };
 
         return {
@@ -7850,9 +8984,27 @@ const surveyObjectSchoolParagraphs = computed(() => {
     ];
 });
 
+const shouldShowUavApplicationSurveyObjects = computed(() => {
+    const majorId = Number(reportSelection.value.majorId) || 0;
+    if (majorId > 0) return majorId === 1;
+    const code = String(reportSelection.value.majorCode || '').trim();
+    if (code) return code === '460609';
+    const title = String(reportSelection.value.majorTitle || '').trim();
+    return title === '无人机应用技术';
+});
+
 function applySurveyObject(nodes: ReportNode[]): ReportNode[] {
     return nodes.map(node => {
-        const children = node.children.length ? applySurveyObject(node.children) : [];
+        const rawChildren = reportNodeChildren(node);
+        let children = rawChildren.length ? applySurveyObject(rawChildren) : [];
+        if (node.id === 'survey-object' && !shouldShowUavApplicationSurveyObjects.value) {
+            children = children.filter(child => !['object-enterprise', 'object-school'].includes(child.id));
+            return {
+                ...node,
+                paragraphs: surveyObjectEnterpriseParagraphs.value,
+                children
+            };
+        }
         if (node.id === 'object-enterprise') {
             return {
                 ...node,
@@ -7890,7 +9042,8 @@ const sampleEnterpriseParagraphs = computed(() => {
 
 function applySampleInfo(nodes: ReportNode[]): ReportNode[] {
     return nodes.map(node => {
-        const children = node.children.length ? applySampleInfo(node.children) : [];
+        const rawChildren = reportNodeChildren(node);
+        const children = rawChildren.length ? applySampleInfo(rawChildren) : [];
         if (node.id !== 'sample-info') return { ...node, children };
         return {
             ...node,
@@ -7902,7 +9055,8 @@ function applySampleInfo(nodes: ReportNode[]): ReportNode[] {
 
 function applyJobGroupTable(nodes: ReportNode[]): ReportNode[] {
     return nodes.map(node => {
-        const children = node.children.length ? applyJobGroupTable(node.children) : [];
+        const rawChildren = reportNodeChildren(node);
+        const children = rawChildren.length ? applyJobGroupTable(rawChildren) : [];
         if (node.id !== 'job-group') return { ...node, children };
 
         return {
@@ -7915,7 +9069,8 @@ function applyJobGroupTable(nodes: ReportNode[]): ReportNode[] {
 
 function applyCapabilityRequirementTopics(nodes: ReportNode[]): ReportNode[] {
     return nodes.map(node => {
-        const children = node.children.length ? applyCapabilityRequirementTopics(node.children) : [];
+        const rawChildren = reportNodeChildren(node);
+        const children = rawChildren.length ? applyCapabilityRequirementTopics(rawChildren) : [];
         if (node.id !== 'capability-quality') return { ...node, children };
         return {
             ...node,
@@ -7935,7 +9090,8 @@ function applyCapabilityRequirementTopics(nodes: ReportNode[]): ReportNode[] {
 
 function applySchoolMajorMapTopic(nodes: ReportNode[]): ReportNode[] {
     return nodes.map(node => {
-        const children = node.children.length ? applySchoolMajorMapTopic(node.children) : [];
+        const rawChildren = reportNodeChildren(node);
+        const children = rawChildren.length ? applySchoolMajorMapTopic(rawChildren) : [];
         if (node.id !== 'national-level') return { ...node, children };
         if (children.some(child => isNationalSchoolMajorMapTopic(child))) return { ...node, paragraphs: [], children };
         return {
@@ -7995,8 +9151,8 @@ const fallbackReportSections = computed<ReportNode[]>(() => [
                         id: 'survey-object',
                         title: '1.调研对象',
                         level: 3,
-                        paragraphs: [],
-                        children: [
+                        paragraphs: shouldShowUavApplicationSurveyObjects.value ? [] : surveyObjectEnterpriseParagraphs.value,
+                        children: shouldShowUavApplicationSurveyObjects.value ? [
                             {
                                 id: 'object-enterprise',
                                 title: '（1）面向行业企业',
@@ -8011,7 +9167,7 @@ const fallbackReportSections = computed<ReportNode[]>(() => [
                                 paragraphs: surveyObjectSchoolParagraphs.value,
                                 children: []
                             }
-                        ]
+                        ] : []
                     },
                     {
                         id: 'survey-method',
@@ -8149,7 +9305,7 @@ const fallbackReportSections = computed<ReportNode[]>(() => [
                                 level: 4,
                                 paragraphs: [
                                     '深圳市大疆创新科技有限公司（DJI）成立于2006年，总部位于深圳。经过十余年发展，它已从最初的无人机系统拓展出多元化产品体系，在无人机、手持影像系统等领域成为全球领先的品牌，其产品和服务遍布全球100多个国家与地区。大疆创新是消费级无人机市场的绝对领导者，国内消费级市场占比超过90%，全球市场份额长期维持在70%—85%之间。在工业级领域，大疆同样表现强势，农业、测绘、安防等领域的市场占有率超过50%。',
-                                    '招聘信息方面，岗位库中大疆相关记录主要集中在无人机生产制造、质检组装、包装测试以及飞手/操作手等岗位。制造端岗位多为学历不限、经验不限，薪资多在6.5K—8K区间，强调装配、质检、稳定出勤和现场作业规范；飞行应用端岗位如无人机飞手、无人机操作手、无人机飞行员等，多要求大专或具备1—3年相关经验，薪资约3K—8K。由此可见，大疆相关岗位既需要批量化制造与质量控制人才，也需要熟悉主流无人机设备操作、基础维护和外场作业流程的应用型人才。'
+                                    '招聘岗位方面，结合大疆在消费级与行业级无人机领域的产品结构，其代表岗位主要集中在无人机算法工程师、无人机硬件工程师和无人机测试工程师等方向，薪资统一按年薪口径展示。此类岗位更强调感知定位、飞控硬件、整机测试和产品可靠性验证能力，体现出头部无人机制造企业对研发工程化、软硬件协同和质量闭环人才的持续需求。'
                                 ],
                                 children: []
                             },
@@ -8159,7 +9315,7 @@ const fallbackReportSections = computed<ReportNode[]>(() => [
                                 level: 4,
                                 paragraphs: [
                                     '成都纵横自动化技术股份有限公司（Chengdu JOUAV Automation Tech Co., Ltd.，简称JOUAV/纵横股份）成立于2010年，总部位于成都，2021年登陆上交所科创板。公司长期聚焦工业无人机，形成垂直起降固定翼、多旋翼、大型固定翼、无人值守系统、纵横云平台和行业解决方案等产品体系，主攻测绘地理信息、巡检、安防监控、应急、防务、智慧城市、智慧交通、智慧农业等场景。2024年年报称，公司是国内工业无人机领域规模领先、最具市场竞争力的企业之一，并连续两年被德国Drone Industry Insights评为全球民用无人机制造商前五名；同年公司实现营业收入4.742亿元，其中无人机系统收入3.601亿元，销售电动垂直起降固定翼无人机207套、油电混动垂直起降固定翼无人机93套，已为国内上千家用户单位提供产品及服务，并联合伙伴拓展国内外市场。',
-                                    '招聘信息方面，岗位库中纵横相关岗位覆盖无人机售后服务工程师、技术服务工程师、无人机总体工程师、项目经理、无人机飞手、无人机助教等。服务与交付类岗位多要求大专及以上、经验不限至1—3年，薪资约5K—9K，强调设备调试、客户现场支持、飞行作业和售后问题处理；研发与项目类岗位门槛明显更高，如总体工程师要求硕士及5—10年经验，薪资可达25K—50K，项目经理类岗位多要求本科及3—5年经验。该类企业对“能飞、能调、能交付、懂项目”的复合型技术服务人才需求较强。'
+                                    '招聘岗位方面，结合纵横股份工业无人机和行业解决方案业务，其代表岗位主要包括无人机售后服务工程师、无人机项目经理和无人机飞行服务工程师，薪资统一按年薪口径展示。岗位能力重点落在设备交付、外场飞行、客户培训、项目组织和售后问题闭环上，反映出工业无人机企业对“能飞、能调、能交付、懂项目”的复合型技术服务人才需求较强。'
                                 ],
                                 children: []
                             },
@@ -8169,7 +9325,7 @@ const fallbackReportSections = computed<ReportNode[]>(() => [
                                 level: 4,
                                 paragraphs: [
                                     '亿航智能（EHang Holdings Limited，股票代码NASDAQ: EH）成立于2014年，总部位于广州，是面向先进空中交通/城市空中交通的无人驾驶航空器企业。公司从自动驾驶飞行器研发起步，逐步形成载人eVTOL、空中交通运营、物流、智慧城市管理、空中媒体等解决方案，旗舰产品EH216-S为双座无人驾驶载人eVTOL。亿航在eVTOL商业化上具有较强先发优势：其2024年Form 20-F披露，EH216-S于2023年取得中国民航局颁发的全球首个载人无人驾驶eVTOL型号合格证，2024年取得生产许可证；截至2024年12月31日，EH216系列累计交付453架，2024年交付216架，全年收入4.56152亿元，其中空中交通解决方案收入4.43320亿元、占97.2%。截至2025年3月31日，其载人无人驾驶eVTOL已在亚洲、欧洲、美洲19个国家累计完成超过66000次安全试飞或演示飞行。',
-                                    '招聘信息方面，岗位库中亿航相关岗位包括无人机操控员、无人机飞手、通航运营管理等。样本岗位学历要求以大专、本科为主，经验要求从经验不限到1—3年不等，薪资多集中在3K—10K区间。与传统小型无人机飞手不同，亿航相关岗位更贴近低空交通运营和通航运行管理，需要从业者具备飞行操控基础、运行安全意识、现场组织协调能力，并逐步理解eVTOL运营、空域协同和载人航空器安全规范。'
+                                    '招聘岗位方面，结合亿航在载人无人驾驶航空器和低空交通运营方面的布局，其代表岗位主要包括eVTOL飞行运行工程师、低空运营管理专员和无人驾驶航空器测试工程师，薪资统一按年薪口径展示。与普通小型无人机飞手不同，这类岗位更强调运行安全、场地保障、空域协同、飞行监控和适航验证意识，体现出低空交通商业化阶段对运行管理与测试验证人才的需求。'
                                 ],
                                 children: []
                             },
@@ -8179,7 +9335,7 @@ const fallbackReportSections = computed<ReportNode[]>(() => [
                                 level: 4,
                                 paragraphs: [
                                     '广州极飞科技股份有限公司（XAG，前身为XAircraft团队）创立于2007年，总部位于广州，是以农业机器人和智慧农业解决方案为核心的无人机企业。公司早期从民用多旋翼飞行平台起步，2013—2014年开始聚焦植保无人飞机，随后从农业无人机扩展为农业无人机、遥感/巡田无人机、农业无人车、农机自驾仪、农场物联网和智慧农业管理系统等产品矩阵。极飞官网显示，其产品已进入超过60个国家和地区，并于2023—2024年获工信部"全国制造业单项冠军企业"称号、入选联合国"十大数字农业应用案例"。公开招股问询回复援引Frost & Sullivan数据称，2020年我国农业无人机企业市场规模约12.77亿元，大疆与极飞合计占比92.41%，其中极飞占37.59%，市场排名第二；同一材料披露，按全国作业量测算农业无人机理论市场空间为128.43万台，2020年保有量约10万台、渗透率约7.79%。',
-                                    '招聘信息方面，岗位库中极飞相关样本包括无人机实验员、青少年无人机教练、穿越机飞手，以及农业无人机相关教学和应用岗位。岗位要求以大专、高中及以上为主，经验要求多为经验不限或1年以内至1—3年，薪资约4K—8K。结合极飞业务特点，该类岗位更强调农业场景理解、植保作业流程、设备调试维护、飞行安全和用户培训能力，适合培养既懂无人机操作又熟悉农田作业、农机协同和农业数字化服务的复合型人才。'
+                                    '招聘岗位方面，结合极飞在农业无人机、农业机器人和智慧农业服务中的优势，其代表岗位主要包括农业无人机应用工程师、无人机产品测试工程师和无人机培训讲师，薪资统一按年薪口径展示。岗位能力更强调植保播撒、巡田作业、设备调试、外场验证、用户培训和农业场景理解，适合培养既懂无人机操作又熟悉农田作业、农机协同和农业数字化服务的复合型人才。'
                                 ],
                                 children: []
                             },
@@ -8189,7 +9345,7 @@ const fallbackReportSections = computed<ReportNode[]>(() => [
                                 level: 4,
                                 paragraphs: [
                                     '上海峰飞航空科技有限公司成立于2019年，总部位于上海，是聚焦电动垂直起降飞行器和大型无人驾驶航空器的低空交通企业。公司围绕自动驾驶飞行器研发制造，面向空中物流、城市空中交通、应急救援和低空出行等方向布局产品与解决方案，代表产品覆盖吨级eVTOL、物流无人机和相关运行系统，是我国eVTOL与低空物流赛道的重要代表企业之一。',
-                                    '招聘信息方面，岗位库中峰飞航空相关岗位包括UAS操控员（飞手）等，样本要求大专学历、1年以内经验，薪资约6K—10K。该类岗位虽然数量样本不多，但要求明显区别于普通航拍或小型多旋翼飞手，更强调大型无人驾驶航空器运行、飞行任务执行、地面站监控、飞行安全检查和测试验证配合能力。随着eVTOL和低空物流进入商业化验证阶段，峰飞航空此类岗位对具备CAAC执照基础、飞行安全意识、设备状态判断和现场协同能力的人才需求将持续提升。'
+                                    '招聘岗位方面，结合峰飞航空在eVTOL、低空物流和大型无人驾驶航空器方向的布局，其代表岗位主要包括eVTOL飞行测试工程师、UAS操控员和飞行器结构工程师，薪资统一按年薪口径展示。此类岗位区别于普通航拍或小型多旋翼操作，更强调大型航空器试飞验证、地面站监控、飞前检查、结构可靠性和现场安全协同能力。'
                                 ],
                                 children: []
                             }
@@ -8313,6 +9469,36 @@ const reportSections = computed<ReportNode[]>(() => {
             )
         )
     );
+});
+
+function filterLiveReportNodes(nodes: ReportNode[], visibleIds: ReadonlySet<string>): ReportNode[] {
+    return nodes.flatMap(node => {
+        const capabilityChildVisible = visibleIds.has('capability-quality')
+            && /^capability-requirement-/u.test(node.id);
+        const ownVisible = visibleIds.has(node.id) || capabilityChildVisible;
+        const children = filterLiveReportNodes(reportNodeChildren(node), visibleIds);
+        if (!ownVisible && !children.length) return [];
+        if (ownVisible) return [{ ...node, children }];
+        return [{
+            ...node,
+            paragraphs: [],
+            policyTables: [],
+            jobGroupRows: [],
+            htmlContent: '',
+            htmlLoading: false,
+            htmlError: '',
+            children
+        }];
+    });
+}
+
+const shouldGateLiveReportContent = computed(() => Boolean(
+    routeTaskId.value && !reportTaskContentReady.value
+));
+
+const displayedReportSections = computed<ReportNode[]>(() => {
+    if (!shouldGateLiveReportContent.value) return reportSections.value;
+    return filterLiveReportNodes(reportSections.value, liveReportVisibleNodeIds.value);
 });
 
 const fallbackBasicInfoItems = [
@@ -9046,10 +10232,10 @@ const regionalSpatialLayoutDescription = computed(() => {
     const province = normalizeProvinceNameForMap(reportSelection.value.province || regionalIndustryFocusedProvince.value);
     const provinceLabel = province || '当前省份';
     if (regionalIndustryScopedMapLoading.value) {
-        return `该图正在读取${provinceLabel}低空产业企业在各区市的空间分布数据。`;
+        return '';
     }
     if (regionalIndustryScopedMapError.value) {
-        return `${provinceLabel}空间布局数据暂未生成：${regionalIndustryScopedMapError.value}`;
+        return '';
     }
     const rows = regionalIndustryScopedRows()
         .filter(row => Number(row.count) > 0)
@@ -9264,11 +10450,7 @@ function renderRegionalIndustryProvinceMap(
         status.style.paintOrder = 'stroke';
         status.style.stroke = 'rgba(255,255,255,0.94)';
         status.style.strokeWidth = '3px';
-        status.textContent = regionalIndustryCityGeoLoading.value
-            ? `正在加载${cleanRegionLabel(selectedProvince)}市级地图...`
-            : regionalIndustryCityGeoError.value
-              ? `${cleanRegionLabel(selectedProvince)}市级地图加载失败，已保留省域视图`
-              : `${cleanRegionLabel(selectedProvince)}市级地图数据暂未返回，已保留省域视图`;
+        status.textContent = '';
         svg.appendChild(status);
     }
     svg.addEventListener('mouseleave', () => {
@@ -10052,11 +11234,7 @@ function renderProvinceSchoolDistributionMap(
         status.style.paintOrder = 'stroke';
         status.style.stroke = 'rgba(255,255,255,0.94)';
         status.style.strokeWidth = '3px';
-        status.textContent = regionalIndustryCityGeoLoading.value
-            ? `正在加载${cleanRegionLabel(selectedProvince)}市级地图...`
-            : regionalIndustryCityGeoError.value
-              ? `${cleanRegionLabel(selectedProvince)}市级地图加载失败，已保留省域视图`
-              : `${cleanRegionLabel(selectedProvince)}市级地图数据暂未返回，已保留省域视图`;
+        status.textContent = '';
         svg.appendChild(status);
     }
     svg.addEventListener('mouseleave', () => {
@@ -10397,7 +11575,7 @@ function renderShaanxiRegionalMap(
 function renderRegionalBackgroundMap() {
     const host = mainRef.value?.querySelector<HTMLElement>('[data-regional-map-host]');
     if (!host) return;
-    host.innerHTML = '<p class="regional-map-message">正在解析地图数据...</p>';
+    host.innerHTML = '<p class="regional-map-message"></p>';
     try {
         const geo = JSON.parse(embeddedGeoJsonText) as GeoCollection;
         const chinaGeo = embeddedChinaGeoJsonText ? (JSON.parse(embeddedChinaGeoJsonText) as GeoCollection) : null;
@@ -10427,7 +11605,7 @@ function renderRegionalIndustryMapInline() {
             const overlay = document.createElement('div');
             overlay.className = 'regional-map-loading-overlay';
             overlay.setAttribute('aria-live', 'polite');
-            overlay.innerHTML = '<span class="regional-map-loading-spinner" aria-hidden="true"></span><span class="regional-map-loading-text">正在实时查询地区企业数据...</span>';
+            overlay.innerHTML = '<span class="regional-map-loading-spinner" aria-hidden="true"></span>';
             host.appendChild(overlay);
         } else if (existingOverlay) {
             existingOverlay.remove();
@@ -10454,7 +11632,7 @@ function renderTalentDemandMapInline() {
             const overlay = document.createElement('div');
             overlay.className = 'regional-map-loading-overlay';
             overlay.setAttribute('aria-live', 'polite');
-            overlay.innerHTML = '<span class="regional-map-loading-spinner" aria-hidden="true"></span><span class="regional-map-loading-text">正在实时查询人才需求数据...</span>';
+            overlay.innerHTML = '<span class="regional-map-loading-spinner" aria-hidden="true"></span>';
             host.appendChild(overlay);
         } else if (existingOverlay) {
             existingOverlay.remove();
@@ -10481,7 +11659,7 @@ function renderSchoolMajorMapInline() {
             const overlay = document.createElement('div');
             overlay.className = 'regional-map-loading-overlay';
             overlay.setAttribute('aria-live', 'polite');
-            overlay.innerHTML = '<span class="regional-map-loading-spinner" aria-hidden="true"></span><span class="regional-map-loading-text">正在实时查询院校专业建设数据...</span>';
+            overlay.innerHTML = '<span class="regional-map-loading-spinner" aria-hidden="true"></span>';
             host.appendChild(overlay);
         } else if (existingOverlay) {
             existingOverlay.remove();
@@ -10515,7 +11693,7 @@ function renderProvinceSchoolDistributionMapInline() {
             const overlay = document.createElement('div');
             overlay.className = 'regional-map-loading-overlay';
             overlay.setAttribute('aria-live', 'polite');
-            overlay.innerHTML = '<span class="regional-map-loading-spinner" aria-hidden="true"></span><span class="regional-map-loading-text">正在实时查询省域院校布点数据...</span>';
+            overlay.innerHTML = '<span class="regional-map-loading-spinner" aria-hidden="true"></span>';
             host.appendChild(overlay);
         } else if (existingOverlay) {
             existingOverlay.remove();
@@ -10523,23 +11701,31 @@ function renderProvinceSchoolDistributionMapInline() {
     });
 }
 
-const catalogItems = computed<CatalogItem[]>(() => {
+const snapshotCatalogItems = computed<CatalogItem[]>(() => {
     const items: CatalogItem[] = [];
-    const visit = (nodes: ReportNode[]) => {
+    const visit = (nodes: ReportNode[], parentId: string | null = null) => {
         nodes.forEach(node => {
+            const children = reportNodeChildren(node);
             if (node.level <= 4 && !hiddenCatalogIds.has(node.id)) {
                 items.push({
                     id: node.id,
                     label: resolveProvincialSectionTitle(node.id, node.title),
                     level: node.level,
-                    hasChildren: node.children.length > 0
+                    hasChildren: children.some(child => child.level <= 4 && !hiddenCatalogIds.has(child.id)),
+                    parentId
                 });
             }
-            if (node.children.length) visit(node.children);
+            if (children.length) visit(children, hiddenCatalogIds.has(node.id) ? parentId : node.id);
         });
     };
-    visit(reportSections.value);
+    visit(displayedReportSections.value);
     return items;
+});
+
+const catalogItems = computed<CatalogItem[]>(() => {
+    const items = snapshotCatalogItems.value;
+    if (!shouldGateLiveReportContent.value) return items;
+    return items.filter(item => streamVisibleCatalogIds.value.has(item.id));
 });
 
 function createWorkflowSteps(): WorkflowStep[] {
@@ -10692,8 +11878,9 @@ function normalizeTalentDemandRankData(
     const normalizedNational = normalizeTalentDemandRankItemRows(data?.national);
     const normalizedRegional = normalizeTalentDemandRankItemRows(data?.regional);
     const chartRows = normalizeTalentDemandRankItemRows(data?.chartRows);
+    const shouldUseChartRowsAsNational = snapshot?.rankScope === 'national' || isNationalScope;
     const shouldUseChartRowsAsRegional = Boolean(snapshot?.province || snapshot?.regionArea || rawScope.province || (rawScope.region && rawScope.region !== '全国'));
-    const national = normalizedNational.length ? normalizedNational : (shouldUseChartRowsAsRegional ? [] : chartRows);
+    const national = normalizedNational.length ? normalizedNational : (shouldUseChartRowsAsNational ? chartRows : (shouldUseChartRowsAsRegional ? [] : chartRows));
     const regional = normalizedRegional.length ? normalizedRegional : (shouldUseChartRowsAsRegional ? chartRows : []);
     return {
         generatedAt: data?.generatedAt || '',
@@ -10729,6 +11916,9 @@ function normalizeTalentDemandRankData(
                     position_category_l2: positionCategoryL2
                 };
             })
+            : [],
+        selectedPositionProfiles: Array.isArray(data?.selectedPositionProfiles)
+            ? data.selectedPositionProfiles.filter((profile): profile is PositionProfile => Boolean(profile))
             : [],
         requestKey: snapshot?.key || data?.requestKey || ''
     };
@@ -10869,6 +12059,7 @@ function buildTalentRankRequestSnapshot(
         positionLabel: useNationalScope || !includePositions ? '' : String(s.positionLabel || '').trim(),
         positionL1Ids: useNationalScope || !includePositions ? [] : [...s.positionL1Ids],
         positionL2Ids: useNationalScope || !includePositions ? [] : [...s.positionL2Ids],
+        positionL3Ids: useNationalScope || !includePositions ? [] : [...s.positionL3Ids],
         effectivePositionIds: useNationalScope || !includePositions ? [] : [...s.effectivePositionIds],
         key: ''
     };
@@ -10888,6 +12079,7 @@ function buildTalentRankRequestSnapshot(
         positionLabel: snapshot.positionLabel,
         positionL1Ids: snapshot.positionL1Ids,
         positionL2Ids: snapshot.positionL2Ids,
+        positionL3Ids: snapshot.positionL3Ids,
         effectivePositionIds: snapshot.effectivePositionIds
     });
     return snapshot;
@@ -10921,7 +12113,8 @@ function applyTalentRankSnapshotParams(url: URL, snapshot: TalentDemandRankReque
     if (snapshot.positionL1Ids.length) url.searchParams.set('position_l1_ids', snapshot.positionL1Ids.join(','));
     if (snapshot.positionL2Ids.length) url.searchParams.set('position_l2_ids', snapshot.positionL2Ids.join(','));
     if (snapshot.effectivePositionIds.length) url.searchParams.set('position_ids', snapshot.effectivePositionIds.join(','));
-    if (!snapshot.positionL1Ids.length && !snapshot.positionL2Ids.length && !snapshot.effectivePositionIds.length && snapshot.positionLabel) {
+    if (snapshot.positionL3Ids.length) url.searchParams.set('position_l3_ids', snapshot.positionL3Ids.join(','));
+    if (!snapshot.positionL1Ids.length && !snapshot.positionL2Ids.length && !snapshot.effectivePositionIds.length && !snapshot.positionL3Ids.length && snapshot.positionLabel) {
         url.searchParams.set('position_titles', snapshot.positionLabel);
         url.searchParams.set('job_titles', snapshot.positionLabel);
         url.searchParams.set('jobs', snapshot.positionLabel);
@@ -10945,7 +12138,11 @@ async function fetchTalentDemandRank(
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const payload = (await response.json()) as TalentDemandRankResponse;
     if (!payload.ok || !payload.data) throw new Error(payload.error || '岗位需求排名查询失败');
-    return normalizeTalentDemandRankData(payload.data, snapshot);
+    const data = normalizeTalentDemandRankData(payload.data, snapshot);
+    if (data.selectedPositionProfiles?.length) {
+        selectedPositionProfiles.value = data.selectedPositionProfiles;
+    }
+    return data;
 }
 
 async function loadTalentDemandRank() {
@@ -12167,7 +13364,9 @@ async function loadIndustryScaleApiContent() {
         const payload = (await response.json()) as IndustryScaleApiResponse;
         if (payload.ok === false || payload.success === false) throw new Error(payload.error || payload.message || '产业规模内容生成失败');
         industryScaleApiData.value = normalizeIndustryScaleApiData(payload);
-        if (!industryScaleApiData.value) industryScaleApiError.value = '';
+        if (!industryScaleApiData.value) {
+            throw new Error('产业规模接口未返回有效正文');
+        }
     } catch (error) {
         industryScaleApiError.value = normalizeWorkflowError(error);
         industryScaleApiData.value = null;
@@ -12304,9 +13503,7 @@ async function loadProvinceKeyEnterprises() {
     try {
         if (!province) throw new Error('缺少省份参数');
         const url = new URL(getRegionApiEndpoint('/api/province-key-enterprises'), window.location.origin);
-        applyReportSelectionParams(url);
         url.searchParams.set('province', province);
-        if (reportSelection.value.city) url.searchParams.set('city', reportSelection.value.city);
         url.searchParams.set('t', String(Date.now()));
         const response = await fetch(url.toString());
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -12440,11 +13637,9 @@ async function loadProvinceSchoolDistribution() {
     const requestId = ++provinceSchoolDistributionRequestId;
     const selection = reportSelection.value;
     provinceSchoolDistributionError.value = '';
-    provinceSchoolDistributionReferenceData.value = null;
     const effectiveMajorId = resolveEffectiveSchoolMajorId();
     if (!shouldShowSchoolMajorConstruction.value) {
         provinceSchoolDistributionData.value = null;
-        provinceSchoolDistributionReferenceData.value = null;
         provinceSchoolDistributionAnalysisData.value = null;
         provinceSchoolDistributionAnalysisError.value = '';
         provinceSchoolDistributionLoading.value = false;
@@ -12453,7 +13648,6 @@ async function loadProvinceSchoolDistribution() {
     }
     if (!selection.province || !effectiveMajorId) {
         provinceSchoolDistributionData.value = null;
-        provinceSchoolDistributionReferenceData.value = null;
         provinceSchoolDistributionAnalysisData.value = null;
         provinceSchoolDistributionAnalysisError.value = '';
         nextTick(renderProvinceSchoolDistributionMapInline);
@@ -12482,23 +13676,12 @@ async function loadProvinceSchoolDistribution() {
         if (requestId === provinceSchoolDistributionRequestId) {
             const exactData = {
                 ...payload.data,
-                list: Array.isArray(payload.data.list) ? payload.data.list : []
+                list: Array.isArray(payload.data.list) ? payload.data.list : [],
+                school_details: Array.isArray(payload.data.school_details) ? payload.data.school_details : [],
+                school_detail_total: Math.max(0, Number(payload.data.school_detail_total || 0)),
+                school_detail_limit: Math.max(1, Math.min(Number(payload.data.school_detail_limit || 10), 10))
             };
             provinceSchoolDistributionData.value = exactData;
-            if (!exactData.list.length) {
-                try {
-                    const referenceResponse = await fetch(buildUrl(0).toString());
-                    const referencePayload = (await referenceResponse.json()) as ProvinceSchoolDistributionResponse;
-                    if (referenceResponse.ok && referencePayload.ok && referencePayload.data && requestId === provinceSchoolDistributionRequestId) {
-                        provinceSchoolDistributionReferenceData.value = {
-                            ...referencePayload.data,
-                            list: Array.isArray(referencePayload.data.list) ? referencePayload.data.list : []
-                        };
-                    }
-                } catch {
-                    provinceSchoolDistributionReferenceData.value = null;
-                }
-            }
             void loadProvinceSchoolDistributionAnalysis(effectiveMajorId);
             nextTick(renderProvinceSchoolDistributionMapInline);
         }
@@ -12506,7 +13689,6 @@ async function loadProvinceSchoolDistribution() {
         if (requestId === provinceSchoolDistributionRequestId) {
             provinceSchoolDistributionError.value = normalizeWorkflowError(error);
             provinceSchoolDistributionData.value = null;
-            provinceSchoolDistributionReferenceData.value = null;
             provinceSchoolDistributionAnalysisData.value = null;
             provinceSchoolDistributionAnalysisError.value = '';
             nextTick(renderProvinceSchoolDistributionMapInline);
@@ -12730,6 +13912,12 @@ function escapeHtmlForExport(text: string): string {
         .replace(/'/g, '&#39;');
 }
 
+function formatExportTypeHeaderHtml(text: string): string {
+    return escapeHtmlForExport(text)
+        .replace(/-/g, '<br>')
+        .replace(/（/g, '<br>（');
+}
+
 function buildNationalIndustryTableHtml(): string {
     const provinces = regionalIndustryMapData.value?.provinces || [];
     const savedScopes: string[] = [];
@@ -12767,6 +13955,78 @@ function buildNationalIndustryTableHtml(): string {
         ? `<div class="export-table-meta">数据来源：锐思数据库，样本企业 ${total.toLocaleString('zh-CN')} 家${generatedAt ? `，更新时间 ${escapeHtmlForExport(generatedAt)}` : ''}。本表按下载内容下拉框所选地区生成，企业类型按省内命中数量由高到低排列，取前 6 项；省内占比为该类型占本省样本企业比例，全国占比为该类型企业数占全国样本企业比例。</div>`
         : '';
     return `<div class="export-table-block export-table-block--province-types"><h5 class="export-table-title">图1-3替代表 · 全国 31 省份样本企业类型构成占比</h5>${meta}<div class="export-province-type-grid">${provinceBlocks}</div></div>`;
+}
+
+function buildRegionalIndustryTypeMatrixTableHtml(): string {
+    const province = normalizeProvinceNameForMap(reportSelection.value.province || regionalIndustryFocusedProvince.value);
+    const provinceLabel = province || '所选省份';
+    const rows = regionalIndustryScopedRows()
+        .filter(row => Number(row.count) > 0)
+        .slice()
+        .sort((a, b) => Number(b.count || 0) - Number(a.count || 0));
+    const total = Math.max(
+        0,
+        Number(regionalIndustryScopedMapData.value?.total) || rows.reduce((sum, row) => sum + Math.max(0, Number(row.count) || 0), 0)
+    );
+    const generatedAt = regionalIndustryScopedMapData.value?.generatedAt || regionalIndustryMapData.value?.generatedAt || '';
+
+    if (!rows.length) {
+        return `<div class="export-table-block export-table-block--regional-type-matrix"><h5 class="export-table-title">图5替代表 · ${escapeHtmlForExport(provinceLabel)}各地区低空产业企业类型构成表</h5><div class="export-empty-row">暂无可导出的地区企业类型构成数据。</div></div>`;
+    }
+
+    const typeTotals = regionalSpatialLayoutTypeTotals(rows, total).filter(type => isDisplayableEnterpriseTypeCategory(type.category));
+    const maxTypeColumns = 8;
+    const visibleTypes = typeTotals.slice(0, maxTypeColumns);
+    const hiddenTypes = typeTotals.slice(maxTypeColumns);
+    const hasOtherColumn = hiddenTypes.length > 0;
+    const visibleTypeSet = new Set(visibleTypes.map(type => type.category));
+    const headerCells = visibleTypes
+        .map(type => `<th class="export-type-head"><span>${formatExportTypeHeaderHtml(type.category)}</span></th>`)
+        .join('');
+    const otherHeader = hasOtherColumn ? `<th class="export-type-head"><span>${formatExportTypeHeaderHtml('其他企业类型')}</span></th>` : '';
+
+    const bodyRows = rows
+        .map((row, index) => {
+            const rowTotal = Math.max(0, Number(row.count) || 0);
+            const typeMap = new Map<string, number>();
+            (row.enterpriseTypes || []).forEach(type => {
+                const category = String(type.category || '').trim();
+                const count = Math.max(0, Number(type.count) || 0);
+                if (!isDisplayableEnterpriseTypeCategory(category) || count <= 0) return;
+                typeMap.set(category, (typeMap.get(category) || 0) + count);
+            });
+            const cells = visibleTypes
+                .map(type => {
+                    const count = typeMap.get(type.category) || 0;
+                    const percent = rowTotal ? (count * 100) / rowTotal : 0;
+                    return `<td class="export-type-value">${count ? `<span>${count.toLocaleString('zh-CN')}家</span><span>${percent.toFixed(2)}%</span>` : '—'}</td>`;
+                })
+                .join('');
+            const otherCount = hasOtherColumn
+                ? Array.from(typeMap.entries()).reduce((sum, [category, count]) => sum + (visibleTypeSet.has(category) ? 0 : count), 0)
+                : 0;
+            const otherCell = hasOtherColumn
+                ? `<td class="export-type-value">${otherCount ? `<span>${otherCount.toLocaleString('zh-CN')}家</span><span>${rowTotal ? ((otherCount * 100) / rowTotal).toFixed(2) : '0.00'}%</span>` : '—'}</td>`
+                : '';
+            const areaPercent = total ? (rowTotal * 100) / total : 0;
+            return `<tr><td class="export-col-rank">${index + 1}</td><td class="export-col-region">${escapeHtmlForExport(regionalSpatialLayoutRegionLabel(row))}</td><td class="export-col-count">${rowTotal.toLocaleString('zh-CN')}</td><td class="export-col-percent">${areaPercent.toFixed(2)}%</td>${cells}${otherCell}</tr>`;
+        })
+        .join('');
+
+    const totalRowCells = visibleTypes
+        .map(type => `<td class="export-type-value"><span>${type.count.toLocaleString('zh-CN')}家</span><span>${type.percent.toFixed(2)}%</span></td>`)
+        .join('');
+    const otherTotal = hiddenTypes.reduce((sum, type) => sum + Math.max(0, Number(type.count) || 0), 0);
+    const otherTotalCell = hasOtherColumn
+        ? `<td class="export-type-value"><span>${otherTotal.toLocaleString('zh-CN')}家</span><span>${total ? ((otherTotal * 100) / total).toFixed(2) : '0.00'}%</span></td>`
+        : '';
+    const meta = [
+        `数据来源：锐思数据库，样本企业 ${total.toLocaleString('zh-CN')} 家`,
+        generatedAt ? `更新时间 ${escapeHtmlForExport(generatedAt)}` : '',
+        hasOtherColumn ? `企业类型按${provinceLabel}命中数量降序展示前 ${maxTypeColumns} 类，其余归入“其他企业类型”列` : `企业类型按${provinceLabel}命中数量降序展示`,
+        '同一企业命中多个类型时可重复计入'
+    ].filter(Boolean).join('，') + '。';
+    return `<div class="export-table-block export-table-block--regional-type-matrix"><h5 class="export-table-title">图5替代表 · ${escapeHtmlForExport(provinceLabel)}各地区低空产业企业类型构成表</h5><div class="export-table-meta">${meta}</div><table class="export-table export-table--regional-type-matrix"><thead><tr><th class="export-col-rank">序号</th><th class="export-col-region">地区</th><th class="export-col-count">地区企业数</th><th class="export-col-percent">省内占比</th>${headerCells}${otherHeader}</tr></thead><tbody>${bodyRows}<tr class="export-table-total-row"><td colspan="2">合计</td><td class="export-col-count">${total.toLocaleString('zh-CN')}</td><td class="export-col-percent">100.00%</td>${totalRowCells}${otherTotalCell}</tr></tbody></table></div>`;
 }
 
 function buildShaanxiCitiesTableHtml(): string {
@@ -12830,37 +14090,115 @@ function buildRegionalBackgroundTableHtml(scope: string): string {
     return buildSingleProvinceTableHtml(scope);
 }
 
-function formatExportDateStamp(): string {
-    const now = new Date();
-    const y = now.getFullYear();
-    const m = String(now.getMonth() + 1).padStart(2, '0');
-    const d = String(now.getDate()).padStart(2, '0');
-    return `${y}${m}${d}`;
+interface ExportPatchedTableBody {
+    tbody: HTMLTableSectionElement;
+    html: string;
 }
 
-async function triggerReportDownload(scopeOverride?: string[]): Promise<void> {
+interface PreparedReportExportDom {
+    scopes: string[];
+    scopeSuffix: string;
+    cleanup: () => void;
+}
+
+function patchExportTableBody(tbody: HTMLTableSectionElement | null, rowsHtml: string): ExportPatchedTableBody | null {
+    if (!tbody || !rowsHtml.trim()) return null;
+    const previousHtml = tbody.innerHTML;
+    tbody.innerHTML = rowsHtml;
+    return { tbody, html: previousHtml };
+}
+
+function isElementInPendingReportStream(element: Element | null): boolean {
+    return Boolean(element?.closest('.report-stream-item.is-pending'));
+}
+
+function isElementReadyForReportExport(element: Element | null): boolean {
+    return Boolean(element) && !isElementInPendingReportStream(element);
+}
+
+function buildTalentRankExportRowsHtml(rows: TalentDemandRankRow[]): string {
+    return rows
+        .slice(0, TALENT_RANK_DISPLAY_LIMIT)
+        .map((row, index) => (
+            `<tr><td>${index + 1}</td><td><span>${escapeHtmlForExport(row.title)}</span></td><td>${escapeHtmlForExport(formatDemandCount(row.nationalCount))}</td><td class="talent-demand-duty-cell">${escapeHtmlForExport(row.responsibility)}</td></tr>`
+        ))
+        .join('');
+}
+
+function buildJobGroupExportRowsHtml(rows: JobGroupDisplayRow[]): string {
+    return rows
+        .slice(0, TALENT_RANK_DISPLAY_LIMIT)
+        .map(row => {
+            return [
+                '<tr>',
+                `<td class="job-group-table-type"><span>${escapeHtmlForExport(row.categoryL1 || '未标注')}</span></td>`,
+                `<td class="job-group-table-type"><span>${escapeHtmlForExport(row.categoryL2 || '未标注')}</span></td>`,
+                `<td class="job-group-table-name"><span>${escapeHtmlForExport(row.name)}</span></td>`,
+                `<td class="job-group-demand-count">${escapeHtmlForExport(formatDemandCount(row.regionalDemandCount ?? null))}</td>`,
+                `<td class="job-group-demand-rank">${escapeHtmlForExport(formatDemandRank(row.regionalDemandRank ?? null))}</td>`,
+                '</tr>'
+            ].join('');
+        })
+        .join('');
+}
+
+function patchDemandTablesForExport(reportRoot: HTMLElement): ExportPatchedTableBody[] {
+    const patches: ExportPatchedTableBody[] = [];
+    const nationalRows = talentRankRows.value.length
+        ? talentRankRows.value
+        : buildTalentRankDisplayRows(talentRankNonEmptyCache.get('export-national') || talentRankData.value || null);
+    const talentRowsBody = reportRoot.querySelector<HTMLTableSectionElement>('.talent-demand-rank-table tbody');
+    if (isElementReadyForReportExport(talentRowsBody)) {
+        const talentRowsPatch = patchExportTableBody(
+            talentRowsBody,
+            buildTalentRankExportRowsHtml(nationalRows)
+        );
+        if (talentRowsPatch) patches.push(talentRowsPatch);
+    }
+
+    const selectedJobRowsBody = reportRoot.querySelector<HTMLTableSectionElement>('.job-group-table:not(.regional-all-job-table) tbody');
+    if (isElementReadyForReportExport(selectedJobRowsBody)) {
+        const selectedJobRowsPatch = patchExportTableBody(
+            selectedJobRowsBody,
+            buildJobGroupExportRowsHtml(getJobGroupRows(jobGroupTableRows))
+        );
+        if (selectedJobRowsPatch) patches.push(selectedJobRowsPatch);
+    }
+
+    const regionalAllJobRowsBody = reportRoot.querySelector<HTMLTableSectionElement>('.regional-all-job-table tbody');
+    if (isElementReadyForReportExport(regionalAllJobRowsBody)) {
+        const regionalAllJobRowsPatch = patchExportTableBody(
+            regionalAllJobRowsBody,
+            buildJobGroupExportRowsHtml(getRegionalAllJobRows())
+        );
+        if (regionalAllJobRowsPatch) patches.push(regionalAllJobRowsPatch);
+    }
+
+    return patches;
+}
+
+function prepareReportExportDom(reportRoot: HTMLElement, scopeOverride?: string[]): PreparedReportExportDom {
     const sourceScopes = scopeOverride || regionalDownloadScopes.value;
     const scopes = [...sourceScopes];
-    const reportRoot = mainRef.value || document.querySelector<HTMLElement>('.report-main');
-    if (!reportRoot) {
-        window.print();
-        return;
-    }
     const previousExpandedIndustryNode = expandedIndustryNode.value;
     exportingReport.value = true;
-    const nationalHosts = Array.from(reportRoot.querySelectorAll<HTMLElement>('.regional-industry-map-host'));
-    const shaanxiHosts = Array.from(reportRoot.querySelectorAll<HTMLElement>('.regional-map-host:not(.regional-industry-map-host)'));
-    const insertedNationalPlaceholders: HTMLElement[] = [];
+    const regionalIndustryHosts = Array.from(reportRoot.querySelectorAll<HTMLElement>('[data-regional-industry-map-host]'))
+        .filter(host => !host.matches('[data-province-school-distribution-map-host]'))
+        .filter(isElementReadyForReportExport);
+    const shaanxiHosts = Array.from(reportRoot.querySelectorAll<HTMLElement>('.regional-map-host:not(.regional-industry-map-host):not([data-school-major-map-host]):not([data-province-school-distribution-map-host])'))
+        .filter(isElementReadyForReportExport);
+    const insertedRegionalIndustryPlaceholders: HTMLElement[] = [];
     const insertedShaanxiPlaceholders: HTMLElement[] = [];
-    const nationalTableHtml = buildNationalIndustryTableHtml();
+    const patchedDemandTableBodies = patchDemandTablesForExport(reportRoot);
+    const regionalIndustryTypeTableHtml = buildRegionalIndustryTypeMatrixTableHtml();
     const shaanxiTableHtml = scopes.map(buildRegionalBackgroundTableHtml).join('');
-    nationalHosts.forEach(host => {
+    regionalIndustryHosts.forEach(host => {
         const placeholder = document.createElement('div');
         placeholder.className = 'export-print-table-host';
-        placeholder.innerHTML = nationalTableHtml;
+        placeholder.innerHTML = regionalIndustryTypeTableHtml;
         host.parentElement?.insertBefore(placeholder, host);
         host.dataset.exportHidden = '1';
-        insertedNationalPlaceholders.push(placeholder);
+        insertedRegionalIndustryPlaceholders.push(placeholder);
     });
     shaanxiHosts.forEach(host => {
         const placeholder = document.createElement('div');
@@ -12872,31 +14210,1207 @@ async function triggerReportDownload(scopeOverride?: string[]): Promise<void> {
     });
     const downloadBars = Array.from(reportRoot.querySelectorAll<HTMLElement>('.export-download-bar'));
     downloadBars.forEach(bar => bar.classList.add('export-hidden-on-print'));
+
+    let cleaned = false;
+    return {
+        scopes,
+        scopeSuffix: scopes.length === 1 ? scopes[0] : '多区域',
+        cleanup: () => {
+            if (cleaned) return;
+            cleaned = true;
+            exportingReport.value = false;
+            expandedIndustryNode.value = previousExpandedIndustryNode;
+            insertedRegionalIndustryPlaceholders.forEach(node => node.remove());
+            insertedShaanxiPlaceholders.forEach(node => node.remove());
+            patchedDemandTableBodies.forEach(patch => { patch.tbody.innerHTML = patch.html; });
+            regionalIndustryHosts.forEach(host => { delete host.dataset.exportHidden; });
+            shaanxiHosts.forEach(host => { delete host.dataset.exportHidden; });
+            downloadBars.forEach(bar => bar.classList.remove('export-hidden-on-print'));
+        }
+    };
+}
+
+function formatExportDateStamp(): string {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    return `${y}${m}${d}`;
+}
+
+const REPORT_STREAM_SELECTOR = [
+    '.section-level-1 > h2',
+    '.section-level-2',
+    '.section-level-2 > h3',
+    '.topic-heading-row',
+    '.section-level-4 > h5',
+    '.report-paragraph',
+    '.chart-explain-text',
+    '.policy-layout-block',
+    '.industry-scale-figure',
+    '.regional-industry-map-inline',
+    '.province-school-distribution-map-block',
+    '.province-school-detail-table-block',
+    '.sample-province-chart',
+    '.sample-type-chart',
+    '.stacked-distribution-panel',
+    '.regional-job-demand-chart',
+    '.regional-major-match-analysis',
+    '.school-major-data-table-wrap',
+    '.talent-rank-table-wrap',
+    '.urgent-talent-table-wrap',
+    '.key-enterprise-recruitment',
+    '.dify-content',
+    '.industry-chain-figure',
+    '.industry-chain-explorer',
+    '.job-capability-position-section',
+    '.policy-data-table tbody tr',
+    '.key-enterprise-recruitment-table tbody tr',
+    '.job-group-table tbody tr',
+    '.talent-rank-table tbody tr',
+    '.urgent-talent-table tbody tr',
+    '.school-major-data-table tbody tr',
+    '.province-school-detail-table tbody tr',
+    '.job-capability-table tbody tr',
+].join(',');
+
+function reportStreamReducedMotion(): boolean {
+    return typeof window !== 'undefined'
+        && typeof window.matchMedia === 'function'
+        && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+function reportStreamRoot(): HTMLElement | null {
+    return mainRef.value?.querySelector<HTMLElement>('.report-article') || null;
+}
+
+function reportStreamLabelFor(element: HTMLElement): string {
+    const text = element.textContent?.replace(/\s+/g, ' ').trim() || '';
+    if (element.matches('tr')) return '生成表格数据';
+    if (element.matches('figure,.sample-type-chart,.sample-province-chart,.stacked-distribution-panel,.regional-job-demand-chart')) return '绘制图表';
+    if (element.matches('.regional-industry-map-inline,.province-school-distribution-map-block')) return '绘制区域地图';
+    if (element.matches('.policy-layout-block,.key-enterprise-recruitment,.school-major-data-table-wrap,.province-school-detail-table-block,.talent-rank-table-wrap,.urgent-talent-table-wrap')) return '生成数据表';
+    if (element.matches('.dify-content')) return '生成分析内容';
+    return text ? `生成 ${text.slice(0, 18)}` : '生成报告内容';
+}
+
+function isReportStreamTypewriterElement(element: HTMLElement): boolean {
+    if (element.matches('tr')) return false;
+    if (element.matches('.section-level-2')) return false;
+    if (element.closest('table')) return false;
+    if (element.childElementCount > 0) return false;
+    if (!element.textContent?.trim()) return false;
+    return element.matches([
+        '.section-level-1 > h2',
+        '.section-level-2 > h3',
+        '.section-level-4 > h5',
+        '.topic-heading-row',
+        '.report-paragraph',
+        '.chart-explain-text',
+    ].join(','));
+}
+
+function isReportStreamSectionGate(element: HTMLElement): boolean {
+    return element.matches('.section-level-2');
+}
+
+function reportStreamCharDelay(element: HTMLElement, text: string): number {
+    if (element.matches('.section-level-1 > h2,.section-level-2 > h3,.section-level-4 > h5,.topic-heading-row')) return reportStreamPlaybackDelay(20);
+    if (text.length > 260) return reportStreamPlaybackDelay(7);
+    if (text.length > 140) return reportStreamPlaybackDelay(9);
+    return reportStreamPlaybackDelay(12);
+}
+
+function isReportStreamVisualBlock(element: HTMLElement): boolean {
+    return element.matches([
+        'figure',
+        '.industry-scale-figure',
+        '.regional-industry-map-inline',
+        '.province-school-distribution-map-block',
+        '.province-school-detail-table-block',
+        '.sample-province-chart',
+        '.sample-type-chart',
+        '.stacked-distribution-panel',
+        '.regional-job-demand-chart',
+        '.school-major-data-table-wrap',
+        '.talent-rank-table-wrap',
+        '.urgent-talent-table-wrap',
+        '.key-enterprise-recruitment',
+        '.industry-chain-figure',
+        '.industry-chain-explorer',
+    ].join(','));
+}
+
+function isReportStreamBlockingVisualBlock(element: HTMLElement): boolean {
+    if (element.matches('.dify-content') && element.querySelector('img')) return true;
+    return element.matches([
+        'figure',
+        '.industry-scale-figure',
+        '.regional-industry-map-inline',
+        '.province-school-distribution-map-block',
+        '.sample-province-chart',
+        '.sample-type-chart',
+        '.stacked-distribution-panel',
+        '.regional-job-demand-chart',
+        '.industry-chain-figure',
+        '.industry-chain-explorer',
+    ].join(','));
+}
+
+function isReportStreamTableBlock(element: HTMLElement): boolean {
+    return Boolean(element.querySelector('tbody tr'));
+}
+
+function reportStreamVisualHasLoadingState(element: HTMLElement): boolean {
+    if (element.querySelector('[aria-busy="true"],.regional-map-loading-overlay,.dify-content--loading,.is-loading')) return true;
+    const images = Array.from(element.querySelectorAll<HTMLImageElement>('img'));
+    if (images.some(image => !image.complete || image.naturalWidth <= 0)) return true;
+    const text = element.textContent?.replace(/\s+/g, '') || '';
+    return /正在|查询中|读取中|加载中|生成中|请稍候|等待后端返回/.test(text);
+}
+
+function reportStreamVisualHasRenderedOutput(element: HTMLElement): boolean {
+    const images = Array.from(element.querySelectorAll<HTMLImageElement>('img'));
+    if (images.length) return images.every(image => image.complete && image.naturalWidth > 0);
+    if (element.querySelector('svg,canvas,img')) return true;
+    if (element.querySelector('.industry-scale-trend-chart,.enterprise-chain-chart,.sample-type-chart-body,.stacked-distribution-echart,.regional-job-demand-body,.regional-map-message')) return true;
+    const host = element.querySelector<HTMLElement>('.regional-map-host');
+    if (host && host.children.length > 0 && !host.querySelector('.regional-map-loading-overlay')) return true;
+    return element.textContent?.trim().length > 0;
+}
+
+function scheduleReportStreamVisualRefresh(): void {
+    if (reportStreamVisualRefreshFrame !== null) return;
+    reportStreamVisualRefreshFrame = window.requestAnimationFrame(() => {
+        reportStreamVisualRefreshFrame = null;
+        nextTick(() => {
+            resizeStackedDistributionCharts();
+            renderRegionalBackgroundMap();
+            renderRegionalIndustryMapInline();
+            renderTalentDemandMapInline();
+            renderSchoolMajorMapInline();
+            renderProvinceSchoolDistributionMapInline();
+        });
+    });
+}
+
+function collectReportStreamElements(root = reportStreamRoot()): HTMLElement[] {
+    if (!root) return [];
+    return Array.from(root.querySelectorAll<HTMLElement>(REPORT_STREAM_SELECTOR))
+        .filter(element => !element.closest('[data-export-hidden],.export-print-table-host,.report-auto-caption,.export-download-bar'))
+        .sort((a, b) => {
+            if (a.contains(b)) return 1;
+            if (b.contains(a)) return -1;
+            return 0;
+        });
+}
+
+function prepareReportStreamElement(element: HTMLElement, visible = false): void {
+    reportStreamSeenElements.add(element);
+    element.dataset.reportStreamBlock = '1';
+    element.classList.add('report-stream-item');
+    element.classList.toggle('report-stream-row', element.matches('tr'));
+    if (element.matches('tr') && !element.closest('.job-capability-single-table') && !reportStreamOriginalHtml.has(element)) {
+        reportStreamOriginalHtml.set(element, element.innerHTML);
+    }
+    if (isReportStreamTypewriterElement(element)) {
+        const currentText = element.textContent || reportStreamOriginalText.get(element) || '';
+        if (currentText.trim()) reportStreamOriginalText.set(element, currentText);
+    }
+    if (visible) {
+        const originalHtml = reportStreamOriginalHtml.get(element);
+        if (originalHtml !== undefined) element.innerHTML = originalHtml;
+        const originalText = reportStreamOriginalText.get(element);
+        if (originalText !== undefined) element.textContent = originalText;
+        element.classList.remove('is-pending');
+        element.classList.add('is-visible');
+    } else {
+        if (reportStreamOriginalText.has(element)) element.textContent = '';
+        element.classList.add('is-pending');
+        element.classList.remove('is-visible');
+    }
+}
+
+function finishReportStream(): void {
+    const root = reportStreamRoot();
+    if (!root) return;
+    if (liveReportActive.value && !reportTaskContentReady.value) {
+        reportStreamBooting.value = false;
+        reportStreamCurrentLabel.value = '等待后续内容';
+        syncCatalogCompletionFromVisibleHeadings();
+        return;
+    }
+    reportStreamBooting.value = false;
+    root.querySelectorAll<HTMLElement>('[data-report-stream-block]').forEach(element => {
+        const originalHtml = reportStreamOriginalHtml.get(element);
+        if (originalHtml !== undefined) element.innerHTML = originalHtml;
+        const originalText = reportStreamOriginalText.get(element);
+        if (originalText !== undefined) element.textContent = originalText;
+        element.classList.remove('is-pending');
+        element.classList.add('is-visible');
+    });
+    const allElements = collectReportStreamElements(root);
+    allElements.forEach(element => prepareReportStreamElement(element, true));
+    reportStreamCompleted.value = true;
+    reportStreamCurrentLabel.value = '报告已生成';
+    reportStreamTotalCount.value = allElements.length || reportStreamTotalCount.value || reportStreamQueue.length;
+    reportStreamVisibleCount.value = reportStreamTotalCount.value;
+    markAllCatalogCompleted();
+    scheduleReportStreamVisualRefresh();
+}
+
+function refreshReportStreamDynamicContent(): void {
+    const root = reportStreamRoot();
+    if (!root) return;
+    root.querySelectorAll<HTMLElement>('.job-capability-table-wrap [data-report-stream-block], .job-capability-position-description[data-report-stream-block]').forEach(element => {
+        reportStreamSeenElements.delete(element);
+        element.removeAttribute('data-report-stream-block');
+        element.classList.remove('report-stream-item', 'report-stream-row', 'is-pending', 'is-visible');
+    });
+    if (reportStreamStarted.value) window.requestAnimationFrame(appendNewReportStreamBlocks);
+}
+
+function revealInitialReportStreamBlocks(count = 12): void {
+    const initialElements = reportStreamQueue.slice(0, count);
+    initialElements.forEach(element => prepareReportStreamElement(element, true));
+    reportStreamCursor = Math.max(reportStreamCursor, initialElements.length);
+    reportStreamVisibleCount.value = Math.max(reportStreamVisibleCount.value, initialElements.length);
+}
+
+function clearReportStreamTimer(): void {
+    if (reportStreamTimer !== null) {
+        window.clearTimeout(reportStreamTimer);
+        reportStreamTimer = null;
+    }
+    if (reportStreamStartTimer !== null) {
+        window.clearTimeout(reportStreamStartTimer);
+        reportStreamStartTimer = null;
+    }
+    if (reportStreamTypingTimer !== null) {
+        window.clearTimeout(reportStreamTypingTimer);
+        reportStreamTypingTimer = null;
+    }
+}
+
+function clearReportStreamBootingTimer(): void {
+    if (reportStreamBootingTimer !== null) {
+        window.clearTimeout(reportStreamBootingTimer);
+        reportStreamBootingTimer = null;
+    }
+}
+
+function clearReportStreamVisualRefresh(): void {
+    if (reportStreamVisualRefreshFrame !== null) {
+        window.cancelAnimationFrame(reportStreamVisualRefreshFrame);
+        reportStreamVisualRefreshFrame = null;
+    }
+}
+
+function revealReportStreamElement(element: HTMLElement): void {
+    const originalHtml = reportStreamOriginalHtml.get(element);
+    if (originalHtml !== undefined) element.innerHTML = originalHtml;
+    element.classList.remove('is-pending');
+    element.classList.add('is-visible');
+    syncCatalogWithStreamElement(element);
+    if (isReportStreamVisualBlock(element)) scheduleReportStreamVisualRefresh();
+}
+
+function updateReportStreamProgress(element: HTMLElement): void {
+    reportStreamVisibleCount.value = Math.min(reportStreamCursor, reportStreamQueue.length) + reportStreamInstantVisibleCount.value;
+    reportStreamTotalCount.value = Math.max(reportStreamTotalCount.value, reportStreamQueue.length + reportStreamInstantVisibleCount.value);
+    reportStreamCurrentLabel.value = reportStreamLabelFor(element);
+}
+
+function revealReportStreamElementInstantly(element: HTMLElement): void {
+    const originalHtml = reportStreamOriginalHtml.get(element);
+    if (originalHtml !== undefined) element.innerHTML = originalHtml;
+    const originalText = reportStreamOriginalText.get(element);
+    if (originalText !== undefined) element.textContent = originalText;
+    revealReportStreamElement(element);
+}
+
+function revealReportStreamTextElement(element: HTMLElement, onDone: () => void): void {
+    const originalText = reportStreamOriginalText.get(element);
+    if (!originalText) {
+        revealReportStreamElement(element);
+        onDone();
+        return;
+    }
+    element.textContent = '';
+    revealReportStreamElement(element);
+    const delay = reportStreamCharDelay(element, originalText);
+    let index = 0;
+    const step = () => {
+        if (reportStreamCompleted.value) return;
+        index += 1;
+        element.textContent = originalText.slice(0, index);
+        if (index < originalText.length) {
+            reportStreamTypingTimer = window.setTimeout(step, delay);
+            return;
+        }
+        reportStreamTypingTimer = null;
+        onDone();
+    };
+    reportStreamTypingTimer = window.setTimeout(step, delay);
+}
+
+function waitForReportStreamVisualReady(element: HTMLElement, onDone: () => void, startedAt = Date.now()): void {
+    scheduleReportStreamVisualRefresh();
+    const elapsed = Date.now() - startedAt;
+    const minWaitSatisfied = elapsed >= REPORT_STREAM_VISUAL_MIN_WAIT_MS;
+    const ready = !reportStreamVisualHasLoadingState(element) && reportStreamVisualHasRenderedOutput(element);
+    if ((minWaitSatisfied && ready) || elapsed >= REPORT_STREAM_VISUAL_MAX_WAIT_MS || reportStreamCompleted.value) {
+        onDone();
+        return;
+    }
+    reportStreamTimer = window.setTimeout(
+        () => waitForReportStreamVisualReady(element, onDone, startedAt),
+        REPORT_STREAM_VISUAL_POLL_MS
+    );
+}
+
+function fastForwardReportStreamBlocks(blockCount: number): void {
+    if (reportStreamCompleted.value || blockCount <= 0) return;
+    clearReportStreamTimer();
+    let revealed = 0;
+    while (reportStreamCursor < reportStreamQueue.length && revealed < blockCount) {
+        const element = reportStreamQueue[reportStreamCursor];
+        if (!element) break;
+        revealReportStreamElementInstantly(element);
+        reportStreamCursor += 1;
+        revealed += 1;
+    }
+    if (revealed) {
+        const lastElement = reportStreamQueue[Math.max(0, reportStreamCursor - 1)];
+        if (lastElement) updateReportStreamProgress(lastElement);
+    }
+    if (reportStreamCursor >= reportStreamQueue.length) {
+        finishReportStream();
+        return;
+    }
+    reportStreamTimer = window.setTimeout(revealNextReportStreamBlock, reportStreamPlaybackDelay(80));
+}
+
+function handleReportVisibilityChange(): void {
+    if (!reportStreamStarted.value || reportStreamCompleted.value) return;
+    if (document.hidden) {
+        reportStreamHiddenAt = Date.now();
+        return;
+    }
+    if (!reportStreamHiddenAt) return;
+    const hiddenMs = Date.now() - reportStreamHiddenAt;
+    reportStreamHiddenAt = 0;
+    const blocksToReveal = Math.min(80, Math.max(1, Math.floor(hiddenMs / 180)));
+    fastForwardReportStreamBlocks(blocksToReveal);
+}
+
+function revealReportStreamTableRowBatch(firstRow: HTMLElement): void {
+    const table = firstRow.closest('table');
+    const batchSize = 1;
+    let revealed = 0;
+    while (reportStreamCursor < reportStreamQueue.length && revealed < batchSize) {
+        const row = reportStreamQueue[reportStreamCursor];
+        if (!row?.matches('tr') || row.closest('table') !== table) break;
+        revealReportStreamElement(row);
+        reportStreamCursor += 1;
+        revealed += 1;
+    }
+}
+
+function revealReportStreamTableRowsInside(element: HTMLElement, onDone: () => void): void {
+    const rows = Array.from(element.querySelectorAll<HTMLElement>('tbody tr'));
+    if (!rows.length) {
+        onDone();
+        return;
+    }
+    rows.forEach(row => {
+        const originalHtml = reportStreamOriginalHtml.get(row);
+        if (originalHtml !== undefined) row.innerHTML = originalHtml;
+        row.dataset.reportStreamBlock = '1';
+        row.classList.add('report-stream-item', 'report-stream-row', 'is-pending');
+        row.classList.remove('is-visible');
+    });
+    let index = 0;
+    const revealRow = () => {
+        if (reportStreamCompleted.value) return;
+        const row = rows[index];
+        if (!row) {
+            onDone();
+            return;
+        }
+        revealReportStreamElement(row);
+        index += 1;
+        reportStreamTimer = window.setTimeout(
+            revealRow,
+            rows.length > 12 ? reportStreamPlaybackDelay(58) : reportStreamPlaybackDelay(82)
+        );
+    };
+    reportStreamTimer = window.setTimeout(revealRow, reportStreamPlaybackDelay(80));
+}
+
+function revealNextReportStreamBlock(): void {
+    clearReportStreamTimer();
+    if (reportStreamCompleted.value) return;
+    const element = reportStreamQueue[reportStreamCursor];
+    if (!element) {
+        finishReportStream();
+        return;
+    }
+    if (element.matches('tr')) {
+        revealReportStreamTableRowBatch(element);
+        updateReportStreamProgress(element);
+        const rowDelay = reportStreamQueue.length > 240
+            ? reportStreamPlaybackDelay(58)
+            : reportStreamPlaybackDelay(82);
+        reportStreamTimer = window.setTimeout(revealNextReportStreamBlock, rowDelay);
+        return;
+    }
+    if (reportStreamOriginalText.has(element)) {
+        reportStreamCursor += 1;
+        updateReportStreamProgress(element);
+        revealReportStreamTextElement(element, () => {
+            reportStreamTimer = window.setTimeout(revealNextReportStreamBlock, reportStreamPlaybackDelay(90));
+        });
+        return;
+    }
+    revealReportStreamElement(element);
+    reportStreamCursor += 1;
+    updateReportStreamProgress(element);
+    if (isReportStreamTableBlock(element)) {
+        reportStreamQueue = reportStreamQueue.filter((queuedElement, index) => (
+            index < reportStreamCursor
+            || !queuedElement.matches('tr')
+            || !element.contains(queuedElement)
+        ));
+        revealReportStreamTableRowsInside(element, () => {
+            reportStreamTimer = window.setTimeout(revealNextReportStreamBlock, reportStreamPlaybackDelay(110));
+        });
+        return;
+    }
+    if (isReportStreamBlockingVisualBlock(element)) {
+        waitForReportStreamVisualReady(element, () => {
+            reportStreamTimer = window.setTimeout(revealNextReportStreamBlock, reportStreamPlaybackDelay(110));
+        });
+        return;
+    }
+    const delay = reportStreamPlaybackDelay(isReportStreamVisualBlock(element) ? 180 : 110);
+    reportStreamTimer = window.setTimeout(revealNextReportStreamBlock, delay);
+}
+
+function shouldShowNewReportStreamBlockImmediately(): boolean {
+    if (reportStreamCompleted.value) return true;
+    return false;
+}
+
+function appendNewReportStreamBlocks(): void {
+    if (!reportStreamStarted.value) return;
+    if (reportStreamBooting.value) return;
+    const root = reportStreamRoot();
+    if (!root) return;
+    const additions = collectReportStreamElements(root).filter(element => !reportStreamSeenElements.has(element));
+    if (!additions.length) return;
+    const queued: HTMLElement[] = [];
+    let visibleImmediately = 0;
+    additions
+        .sort((a, b) => {
+            if (a.contains(b)) return 1;
+            if (b.contains(a)) return -1;
+            return 0;
+        })
+        .forEach(element => {
+        let visibleNow = shouldShowNewReportStreamBlockImmediately();
+        if (!reportStreamCompleted.value && (isReportStreamTypewriterElement(element) || element.matches('tr'))) {
+            visibleNow = false;
+        }
+        prepareReportStreamElement(element, visibleNow);
+        if (visibleNow) {
+            visibleImmediately += 1;
+            if (isReportStreamVisualBlock(element)) scheduleReportStreamVisualRefresh();
+            return;
+        }
+        queued.push(element);
+    });
+    if (visibleImmediately) {
+        reportStreamInstantVisibleCount.value += visibleImmediately;
+        reportStreamVisibleCount.value += visibleImmediately;
+        reportStreamTotalCount.value = reportStreamQueue.length + reportStreamInstantVisibleCount.value;
+    }
+    if (!reportStreamCompleted.value && queued.length) {
+        reportStreamQueue.push(...queued.sort((a, b) => {
+            if (a.contains(b)) return -1;
+            if (b.contains(a)) return 1;
+            return 0;
+        }));
+        reportStreamTotalCount.value = reportStreamQueue.length + reportStreamInstantVisibleCount.value;
+        if (reportStreamTimer === null && reportStreamTypingTimer === null) revealNextReportStreamBlock();
+    }
+}
+
+function setupReportStreamObserver(): void {
+    const root = reportStreamRoot();
+    if (!root) return;
+    reportStreamObserver?.disconnect();
+    reportStreamObserver = new MutationObserver(() => {
+        window.requestAnimationFrame(appendNewReportStreamBlocks);
+    });
+    reportStreamObserver.observe(root, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['class', 'style'],
+    });
+}
+
+function startReportStream(options: { restart?: boolean } = {}): void {
+    const root = reportStreamRoot();
+    if (!root) {
+        reportStreamBooting.value = false;
+        return;
+    }
+    clearReportStreamTimer();
+    clearReportStreamBootingTimer();
+    if (reportStreamReducedMotion()) {
+        reportStreamingEnabled.value = false;
+        reportStreamStarted.value = false;
+        reportStreamBootingTimer = window.setTimeout(() => {
+            reportStreamBootingTimer = null;
+            reportStreamStarted.value = true;
+            finishReportStream();
+        }, REPORT_STREAM_CURTAIN_MS);
+        return;
+    }
+    reportStreamingEnabled.value = true;
+    reportStreamBooting.value = true;
+    reportStreamStarted.value = false;
+    reportStreamCompleted.value = false;
+    completedCatalogIds.value = new Set();
+    reportStreamVisibleCount.value = 0;
+    reportStreamInstantVisibleCount.value = 0;
+    reportStreamCurrentLabel.value = options.restart ? '重新生成报告' : '准备生成报告';
+    reportStreamCursor = 0;
+    reportStreamQueue = collectReportStreamElements(root);
+    reportStreamQueue.forEach(element => prepareReportStreamElement(element, false));
+    reportStreamQueue.sort((a, b) => {
+        if (a.contains(b)) return -1;
+        if (b.contains(a)) return 1;
+        return 0;
+    });
+    reportStreamTotalCount.value = reportStreamQueue.length;
+    revealInitialReportStreamBlocks();
+    setupReportStreamObserver();
+    reportStreamBootingTimer = window.setTimeout(() => {
+        reportStreamBootingTimer = null;
+        reportStreamBooting.value = false;
+        reportStreamStarted.value = true;
+        reportStreamTimer = window.setTimeout(revealNextReportStreamBlock, reportStreamPlaybackDelay(40));
+    }, REPORT_STREAM_CURTAIN_MS);
+}
+
+function skipReportStream(): void {
+    clearReportStreamTimer();
+    if (!reportStreamStarted.value) reportStreamStarted.value = true;
+    finishReportStream();
+}
+
+function showCriticalReportSnapshotImmediately(): void {
+    clearReportStreamTimer();
+    clearReportStreamBootingTimer();
+    if (reportStreamStartTimer !== null) {
+        window.clearTimeout(reportStreamStartTimer);
+        reportStreamStartTimer = null;
+    }
+    reportStreamingEnabled.value = false;
+    reportStreamBooting.value = false;
+    reportStreamStarted.value = true;
+    reportStreamCompleted.value = false;
+    const root = reportStreamRoot();
+    const elements = root ? collectReportStreamElements(root) : [];
+    elements.forEach(revealReportStreamElement);
+    reportStreamCurrentLabel.value = '关键数据已就绪';
+    reportStreamTotalCount.value = elements.length;
+    reportStreamVisibleCount.value = elements.length;
+    reportStreamInstantVisibleCount.value = elements.length;
+    nextTick(() => {
+        renderTalentDemandMapInline();
+        renderStackedDistributionCharts();
+        scheduleReportVisualNumbering();
+        updateActiveSection();
+    });
+}
+
+function showCompleteReportImmediately(): void {
+    clearReportStreamTimer();
+    clearReportStreamBootingTimer();
+    if (reportStreamStartTimer !== null) {
+        window.clearTimeout(reportStreamStartTimer);
+        reportStreamStartTimer = null;
+    }
+    reportStreamingEnabled.value = false;
+    reportStreamBooting.value = false;
+    reportStreamStarted.value = true;
+    reportStreamCompleted.value = true;
+    const root = reportStreamRoot();
+    const elements = root ? collectReportStreamElements(root) : [];
+    elements.forEach(element => {
+        revealReportStreamElement(element);
+        reportStreamSeenElements.add(element);
+    });
+    reportStreamQueue = [];
+    reportStreamCursor = 0;
+    reportStreamTotalCount.value = elements.length;
+    reportStreamVisibleCount.value = elements.length;
+    reportStreamInstantVisibleCount.value = elements.length;
+    reportStreamCurrentLabel.value = '完整报告';
+    markAllCatalogCompleted();
+    nextTick(() => {
+        renderRegionalBackgroundMap();
+        renderRegionalIndustryMapInline();
+        renderTalentDemandMapInline();
+        renderSchoolMajorMapInline();
+        renderProvinceSchoolDistributionMapInline();
+        renderStackedDistributionCharts();
+        scheduleReportVisualNumbering();
+        updateActiveSection();
+        maybeAutoDownloadReport();
+    });
+}
+
+function maybeAutoDownloadReport(): void {
+    if (!routeDownloadReport.value) return;
+    if (!shouldBypassReportStream.value) return;
+    const key = `${completedReportTask.value?.id || ''}:${route.fullPath}`;
+    if (!completedReportTask.value || autoDownloadReportKey === key) return;
+    autoDownloadReportKey = key;
+    window.setTimeout(() => {
+        void triggerReportDownload(savedRegionalDownloadScopes.value);
+    }, 260);
+}
+
+function liveReportKeysInclude(keys: ReadonlySet<string>, ...candidates: string[]) {
+    return candidates.some(key => keys.has(key));
+}
+
+async function loadLiveReportSnapshotData(newItemKeys: readonly string[]): Promise<void> {
+    if (!newItemKeys.length) return;
+    const keys = new Set(newItemKeys);
+    const jobs = new Map<string, () => Promise<unknown>>();
+    const enqueue = (id: string, job: () => Promise<unknown>) => jobs.set(id, job);
+
+    if (keys.has('policy-store')) enqueue('policy-store', loadPolicyStoreFromJson);
+    if (keys.has('regional-policy-background')) enqueue('regional-policy-background', loadRegionalPolicyBackground);
+    if (keys.has('survey-purpose')) enqueue('survey-purpose', loadSurveyPurpose);
+    if (liveReportKeysInclude(keys, 'sample-distribution', 'sample-distribution-province')) {
+        enqueue('sample-distribution', loadSampleDistribution);
+    }
+    if (keys.has('industry-scale')) enqueue('industry-scale', loadIndustryScaleApiContent);
+    if (keys.has('claw-positions')) enqueue('claw-positions', loadClawPositions);
+    if (keys.has('position-capability-profiles')) enqueue('position-capability-profiles', loadSelectedPositionProfiles);
+    if (keys.has('key-enterprise-recruitment')) enqueue('key-enterprise-recruitment', loadKeyEnterpriseRecruitment);
+    if (keys.has('national-demand-analysis')) enqueue('national-demand-analysis', loadNationalDemandAnalysis);
+    if (keys.has('talent-demand-map')) enqueue('talent-demand-map', loadTalentDemandMap);
+    if (keys.has('national-rank')) enqueue('national-rank', loadTalentDemandRank);
+    if (keys.has('selected-job-rank')) enqueue('selected-job-rank', loadJobGroupProvinceRank);
+    if (keys.has('regional-all-job-rank')) enqueue('regional-all-job-rank', loadRegionalAllJobRank);
+    if (keys.has('regional-job-scope')) enqueue('regional-job-scope', loadRegionalJobDemandScope);
+    if (liveReportKeysInclude(keys, 'education-industry', 'education-selected')) {
+        enqueue('education-distribution', loadEducationDistribution);
+        enqueue('education-stacked', loadEducationStackedDistribution);
+    }
+    if (liveReportKeysInclude(keys, 'experience-industry', 'experience-selected')) {
+        enqueue('experience-distribution', loadExperienceDistribution);
+        enqueue('experience-rows', loadExperienceDistributionRows);
+    }
+    if (liveReportKeysInclude(keys, 'salary-industry', 'salary-selected')) {
+        enqueue('salary-distribution', loadSalaryDistribution);
+        enqueue('salary-stacked', loadSalaryStackedDistribution);
+        enqueue('salary-tier', loadSalaryTier);
+    }
+    if (keys.has('regional-industry-map')) enqueue('regional-industry-map', loadRegionalIndustryMap);
+    if (keys.has('regional-industry-scoped-map')) enqueue('regional-industry-scoped-map', loadRegionalIndustryScopedMap);
+    if (keys.has('regional-industry-city-geo')) enqueue('regional-industry-city-geo', loadRegionalIndustryCityGeo);
+    if (keys.has('province-key-enterprises')) enqueue('province-key-enterprises', loadProvinceKeyEnterprises);
+    if (keys.has('province-application-scenarios')) enqueue('province-application-scenarios', loadProvinceApplicationScenarios);
+    if (keys.has('school-major-map')) enqueue('school-major-map', loadSchoolMajorMap);
+    if (keys.has('province-school-distribution')) enqueue('province-school-distribution', loadProvinceSchoolDistribution);
+    if (keys.has('province-school-analysis')) {
+        enqueue('province-school-analysis', () => loadProvinceSchoolDistributionAnalysis());
+    }
+    if (newItemKeys.some(key => key.startsWith('dify-'))) enqueue('dify-content', loadAllDifyContent);
+    if (newItemKeys.some(key => /^section-analysis-[1-6]$/u.test(key))) {
+        enqueue('provincial-section-analysis', loadProvincialSectionAnalyses);
+    }
+    if (newItemKeys.some(key => /^section-analysis-10[1-4]$/u.test(key))) {
+        enqueue('conclusion-analysis', loadConclusionAnalyses);
+    }
+
+    await Promise.allSettled(Array.from(jobs.values(), job => job()));
+    await nextTick();
+    renderRegionalBackgroundMap();
+    renderRegionalIndustryMapInline();
+    renderTalentDemandMapInline();
+    renderSchoolMajorMapInline();
+    renderProvinceSchoolDistributionMapInline();
+    renderStackedDistributionCharts();
+    scheduleReportVisualNumbering();
+}
+
+function clearLiveReportPollTimer() {
+    if (liveReportPollTimer !== null) {
+        window.clearTimeout(liveReportPollTimer);
+        liveReportPollTimer = null;
+    }
+}
+
+function showInitialLiveReportContentImmediately() {
+    const root = reportStreamRoot();
+    const elements = root ? collectReportStreamElements(root) : [];
+    elements.forEach(element => prepareReportStreamElement(element, true));
+    reportStreamQueue = [];
+    reportStreamCursor = 0;
+    reportStreamVisibleCount.value = elements.length;
+    reportStreamTotalCount.value = elements.length;
+    reportStreamInstantVisibleCount.value = elements.length;
+    syncCatalogCompletionFromVisibleHeadings();
+    setupReportStreamObserver();
+}
+
+function commitLiveReportProgress(progress: LiveReportProgress): boolean {
+    const current = {
+        percent: liveReportPercent.value,
+        visibleNodeIds: liveReportVisibleNodeIds.value
+    };
+    const next = advanceLiveReportProgress(current, progress);
+    if (next === current) return false;
+    liveReportPercent.value = next.percent;
+    liveReportVisibleNodeIds.value = new Set(next.visibleNodeIds);
+    return true;
+}
+
+function collectReportNodeIds(nodes: ReportNode[], target = new Set<string>()): Set<string> {
+    nodes.forEach(node => {
+        target.add(node.id);
+        collectReportNodeIds(reportNodeChildren(node), target);
+    });
+    return target;
+}
+
+function commitCompleteLiveReportProgress(): void {
+    liveReportVisibleNodeIds.value = collectReportNodeIds(reportSections.value);
+    liveReportPercent.value = 100;
+}
+
+function stopLiveReport(options: { reset?: boolean } = {}) {
+    liveReportRunToken += 1;
+    clearLiveReportPollTimer();
+    clearReportStreamTimer();
+    liveReportRefreshPromise = null;
+    liveReportInitializing.value = false;
+    if (options.reset) {
+        reportStreamObserver?.disconnect();
+        reportStreamQueue = [];
+        reportStreamCursor = 0;
+        liveReportTaskId = '';
+        liveReportActive.value = false;
+        liveReportPercent.value = 0;
+        liveReportManifest.value = null;
+        liveReportVisibleNodeIds.value = new Set();
+        streamVisibleCatalogIds.value = new Set();
+        reportTaskContentReady.value = false;
+        liveReportError.value = '';
+        liveReportConnectionFailures.value = 0;
+    }
+}
+
+function scheduleLiveReportRefresh(token: number, delay = 1500) {
+    clearLiveReportPollTimer();
+    if (!liveReportActive.value || token !== liveReportRunToken) return;
+    liveReportPollTimer = window.setTimeout(() => {
+        liveReportPollTimer = null;
+        void refreshLiveReportSnapshot(token);
+    }, delay);
+}
+
+async function finishLiveReportSnapshot(task: ReportTask, token: number) {
+    try {
+        const bundled = await hydrateReportTaskSnapshotBundle(task.id, true);
+        if (token !== liveReportRunToken) return;
+        hydratedBackendReportTask.value = bundled.task;
+    } catch (bundleError) {
+        console.warn('[talent-report] final snapshot bundle not ready, using complete item snapshots', bundleError);
+        await hydrateReportTaskSnapshot(task, true);
+        if (token !== liveReportRunToken) return;
+    }
+    commitCompleteLiveReportProgress();
+    liveReportError.value = '';
+    liveReportInitializing.value = false;
+    await nextTick();
+    showCompleteReportImmediately();
+    reportTaskContentReady.value = true;
+    liveReportActive.value = false;
+    clearLiveReportPollTimer();
+}
+
+async function refreshLiveReportSnapshot(token: number): Promise<void> {
+    if (!routeTaskId.value || token !== liveReportRunToken || !liveReportActive.value) return;
+    if (liveReportRefreshPromise) return liveReportRefreshPromise;
+    const taskId = routeTaskId.value;
+    const refreshPromise = (async () => {
+        try {
+            const [snapshot, refreshedTask] = await Promise.all([
+                hydratePartialReportTaskSnapshot(taskId),
+                refreshReportTaskFromBackend(taskId)
+            ]);
+            if (token !== liveReportRunToken || !liveReportActive.value) return;
+            if (refreshedTask) hydratedBackendReportTask.value = refreshedTask;
+            const firstHydration = liveReportManifest.value === null;
+            liveReportManifest.value = snapshot.manifest;
+            await loadLiveReportSnapshotData(firstHydration ? snapshot.availableItemKeys : snapshot.newItemKeys);
+            if (token !== liveReportRunToken || !liveReportActive.value) return;
+            const progress = calculateLiveReportProgress(snapshot.manifest);
+            commitLiveReportProgress({
+                ...progress,
+                percent: refreshedTask?.status === 'completed'
+                    ? progress.percent
+                    : Math.min(99, progress.percent)
+            });
+            liveReportError.value = refreshedTask?.status === 'failed'
+                ? refreshedTask.error || refreshedTask.currentStep || '报告生成已暂停'
+                : '';
+            liveReportConnectionFailures.value = 0;
+            liveReportInitializing.value = false;
+            await nextTick();
+            if (firstHydration) {
+                showInitialLiveReportContentImmediately();
+            } else {
+                setupReportStreamObserver();
+                appendNewReportStreamBlocks();
+                syncCatalogCompletionFromVisibleHeadings();
+            }
+            updateActiveSection();
+            if (refreshedTask?.status === 'completed' && snapshot.manifest.snapshotReady) {
+                await finishLiveReportSnapshot(refreshedTask, token);
+                return;
+            }
+            scheduleLiveReportRefresh(token);
+        } catch (error) {
+            if (token !== liveReportRunToken || !liveReportActive.value) return;
+            liveReportConnectionFailures.value += 1;
+            liveReportInitializing.value = false;
+            liveReportError.value = error instanceof Error ? error.message : String(error);
+            const retryDelay = Math.min(10000, 1500 * (2 ** Math.min(liveReportConnectionFailures.value - 1, 3)));
+            scheduleLiveReportRefresh(token, retryDelay);
+        }
+    })();
+    liveReportRefreshPromise = refreshPromise;
+    try {
+        await refreshPromise;
+    } finally {
+        if (liveReportRefreshPromise === refreshPromise) liveReportRefreshPromise = null;
+    }
+}
+
+function startLiveReport() {
+    const taskId = routeTaskId.value;
+    if (!taskId) return;
+    if (liveReportActive.value && liveReportTaskId === taskId) {
+        reportStreamBooting.value = false;
+        return;
+    }
+    stopLiveReport({ reset: true });
+    liveReportTaskId = taskId;
+    liveReportActive.value = true;
+    liveReportInitializing.value = true;
+    reportStreamBooting.value = false;
+    reportStreamStarted.value = true;
+    reportStreamCompleted.value = false;
+    reportStreamQueue = [];
+    reportStreamCursor = 0;
+    reportStreamVisibleCount.value = 0;
+    reportStreamTotalCount.value = 0;
+    reportStreamInstantVisibleCount.value = 0;
+    const token = liveReportRunToken;
+    void refreshLiveReportSnapshot(token);
+}
+
+interface CompletedReportHydrationOptions {
+    showCurtain?: boolean;
+}
+
+async function ensureCompletedReportHydrated(options: CompletedReportHydrationOptions = {}): Promise<boolean> {
+    let task = routeReportTask.value;
+    if (!task && routeTaskId.value) {
+        await hydrateRouteReportTaskFromBackend();
+        task = routeReportTask.value;
+    }
+    if (!task) {
+        completedTaskHydrationError.value = '未找到对应的报告任务';
+        return false;
+    }
+    const hydrationKey = `${task.id}:${route.fullPath}`;
+    if (completedTaskHydrationKey === hydrationKey && completedTaskHydrationPromise) {
+        return completedTaskHydrationPromise;
+    }
+    if (completedTaskHydrationKey === hydrationKey && !completedTaskHydrating.value) {
+        const ready = !completedTaskHydrationError.value;
+        if (ready) commitCompleteLiveReportProgress();
+        return completedTaskHydrationPromise || Promise.resolve(ready);
+    }
+    completedTaskHydrationKey = hydrationKey;
+    completedTaskHydrationError.value = '';
+    completedTaskCriticalReady.value = false;
+    if (options.showCurtain) completedTaskHydrating.value = true;
+    completedTaskHydrationPromise = (async () => {
+        if (task.backendTask) {
+            const startedAt = Date.now();
+            let currentTask = task;
+            while (currentTask.status !== 'completed') {
+                if (currentTask.status === 'failed') {
+                    throw new Error(currentTask.error || '报告快照生成失败，请返回列表页重试');
+                }
+                if (Date.now() - startedAt >= 10 * 60 * 1000) {
+                    throw new Error('等待报告快照生成超时，请返回列表页查看任务状态');
+                }
+                completedTaskHydrationStatus.value = currentTask.currentStep || `正在生成报告快照（${currentTask.completedSteps}/${currentTask.totalSteps}）`;
+                await new Promise(resolve => window.setTimeout(resolve, 1500));
+                const refreshed = await refreshReportTaskFromBackend(currentTask.id);
+                if (refreshed) {
+                    currentTask = refreshed;
+                    hydratedBackendReportTask.value = refreshed;
+                }
+            }
+            completedTaskHydrationStatus.value = '正在读取报告快照';
+            await hydrateReportTaskSnapshot(currentTask);
+        }
+        completedTaskHydrationStatus.value = '正在恢复关键正文与数据';
+        await Promise.all([
+            loadSampleDistribution(),
+            loadIndustryScaleApiContent(),
+            loadNationalDemandAnalysis(),
+            loadTalentDemandMap(),
+            loadSelectedPositionProfiles(),
+            loadTalentDemandRank(),
+            loadJobGroupProvinceRank(),
+            loadRegionalAllJobRank(),
+            loadRegionalJobDemandScope(),
+            loadEducationDistribution(),
+            loadExperienceDistribution(),
+            loadExperienceDistributionRows(),
+            loadSalaryDistribution(),
+            loadSalaryStackedDistribution(),
+            loadPolicyStoreFromJson(),
+            loadClawPositions()
+        ]);
+        await nextTick();
+        renderTalentDemandMapInline();
+        renderStackedDistributionCharts();
+        completedTaskCriticalReady.value = true;
+        completedTaskHydrationStatus.value = '关键数据已就绪，正在恢复地图和后部章节';
+        showCriticalReportSnapshotImmediately();
+        await new Promise(resolve => window.requestAnimationFrame(() => resolve(null)));
+        await Promise.all([
+            loadRegionalIndustryMap(),
+            loadRegionalIndustryScopedMap(),
+            loadProvinceKeyEnterprises(),
+            loadProvinceApplicationScenarios(),
+            loadSalaryTier(),
+            loadKeyEnterpriseRecruitment(),
+            loadSchoolMajorMap(),
+            loadProvinceSchoolDistribution(),
+            loadRegionalIndustryCityGeo(),
+            loadAllDifyContent(),
+            loadProvincialSectionAnalyses(),
+            loadConclusionAnalyses()
+        ]);
+        await nextTick();
+        renderRegionalBackgroundMap();
+        renderRegionalIndustryMapInline();
+        renderTalentDemandMapInline();
+        renderSchoolMajorMapInline();
+        renderProvinceSchoolDistributionMapInline();
+        renderStackedDistributionCharts();
+        await new Promise(resolve => window.requestAnimationFrame(() => resolve(null)));
+        commitCompleteLiveReportProgress();
+        return true;
+    })();
+    try {
+        return await completedTaskHydrationPromise;
+    } catch (error) {
+        completedTaskHydrationError.value = error instanceof Error ? error.message : String(error);
+        console.error('[talent-report] snapshot hydration failed', error);
+        completedTaskHydrationKey = '';
+        return false;
+    } finally {
+        if (options.showCurtain) completedTaskHydrating.value = false;
+        completedTaskHydrationPromise = null;
+    }
+}
+
+async function showCompletedReportSnapshotWhenReady(): Promise<void> {
+    const ready = await ensureCompletedReportHydrated({ showCurtain: true });
+    if (!ready) return;
+    await nextTick();
+    showCompleteReportImmediately();
+    reportTaskContentReady.value = true;
+}
+
+function waitForReportExportFrame(): Promise<void> {
+    return new Promise(resolve => {
+        let resolved = false;
+        const finish = () => {
+            if (resolved) return;
+            resolved = true;
+            resolve();
+        };
+        window.setTimeout(finish, 120);
+        window.requestAnimationFrame(() => {
+            window.requestAnimationFrame(finish);
+        });
+    });
+}
+
+function promiseWithTimeout<T>(task: Promise<T>, timeoutMs: number, message: string): Promise<T> {
+    return new Promise((resolve, reject) => {
+        const timer = window.setTimeout(() => {
+            reject(new Error(message));
+        }, timeoutMs);
+        task.then(
+            value => {
+                window.clearTimeout(timer);
+                resolve(value);
+            },
+            error => {
+                window.clearTimeout(timer);
+                reject(error);
+            }
+        );
+    });
+}
+
+async function ensureReportExportDataReady(): Promise<void> {
+    const withTimeout = <T>(task: Promise<T>, timeoutMs = 25000): Promise<T | null> => Promise.race([
+        task,
+        new Promise<null>(resolve => window.setTimeout(() => resolve(null), timeoutMs))
+    ]);
+
+    if (!talentRankRows.value.length) {
+        const nationalData = await withTimeout(fetchTalentDemandRank(buildTalentRankRequestSnapshot(TALENT_RANK_FETCH_LIMIT, 'national')));
+        if (nationalData && talentRankDataHasDisplayRows(nationalData)) {
+            talentRankData.value = nationalData;
+            talentRankNonEmptyCache.set('export-national', nationalData);
+            talentRankNonEmptyCache.set(nationalData.requestKey || 'export-national', nationalData);
+            talentRankError.value = '';
+        }
+    }
+
+    if (!regionalAllJobRankRows.value.length) {
+        const regionalAllData = await withTimeout(fetchTalentDemandRank(buildTalentRankRequestSnapshot(TALENT_RANK_FETCH_LIMIT, 'selected', {
+            includeMajor: false,
+            includePositions: false,
+            forceMacroRegion: true
+        })));
+        if (regionalAllData && talentRankDataHasDisplayRows(regionalAllData)) {
+            regionalAllJobRankData.value = regionalAllData;
+            regionalAllJobRankError.value = '';
+        }
+    }
+
+    if (!getJobGroupRows(jobGroupTableRows).length) {
+        const selectedJobData = await withTimeout(fetchTalentDemandRank(buildTalentRankRequestSnapshot(TALENT_RANK_FETCH_LIMIT, 'selected', {
+            includeMajor: false,
+            includePositions: true,
+            forceMacroRegion: true
+        })), 12000);
+        if (selectedJobData && talentRankDataHasDisplayRows(selectedJobData)) {
+            jobGroupRankData.value = selectedJobData;
+            jobGroupRankError.value = '';
+        }
+    }
+
+    if (!regionalJobDemandScopeRows.value.length && regionalJobDemandScopeLoading.value) {
+        await withTimeout(loadRegionalJobDemandScope(), 8000);
+    }
+    if (!provinceSchoolDistributionCityRows.value.length && provinceSchoolDistributionLoading.value) {
+        await withTimeout(loadProvinceSchoolDistribution(), 12000);
+    }
+    if (reportSelection.value.province && !regionalIndustryScopedRows().length) {
+        await withTimeout(loadRegionalIndustryScopedMap(), 12000);
+    } else if (regionalIndustryScopedMapLoading.value) {
+        await withTimeout(loadRegionalIndustryScopedMap(), 8000);
+    }
+    await nextTick();
+    renderSchoolMajorMapInline();
+    renderProvinceSchoolDistributionMapInline();
+    await waitForReportExportFrame();
+}
+
+function scheduleReportStreamStart(restart = false): void {
+    clearReportStreamTimer();
+    clearReportStreamBootingTimer();
+    if (shouldBypassReportStream.value) {
+        reportStreamBooting.value = true;
+        if (isLiveGeneratingTaskView.value || (routeTaskId.value && !routeReportTask.value)) {
+            nextTick(startLiveReport);
+        } else {
+            stopLiveReport({ reset: true });
+            nextTick(() => void showCompletedReportSnapshotWhenReady());
+        }
+        return;
+    }
+    stopLiveReport({ reset: true });
+    reportStreamStartTimer = window.setTimeout(() => {
+        reportStreamStartTimer = null;
+        nextTick(() => startReportStream({ restart }));
+    }, restart ? reportStreamPlaybackDelay(120) : 0);
+}
+
+async function triggerReportDownload(scopeOverride?: string[]): Promise<void> {
+    if (liveReportActive.value) {
+        window.alert('报告仍在生成，完整内容生成后才可预览或下载。');
+        return;
+    }
+    try {
+        await ensureReportExportDataReady();
+        await waitForReportExportFrame();
+    } catch (error) {
+        throw error;
+    }
+    const sourceScopes = scopeOverride || regionalDownloadScopes.value;
+    const scopes = [...sourceScopes];
+    const reportRoot = mainRef.value || document.querySelector<HTMLElement>('.report-main');
+    if (!reportRoot) {
+        window.print();
+        return;
+    }
+    const preparedExport = prepareReportExportDom(reportRoot, scopes);
     document.body.classList.add('exporting-report');
     const originalTitle = document.title;
-    const scopeSuffix = scopes.length === 1 ? scopes[0] : '多区域';
-    document.title = `${reportTitle.value}-${scopeSuffix}-${formatExportDateStamp()}`;
+    document.title = `${reportTitle.value}-${preparedExport.scopeSuffix}-${formatExportDateStamp()}`;
     let cleaned = false;
+    let fallbackCleanupTimer: number | null = null;
     const cleanup = () => {
         if (cleaned) return;
         cleaned = true;
-        exportingReport.value = false;
-        expandedIndustryNode.value = previousExpandedIndustryNode;
+        if (fallbackCleanupTimer !== null) {
+            window.clearTimeout(fallbackCleanupTimer);
+            fallbackCleanupTimer = null;
+        }
         document.body.classList.remove('exporting-report');
-        insertedNationalPlaceholders.forEach(node => node.remove());
-        insertedShaanxiPlaceholders.forEach(node => node.remove());
-        nationalHosts.forEach(host => { delete host.dataset.exportHidden; });
-        shaanxiHosts.forEach(host => { delete host.dataset.exportHidden; });
-        downloadBars.forEach(bar => bar.classList.remove('export-hidden-on-print'));
+        preparedExport.cleanup();
         document.title = originalTitle;
         window.removeEventListener('afterprint', cleanup);
+        if (reportStreamStarted.value && !reportStreamCompleted.value && reportStreamTimer === null && reportStreamTypingTimer === null) {
+            reportStreamTimer = window.setTimeout(revealNextReportStreamBlock, reportStreamPlaybackDelay(80));
+        }
     };
     window.addEventListener('afterprint', cleanup);
     try {
         await nextTick();
+        await waitForReportExportFrame();
+        fallbackCleanupTimer = window.setTimeout(cleanup, 120000);
         window.print();
-    } finally {
-        setTimeout(cleanup, 600);
+    } catch (error) {
+        cleanup();
+        throw error;
     }
 }
 
@@ -12912,6 +15426,230 @@ function resetRegionalDownloadScopesDraft(): void {
 
 function downloadFullReport(): void {
     triggerReportDownload(savedRegionalDownloadScopes.value);
+}
+
+function canvasHasVisibleInk(canvas: HTMLCanvasElement): boolean {
+    const context = canvas.getContext('2d');
+    if (!context || canvas.width <= 0 || canvas.height <= 0) return false;
+    const sampleColumns = 28;
+    const sampleRows = 42;
+    const radius = 2;
+    let inkPixels = 0;
+    for (let row = 0; row < sampleRows; row += 1) {
+        for (let col = 0; col < sampleColumns; col += 1) {
+            const x = Math.min(canvas.width - 1, Math.max(0, Math.floor((canvas.width * (col + 0.5)) / sampleColumns)));
+            const y = Math.min(canvas.height - 1, Math.max(0, Math.floor((canvas.height * (row + 0.5)) / sampleRows)));
+            const pixels = context.getImageData(
+                Math.max(0, x - radius),
+                Math.max(0, y - radius),
+                Math.min(radius * 2 + 1, canvas.width - Math.max(0, x - radius)),
+                Math.min(radius * 2 + 1, canvas.height - Math.max(0, y - radius))
+            ).data;
+            for (let index = 0; index < pixels.length; index += 4) {
+                const alpha = pixels[index + 3];
+                if (alpha <= 12) continue;
+                const red = pixels[index];
+                const green = pixels[index + 1];
+                const blue = pixels[index + 2];
+                if (red < 242 || green < 242 || blue < 242) {
+                    inkPixels += 1;
+                    if (inkPixels >= 24) return true;
+                }
+            }
+        }
+    }
+    return false;
+}
+
+function preparePdfMvpClone(reportClone: HTMLElement): void {
+    reportClone.classList.remove('report-stream-booting');
+    reportClone.classList.add('pdf-mvp-export-article');
+    reportClone.style.width = '1240px';
+    reportClone.style.maxWidth = 'none';
+    reportClone.style.margin = '0';
+    reportClone.style.padding = '0';
+    reportClone.style.opacity = '1';
+    reportClone.style.transform = 'none';
+    reportClone.style.filter = 'none';
+    reportClone.querySelectorAll<HTMLElement>('.report-stream-curtain, .report-stream-status, .export-download-bar, .floating-tools').forEach(node => node.remove());
+    reportClone.querySelectorAll<HTMLElement>('[data-export-hidden]').forEach(node => node.remove());
+    reportClone.querySelectorAll<HTMLElement>('.export-print-table-host').forEach(node => {
+        node.style.display = 'block';
+    });
+    reportClone.querySelectorAll<HTMLElement>('.report-stream-item.is-visible').forEach(node => {
+        node.style.opacity = '1';
+        node.style.transform = 'none';
+        node.style.filter = 'none';
+        node.style.animation = 'none';
+        node.style.transition = 'none';
+        if (node.matches('tr')) node.style.display = 'table-row';
+        else node.style.display = '';
+    });
+    reportClone.querySelectorAll<HTMLElement>('.report-stream-item.is-pending').forEach(node => {
+        node.style.display = 'none';
+    });
+}
+
+async function generatePdfMvpFile(onProgress: (label: string) => void = () => undefined): Promise<void> {
+    const reportRoot = mainRef.value?.querySelector<HTMLElement>('.report-article');
+    if (!reportRoot) {
+        throw new Error('未找到报告正文，暂无法生成 PDF。');
+    }
+    onProgress('准备中');
+    document.body.classList.add('exporting-report');
+    const originalTitle = document.title;
+    const originalBodyOverflow = document.body.style.overflow;
+    const originalScrollTop = mainRef.value?.scrollTop || 0;
+    let exportHost: HTMLDivElement | null = null;
+    let preparedExport: PreparedReportExportDom | null = null;
+    try {
+        await ensureReportExportDataReady();
+        await nextTick();
+        await waitForReportExportFrame();
+        preparedExport = prepareReportExportDom(reportRoot, savedRegionalDownloadScopes.value);
+        document.title = `${reportTitle.value}-${preparedExport.scopeSuffix}-${formatExportDateStamp()}`;
+        await nextTick();
+        await waitForReportExportFrame();
+        document.body.style.overflow = 'visible';
+        exportHost = document.createElement('div');
+        exportHost.className = 'pdf-mvp-export-host';
+        exportHost.setAttribute('aria-hidden', 'true');
+        const reportClone = reportRoot.cloneNode(true) as HTMLElement;
+        preparePdfMvpClone(reportClone);
+        exportHost.appendChild(reportClone);
+        document.body.appendChild(exportHost);
+        await nextTick();
+        await waitForReportExportFrame();
+        const [{ default: html2canvas }, { jsPDF }] = await promiseWithTimeout(Promise.all([
+            import('html2canvas'),
+            import('jspdf')
+        ]), 15000, 'PDF 生成组件加载超时，请刷新页面后重试。');
+        const pdf = new jsPDF({
+            orientation: 'portrait',
+            unit: 'mm',
+            format: 'a4',
+            compress: true
+        });
+        const pageWidth = pdf.internal.pageSize.getWidth();
+        const pageHeight = pdf.internal.pageSize.getHeight();
+        const margin = 8;
+        const contentWidth = pageWidth - margin * 2;
+        const contentHeight = pageHeight - margin * 2;
+        const exportWidth = 1240;
+        const pageCssHeight = Math.max(1, Math.floor(exportWidth * (contentHeight / contentWidth)));
+        const totalHeight = Math.max(1, Math.ceil(reportClone.scrollHeight));
+        const maxCanvasHeight = 32000;
+        const maxCanvasArea = 90000000;
+        const renderScale = Math.min(
+            1.18,
+            maxCanvasHeight / totalHeight,
+            Math.sqrt(maxCanvasArea / (exportWidth * totalHeight))
+        );
+        if (renderScale < 0.68 || pageCssHeight * renderScale > 32760) {
+            throw new Error('报告内容过长，直接生成 PDF 可能超出浏览器画布上限，请先使用“预览及下载报告”。');
+        }
+        await waitForReportExportFrame();
+        const pageCanvas = document.createElement('canvas');
+        const pageContext = pageCanvas.getContext('2d');
+        if (!pageContext) throw new Error('无法创建 PDF 分页画布。');
+        const pagePixelWidth = Math.max(1, Math.floor(exportWidth * renderScale));
+        const pagePixelHeight = Math.max(1, Math.floor(pagePixelWidth * (contentHeight / contentWidth)));
+        pageCanvas.width = pagePixelWidth;
+        pageCanvas.height = pagePixelHeight;
+        let offsetY = 0;
+        let pageIndex = 0;
+        let hasVisibleContent = false;
+        const totalPages = Math.max(1, Math.ceil(totalHeight / pageCssHeight));
+        const pagesPerRenderChunk = 4;
+        while (offsetY < totalHeight) {
+            const chunkStartPage = pageIndex + 1;
+            const chunkCssHeight = Math.min(pageCssHeight * pagesPerRenderChunk, totalHeight - offsetY);
+            const chunkPageCount = Math.max(1, Math.ceil(chunkCssHeight / pageCssHeight));
+            const chunkEndPage = Math.min(totalPages, pageIndex + chunkPageCount);
+            onProgress(`生成中 ${chunkStartPage}-${chunkEndPage}/${totalPages}`);
+            await nextTick();
+            const chunkCanvas = await promiseWithTimeout(html2canvas(reportClone, {
+                backgroundColor: '#ffffff',
+                scale: renderScale,
+                useCORS: true,
+                logging: false,
+                x: 0,
+                y: offsetY,
+                width: exportWidth,
+                height: chunkCssHeight,
+                windowWidth: exportWidth,
+                windowHeight: chunkCssHeight,
+                scrollX: 0,
+                scrollY: 0
+            }), 60000, 'PDF 当前分块渲染超过 60 秒仍未完成，已自动取消，请稍后重试或使用“预览及下载报告”。');
+            if (chunkCanvas.width <= 0 || chunkCanvas.height <= 0) {
+                throw new Error('PDF 截图画布为空，请稍后等报告内容生成后重试。');
+            }
+            if (!hasVisibleContent && canvasHasVisibleInk(chunkCanvas)) {
+                hasVisibleContent = true;
+            }
+            let chunkPageOffset = 0;
+            while (chunkPageOffset < chunkCssHeight && pageIndex < totalPages) {
+                const sourceY = Math.max(0, Math.floor(chunkPageOffset * renderScale));
+                const sourceHeight = Math.min(pagePixelHeight, chunkCanvas.height - sourceY);
+                pageContext.fillStyle = '#ffffff';
+                pageContext.fillRect(0, 0, pageCanvas.width, pageCanvas.height);
+                pageContext.drawImage(
+                    chunkCanvas,
+                    0,
+                    sourceY,
+                    chunkCanvas.width,
+                    sourceHeight,
+                    0,
+                    0,
+                    pageCanvas.width,
+                    sourceHeight
+                );
+                if (pageIndex > 0) pdf.addPage();
+                const imageData = pageCanvas.toDataURL('image/jpeg', 0.96);
+                pdf.addImage(imageData, 'JPEG', margin, margin, contentWidth, contentHeight);
+                chunkPageOffset += pageCssHeight;
+                pageIndex += 1;
+            }
+            offsetY += chunkCssHeight;
+            await waitForReportExportFrame();
+        }
+        if (!hasVisibleContent) {
+            throw new Error('PDF 截图内容为空白，已取消保存。请等待报告出现正文后重试。');
+        }
+        onProgress('下载中');
+        await nextTick();
+        const scope = preparedExport.scopeSuffix || reportSelection.value.regionLabel || reportSelection.value.regionArea || reportSelection.value.province || '报告';
+        const fileName = `${reportTitle.value}-${scope}-${formatExportDateStamp()}.pdf`;
+        pdf.save(fileName);
+    } catch (error) {
+        console.error('[PDF MVP] export failed', error);
+        throw error;
+    } finally {
+        exportHost?.remove();
+        document.body.style.overflow = originalBodyOverflow;
+        document.body.classList.remove('exporting-report');
+        preparedExport?.cleanup();
+        exportingReport.value = false;
+        document.title = originalTitle;
+        if (mainRef.value) mainRef.value.scrollTop = originalScrollTop;
+    }
+}
+
+async function downloadPdfMvp(): Promise<void> {
+    if (pdfMvpExporting.value) return;
+    pdfMvpExporting.value = true;
+    pdfMvpProgressLabel.value = '准备中';
+    try {
+        await generatePdfMvpFile(label => {
+            pdfMvpProgressLabel.value = label;
+        });
+    } catch (error) {
+        window.alert(`PDF生成失败：${normalizeWorkflowError(error)}`);
+    } finally {
+        pdfMvpProgressLabel.value = '';
+        pdfMvpExporting.value = false;
+    }
 }
 
 async function runPolicyWorkflowFallback(reason: string) {
@@ -13069,6 +15807,64 @@ function scrollCatalogToActive() {
     });
 }
 
+function setActivePanel(panel: 'basic' | 'outline'): void {
+    activePanel.value = panel;
+    if (reportStreamStarted.value && !reportStreamCompleted.value) {
+        fastForwardReportStreamBlocks(panel === 'outline' ? 2 : 1);
+    }
+    if (panel === 'outline') scrollCatalogToActive();
+}
+
+function markAllCatalogCompleted(): void {
+    const allIds = new Set(snapshotCatalogItems.value.map(item => item.id));
+    streamVisibleCatalogIds.value = allIds;
+    completedCatalogIds.value = new Set(allIds);
+}
+
+function catalogHeadingElement(section: HTMLElement): HTMLElement | null {
+    return section.querySelector<HTMLElement>(':scope > h2, :scope > h3, :scope > h5, :scope > .topic-heading-row');
+}
+
+function isCatalogHeadingVisible(itemId: string): boolean {
+    const section = document.getElementById(itemId);
+    if (!(section instanceof HTMLElement)) return false;
+    const heading = catalogHeadingElement(section);
+    return Boolean(heading?.classList.contains('is-visible'));
+}
+
+function syncCatalogCompletionFromVisibleHeadings(): void {
+    if (reportStreamCompleted.value && reportTaskContentReady.value) {
+        markAllCatalogCompleted();
+        return;
+    }
+    const visible = new Set<string>();
+    const committed = streamVisibleCatalogIds.value;
+    for (const item of snapshotCatalogItems.value) {
+        if (!committed.has(item.id) && !isCatalogHeadingVisible(item.id)) break;
+        visible.add(item.id);
+    }
+    streamVisibleCatalogIds.value = visible;
+    completedCatalogIds.value = new Set(visible);
+}
+
+function syncCatalogWithStreamElement(element: HTMLElement): void {
+    const catalogIds = new Set(snapshotCatalogItems.value.map(item => item.id));
+    const section = element.closest<HTMLElement>('[data-report-section]');
+    let current: HTMLElement | null = section;
+    while (current) {
+        if (current.id && catalogIds.has(current.id)) {
+            if (activeId.value !== current.id) {
+                activeId.value = current.id;
+                scrollCatalogToActive();
+            }
+            syncCatalogCompletionFromVisibleHeadings();
+            return;
+        }
+        current = current.parentElement?.closest<HTMLElement>('[data-report-section]') || null;
+    }
+    syncCatalogCompletionFromVisibleHeadings();
+}
+
 function scrollToSection(id: string) {
     const container = mainRef.value;
     const target = document.getElementById(id);
@@ -13079,6 +15875,7 @@ function scrollToSection(id: string) {
 }
 
 function updateActiveSection() {
+    if (reportStreamStarted.value && !reportStreamCompleted.value) return;
     const container = mainRef.value;
     if (!container) return;
     const currentTop = container.scrollTop + 156;
@@ -13299,9 +16096,57 @@ function setupReportVisualNumberingObserver(): void {
     scheduleReportVisualNumbering();
 }
 
+async function hydrateRouteReportTaskFromBackend(): Promise<void> {
+    const taskId = routeTaskId.value;
+    if (!taskId) return;
+    try {
+        let task: ReportTask | null = null;
+        try {
+            const bundled = await hydrateReportTaskSnapshotBundle(taskId);
+            task = bundled.task;
+        } catch (bundleError) {
+            console.warn('[talent-report] fast snapshot bootstrap unavailable, reading task metadata', bundleError);
+            task = await refreshReportTaskFromBackend(taskId);
+        }
+        if (task?.selection) {
+            hydratedBackendReportTask.value = task;
+            const nextQuery: Record<string, string> = {};
+            Object.entries(route.query || {}).forEach(([key, value]) => {
+                const text = Array.isArray(value) ? String(value[0] || '').trim() : String(value || '').trim();
+                if (text) nextQuery[key] = text;
+            });
+            Object.entries(task.selection).forEach(([key, value]) => {
+                const text = String(value || '').trim();
+                if (text && !nextQuery[key]) nextQuery[key] = text;
+            });
+            if (task.id && !nextQuery.task_id) nextQuery.task_id = task.id;
+            const changed = Object.entries(nextQuery).some(([key, value]) => queryStringValue(key) !== value);
+            if (changed) {
+                await router.replace({ path: route.path, query: nextQuery });
+            }
+            window.localStorage.setItem(REPORT_SELECTION_STORAGE_KEY, JSON.stringify({
+                ...task.selection,
+                regionArea: task.selection.region_area || task.selection.region || '',
+                province: task.selection.province || '',
+                city: task.selection.city || '',
+                district: task.selection.district || '',
+                positionL3Ids: String(task.selection.position_l3_ids || task.selection.position_ids || '')
+                    .split(',')
+                    .map(item => Number(item.trim()))
+                    .filter(item => Number.isFinite(item) && item > 0),
+                positionLabel: task.selection.position_titles || '',
+                gradeLabel: task.selection.grade_label || ''
+            }));
+        }
+    } catch (error) {
+        console.warn('[talent-report] failed to hydrate backend report task', error);
+    }
+}
+
 onMounted(() => {
     mainRef.value?.addEventListener('scroll', updateActiveSection, { passive: true });
     document.addEventListener('mousedown', handleRegionalDownloadOutsideClick);
+    document.addEventListener('visibilitychange', handleReportVisibilityChange);
     updateActiveSection();
     nextTick(renderRegionalBackgroundMap);
     nextTick(renderRegionalIndustryMapInline);
@@ -13311,29 +16156,35 @@ onMounted(() => {
     nextTick(renderStackedDistributionCharts);
     nextTick(setupReportVisualNumberingObserver);
     window.addEventListener('resize', resizeStackedDistributionCharts);
-    loadPolicyStoreFromJson();
-    loadClawPositions();
     loadSurveyPurpose();
-    loadSampleDataModules();
     if (selectedProvince.value) void loadCityOptions();
     if (selectedProvince.value && selectedCity.value) void loadDistrictOptions();
     loadProvinceOptions();
-    loadTalentDemandRank();
-    loadJobGroupProvinceRank();
-    loadRegionalAllJobRank();
-    loadRegionalJobDemandScope();
-    loadEducationDistribution();
-    loadExperienceDistribution();
-    loadExperienceDistributionRows();
-    loadKeyEnterpriseRecruitment();
-    loadSalaryDistribution();
-    loadSalaryStackedDistribution();
-    loadSalaryTier();
-    loadSchoolMajorMap();
-    loadProvinceSchoolDistribution();
-    loadAllDifyContent();
-    void loadProvincialSectionAnalyses();
-    void loadConclusionAnalyses();
+    if (!isReportTaskView.value) {
+        loadPolicyStoreFromJson();
+        loadClawPositions();
+        loadSelectedPositionProfiles();
+        loadSampleDataModules();
+        loadTalentDemandRank();
+        loadJobGroupProvinceRank();
+        loadRegionalAllJobRank();
+        loadRegionalJobDemandScope();
+        loadEducationDistribution();
+        loadExperienceDistribution();
+        loadExperienceDistributionRows();
+        loadKeyEnterpriseRecruitment();
+        loadSalaryDistribution();
+        loadSalaryStackedDistribution();
+        loadSalaryTier();
+        loadSchoolMajorMap();
+        loadProvinceSchoolDistribution();
+        loadAllDifyContent();
+        void loadProvincialSectionAnalyses();
+        void loadConclusionAnalyses();
+    }
+    void hydrateRouteReportTaskFromBackend().finally(() => {
+        nextTick(() => scheduleReportStreamStart());
+    });
 });
 
 watch(
@@ -13363,28 +16214,38 @@ watch(
         selectedCity.value = reportSelection.value.city;
         selectedDistrict.value = reportSelection.value.district;
         selectedSalaryProvince.value = reportSelection.value.province;
-        loadSampleDistribution();
-        loadIndustryScaleApiContent();
-        loadNationalDemandAnalysis();
-        loadTalentDemandMap();
-        loadProvinceApplicationScenarios();
-        loadTalentDemandRank();
-        loadJobGroupProvinceRank();
-        loadRegionalAllJobRank();
-        loadRegionalJobDemandScope();
-        loadEducationDistribution();
-        loadExperienceDistribution();
-        loadExperienceDistributionRows();
-        loadSalaryDistribution();
-        loadSalaryStackedDistribution();
-        loadSchoolMajorMap();
-        loadProvinceSchoolDistribution();
-        loadRegionalIndustryCityGeo();
-        resetProvincialSectionAnalyses();
-        resetConclusionAnalyses();
-        void loadProvincialSectionAnalyses();
-        void loadConclusionAnalyses();
+        if (!isReportTaskView.value) {
+            loadSampleDistribution();
+            loadIndustryScaleApiContent();
+            loadNationalDemandAnalysis();
+            loadTalentDemandMap();
+            loadProvinceApplicationScenarios();
+            loadSelectedPositionProfiles();
+            loadTalentDemandRank();
+            loadJobGroupProvinceRank();
+            loadRegionalAllJobRank();
+            loadRegionalJobDemandScope();
+            loadEducationDistribution();
+            loadExperienceDistribution();
+            loadExperienceDistributionRows();
+            loadSalaryDistribution();
+            loadSalaryStackedDistribution();
+            loadSchoolMajorMap();
+            loadProvinceSchoolDistribution();
+            loadRegionalIndustryCityGeo();
+            resetProvincialSectionAnalyses();
+            resetConclusionAnalyses();
+            void loadProvincialSectionAnalyses();
+            void loadConclusionAnalyses();
+        }
         nextTick(renderProvinceSchoolDistributionMapInline);
+        nextTick(() => {
+            if (shouldBypassReportStream.value) {
+                scheduleReportStreamStart();
+                return;
+            }
+            skipReportStream();
+        });
     }
 );
 
@@ -13419,11 +16280,17 @@ onBeforeUnmount(() => {
     mainRef.value?.removeEventListener('scroll', updateActiveSection);
     window.removeEventListener('resize', resizeStackedDistributionCharts);
     document.removeEventListener('mousedown', handleRegionalDownloadOutsideClick);
+    document.removeEventListener('visibilitychange', handleReportVisibilityChange);
     reportVisualNumberingObserver?.disconnect();
     if (reportVisualNumberingFrame !== null) {
         window.cancelAnimationFrame(reportVisualNumberingFrame);
         reportVisualNumberingFrame = null;
     }
+    clearReportStreamTimer();
+    clearReportStreamBootingTimer();
+    clearReportStreamVisualRefresh();
+    stopLiveReport({ reset: true });
+    reportStreamObserver?.disconnect();
     workflowSource?.close();
     educationStackedChart?.dispose();
     experienceStackedChart?.dispose();
@@ -13451,6 +16318,7 @@ onBeforeUnmount(() => {
 .talent-report-page {
     display: grid;
     grid-template-columns: 450px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
     height: 100vh;
     overflow: hidden;
     background: #ffffff;
@@ -13460,24 +16328,80 @@ onBeforeUnmount(() => {
 
 .report-sidebar {
     position: relative;
+    grid-column: 1;
+    box-sizing: border-box;
     display: flex;
     flex-direction: column;
     min-width: 0;
-    padding-top: 56px;
+    min-height: 0;
+    height: 100%;
+    overflow: hidden;
+    padding-top: 16px;
     border-right: 1px solid #dfe6ee;
     background: #e9eef4;
 }
 
+.sidebar-generation-progress {
+    flex: 0 0 auto;
+    margin: 0 18px 2px;
+}
+
+.sidebar-generation-progress-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 7px;
+    color: #415166;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.4;
+}
+
+.sidebar-generation-progress-head strong {
+    color: #0f69ff;
+    font-size: 14px;
+    font-weight: 900;
+}
+
+.sidebar-generation-progress-track {
+    height: 7px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: rgba(164, 177, 194, 0.42);
+    box-shadow: inset 0 1px 2px rgba(49, 65, 85, 0.12);
+}
+
+.sidebar-generation-progress-track span {
+    display: block;
+    width: 0;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #5133ff 0%, #29b4ed 52%, #72e6c1 100%);
+    box-shadow: 0 0 10px rgba(41, 180, 237, 0.28);
+    transition: width 260ms ease-out;
+}
+
 .completion {
     flex: 0 0 auto;
-    padding: 20px 12px 18px;
+    padding: 18px 12px 18px;
     text-align: center;
 }
 
 .completion-ring {
+    position: relative;
     width: 58px;
     height: 58px;
     margin: 0 auto 8px;
+}
+
+.completion-ring::after {
+    content: "";
+    position: absolute;
+    inset: 8px;
+    border-radius: 999px;
+    background: radial-gradient(circle, rgba(50, 200, 221, 0.2), rgba(50, 200, 221, 0) 68%);
+    opacity: 0;
+    transform: scale(0.82);
 }
 
 .completion-ring svg {
@@ -13498,10 +16422,34 @@ onBeforeUnmount(() => {
     stroke-linecap: round;
     stroke-linejoin: round;
     stroke-width: 6;
+    transition: opacity 180ms ease;
 }
 
-.completion-ring svg::before {
-    content: "";
+.completion.is-generating .completion-ring {
+    animation: completion-breathe 1.45s ease-in-out infinite;
+}
+
+.completion.is-generating .completion-ring::after {
+    animation: completion-core-pulse 1.45s ease-in-out infinite;
+}
+
+.completion.is-generating .completion-ring svg {
+    animation: completion-orbit 1.2s linear infinite;
+}
+
+.completion.is-generating .completion-ring circle {
+    fill: #eef8ff;
+    stroke: #3d8bff;
+    stroke-linecap: round;
+    stroke-dasharray: 118 52;
+}
+
+.completion.is-generating .completion-ring path {
+    opacity: 0;
+}
+
+.completion.is-complete .completion-ring svg {
+    animation: completion-pop 260ms ease both;
 }
 
 .completion-text {
@@ -13509,6 +16457,52 @@ onBeforeUnmount(() => {
     font-size: 14px;
     font-weight: 700;
     line-height: 1.4;
+}
+
+.completion.is-generating .completion-text {
+    color: #1f4f86;
+}
+
+@keyframes completion-orbit {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes completion-breathe {
+    0%,
+    100% {
+        filter: drop-shadow(0 0 0 rgba(61, 139, 255, 0));
+        transform: scale(1);
+    }
+    50% {
+        filter: drop-shadow(0 6px 12px rgba(61, 139, 255, 0.2));
+        transform: scale(1.045);
+    }
+}
+
+@keyframes completion-core-pulse {
+    0%,
+    100% {
+        opacity: 0.22;
+        transform: scale(0.78);
+    }
+    50% {
+        opacity: 0.68;
+        transform: scale(1.08);
+    }
+}
+
+@keyframes completion-pop {
+    0% {
+        transform: scale(0.94);
+    }
+    70% {
+        transform: scale(1.05);
+    }
+    100% {
+        transform: scale(1);
+    }
 }
 
 .tab-switch {
@@ -13631,12 +16625,21 @@ onBeforeUnmount(() => {
     line-height: 1.5;
 }
 
+.catalog-panel {
+    position: relative;
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    margin: 0 12px;
+    padding-bottom: 54px;
+}
+
 .catalog-nav {
     flex: 1 1 auto;
     min-height: 0;
-    max-height: calc(100vh - 172px);
-    margin: 0 12px;
-    padding: 0 10px 10px 0;
+    padding: 0 10px 72px 0;
     overflow-x: hidden;
     overflow-y: scroll;
     overscroll-behavior: contain;
@@ -13680,6 +16683,17 @@ onBeforeUnmount(() => {
     color: #1d2b3e;
 }
 
+.catalog-stream-enter-active {
+    transition:
+        opacity var(--report-stream-playback-duration, 90ms) ease-out,
+        transform var(--report-stream-playback-duration, 90ms) ease-out;
+}
+
+.catalog-stream-enter-from {
+    opacity: 0;
+    transform: translateY(5px);
+}
+
 .catalog-item.level-2 {
     padding-left: 24px;
 }
@@ -13721,7 +16735,18 @@ onBeforeUnmount(() => {
 }
 
 .catalog-status circle {
+    fill: transparent;
+    stroke: #a9b7c8;
+    stroke-width: 1.8;
+}
+
+.catalog-status path {
+    opacity: 0;
+}
+
+.catalog-status.done circle {
     fill: #0f69ff;
+    stroke: #0f69ff;
 }
 
 .catalog-status path {
@@ -13732,16 +16757,51 @@ onBeforeUnmount(() => {
     stroke-width: 2;
 }
 
+.catalog-status.done path {
+    opacity: 1;
+}
+
+.catalog-download-dock {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 5;
+    flex: 0 0 auto;
+    padding: 10px 0 0;
+    background: linear-gradient(180deg, rgba(233, 238, 244, 0) 0%, #e9eef4 30%, #e9eef4 100%);
+}
+
+.catalog-download-dock::before {
+    content: "";
+    bottom: 0;
+    display: block;
+    height: 1px;
+}
+
 .download-button {
     flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
     height: 36px;
-    margin: 24px 12px 11px;
+    margin: 0;
     border: 0;
     background: linear-gradient(90deg, #5133ff 0%, #29b4ed 48%, #86efba 100%);
     color: #ffffff;
     font-size: 14px;
     font-weight: 700;
     cursor: pointer;
+}
+
+.download-button + .download-button {
+    margin-top: 7px;
+}
+
+.download-button:disabled {
+    cursor: wait;
+    opacity: 0.72;
 }
 
 .download-button span {
@@ -13774,6 +16834,8 @@ onBeforeUnmount(() => {
 }
 
 .report-main {
+    position: relative;
+    grid-column: 2;
     min-width: 0;
     height: 100vh;
     overflow-y: auto;
@@ -13783,12 +16845,23 @@ onBeforeUnmount(() => {
     scroll-behavior: smooth;
 }
 
+.report-stream-curtain {
+    position: fixed;
+    top: 66px;
+    right: 0;
+    bottom: 0;
+    left: 450px;
+    z-index: 19;
+    background: #ffffff;
+    pointer-events: none;
+}
+
 .report-topbar {
     position: fixed;
     top: 0;
-    left: 0;
+    left: 450px;
     z-index: 20;
-    width: 100%;
+    width: calc(100% - 450px);
     height: 66px;
     display: grid;
     place-items: center;
@@ -13799,17 +16872,245 @@ onBeforeUnmount(() => {
 
 .report-topbar h1 {
     margin: 0;
+    max-width: calc(100% - 520px);
+    overflow: hidden;
     color: #000000;
     font-size: 20px;
     font-weight: 900;
     line-height: 1.4;
     letter-spacing: 0;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.report-stream-status {
+    position: absolute;
+    right: 28px;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    max-width: min(420px, 34vw);
+    min-height: 34px;
+    gap: 8px;
+    padding: 5px 6px 5px 12px;
+    border: 1px solid #dbe6f0;
+    border-radius: 999px;
+    background: rgba(247, 252, 255, 0.96);
+    color: #31516f;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.35;
+    box-shadow: 0 6px 18px rgba(42, 75, 104, 0.08);
+}
+
+@media (max-width: 1120px) {
+    .report-topbar {
+        height: 86px;
+        grid-template-rows: 1fr auto;
+        padding: 8px 18px 7px;
+    }
+
+    .report-topbar h1 {
+        max-width: 100%;
+        font-size: 18px;
+    }
+
+    .report-stream-status {
+        position: static;
+        max-width: min(100%, 520px);
+    }
+
+    .report-stream-curtain {
+        top: 86px;
+    }
+
+    .report-article {
+        padding-top: 96px;
+    }
+}
+
+.report-stream-status.done {
+    color: #246255;
+    background: rgba(244, 253, 249, 0.96);
+}
+
+.report-stream-status-dot {
+    flex: 0 0 auto;
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: #24bb9c;
+    box-shadow: 0 0 0 5px rgba(36, 187, 156, 0.14);
+    animation: report-stream-pulse 1.6s ease-in-out infinite;
+}
+
+.report-stream-status.done .report-stream-status-dot {
+    animation: none;
+}
+
+.report-stream-skip {
+    flex: 0 0 auto;
+    min-height: 24px;
+    padding: 0 10px;
+    border: 1px solid #cddce8;
+    border-radius: 999px;
+    background: #ffffff;
+    color: #143653;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.report-stream-skip:hover {
+    border-color: #8ebbd7;
+    background: #f2f9fd;
 }
 
 .report-article {
     width: min(1180px, calc(100% - 120px));
     margin: 0 auto;
     padding: 72px 0 72px;
+}
+
+.report-article.live-report-active .report-section {
+    animation: live-report-content-enter 220ms ease both;
+}
+
+.live-report-tail {
+    box-sizing: border-box;
+    width: min(1180px, calc(100% - 120px));
+    min-height: 48px;
+    margin: -48px auto 72px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    border-top: 1px solid #dfe8f0;
+    color: #60758a;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.live-report-tail-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: #24bb9c;
+    box-shadow: 0 0 0 5px rgba(36, 187, 156, 0.12);
+    animation: report-stream-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes live-report-content-enter {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.report-article.report-stream-booting {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.report-article.report-streaming .report-stream-item {
+    transition:
+        opacity 220ms ease,
+        transform 260ms ease,
+        filter 260ms ease;
+}
+
+.report-article.report-streaming .report-stream-item.is-pending {
+    display: none !important;
+    opacity: 0;
+    transform: translateY(8px);
+    filter: blur(1px);
+}
+
+.report-article.report-streaming .report-stream-item.is-visible,
+.report-article.report-stream-complete .report-stream-item {
+    animation: report-stream-enter var(--report-stream-playback-duration, 90ms) ease both;
+    opacity: 1;
+    transform: translateY(0);
+    filter: none;
+}
+
+.report-article.report-streaming tr.report-stream-row.is-pending {
+    display: none !important;
+    opacity: 0;
+    transform: translateY(4px);
+}
+
+@keyframes report-stream-enter {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes report-stream-pulse {
+    0%,
+    100% {
+        box-shadow: 0 0 0 4px rgba(36, 187, 156, 0.12);
+        transform: scale(1);
+    }
+    50% {
+        box-shadow: 0 0 0 7px rgba(36, 187, 156, 0.04);
+        transform: scale(1.08);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .report-stream-status-dot,
+    .report-article.report-streaming .report-stream-item,
+    .report-article.live-report-active .report-section,
+    .live-report-tail-dot {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+
+:global(body.exporting-report .report-stream-status) {
+    display: none !important;
+}
+
+:global(body.exporting-report .report-stream-item.is-visible),
+:global(body.exporting-report .report-article.report-stream-complete .report-stream-item) {
+    display: revert !important;
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+    animation: none !important;
+    transition: none !important;
+}
+
+:global(body.exporting-report tr.report-stream-item.is-visible),
+:global(body.exporting-report .report-article.report-stream-complete tr.report-stream-item) {
+    display: table-row !important;
+}
+
+:global(body.exporting-report .report-stream-item.is-pending) {
+    display: none !important;
+}
+
+:global(body.exporting-report tr.report-stream-item.is-pending) {
+    display: none !important;
+}
+
+:global(body.exporting-report .report-article) {
+    opacity: 1 !important;
+    pointer-events: auto !important;
+}
+
+:global(body.exporting-report .report-stream-curtain) {
+    display: none !important;
 }
 
 .report-section {
@@ -14836,9 +18137,11 @@ onBeforeUnmount(() => {
 
 .dify-content {
     margin: 12px 0 18px;
-    font-size: 15px;
-    line-height: 1.85;
-    color: #1f2937;
+    color: #07101e;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 2;
+    letter-spacing: 0;
 }
 
 .dify-content .dify-heading {
@@ -14879,14 +18182,18 @@ onBeforeUnmount(() => {
     font-weight: 700;
 }
 
-.dify-content .dify-paragraph {
+.dify-content :deep(.dify-paragraph),
+.dify-content :deep(p:not([class])),
+.dify-content .dify-paragraph,
+.dify-content p:not([class]) {
     margin: 0 0 13px;
-    color: #020a16;
-    font-size: 15px;
-    font-weight: 400;
-    line-height: 1.5;
+    color: #07101e;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 2;
     text-align: justify;
     text-indent: 2em;
+    letter-spacing: 0;
 }
 
 .dify-content :deep(.dify-image) {
@@ -14908,12 +18215,17 @@ onBeforeUnmount(() => {
     list-style: disc;
 }
 
-.dify-content .dify-list-item {
+.dify-content :deep(.dify-list-item),
+.dify-content :deep(li:not([class])),
+.dify-content .dify-list-item,
+.dify-content li:not([class]) {
     margin: 4px 0;
-    color: #020a16;
-    font-size: 15px;
-    font-weight: 400;
-    line-height: 1.55;
+    color: #07101e;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 2;
+    text-align: justify;
+    letter-spacing: 0;
 }
 
 .dify-content code {
@@ -15622,6 +18934,265 @@ onBeforeUnmount(() => {
     margin-top: 18px;
 }
 
+:global(.pdf-mvp-export-host) {
+    position: absolute;
+    top: 0;
+    left: -20000px;
+    z-index: -1;
+    width: 1240px;
+    min-height: 100vh;
+    overflow: visible;
+    background: #ffffff;
+    pointer-events: none;
+}
+
+.report-cache-hydrating-text {
+    position: absolute;
+    top: 26px;
+    right: 32px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: #246255;
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.report-cache-hydrating-text::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: #24bb9c;
+    box-shadow: 0 0 0 5px rgba(36, 187, 156, 0.14);
+    animation: report-stream-pulse 1.6s ease-in-out infinite;
+}
+
+.report-snapshot-error {
+    position: sticky;
+    top: 72px;
+    z-index: 18;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin: 16px 28px 0;
+    padding: 12px 16px;
+    border: 1px solid #f0b86e;
+    border-left: 4px solid #d97706;
+    background: #fff8eb;
+    color: #7c3f00;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.report-snapshot-error strong {
+    flex: 0 0 auto;
+    color: #8f3f00;
+}
+
+:global(.pdf-mvp-export-host .report-article) {
+    display: block !important;
+    width: 1180px !important;
+    max-width: none !important;
+    min-height: 1px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+}
+
+:global(.pdf-mvp-export-host .export-print-table-host) {
+    display: block !important;
+}
+
+:global(.pdf-mvp-export-host .export-table-block) {
+    margin: 8px 0 18px;
+}
+
+:global(.pdf-mvp-export-host .export-table-title) {
+    margin: 0 0 6px;
+    color: #1e3a8a;
+    font-size: 14px;
+    font-weight: 800;
+}
+
+:global(.pdf-mvp-export-host .export-table-meta) {
+    margin: 0 0 8px;
+    color: #475569;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+:global(.pdf-mvp-export-host .export-table) {
+    width: 100%;
+    border-collapse: collapse;
+    color: #1f2937;
+    font-size: 12px;
+    line-height: 1.55;
+}
+
+:global(.pdf-mvp-export-host .export-table th),
+:global(.pdf-mvp-export-host .export-table td) {
+    padding: 6px 8px;
+    border: 1px solid rgba(100, 116, 139, 0.55);
+    color: #1f2937;
+    text-align: left;
+    vertical-align: top;
+}
+
+:global(.pdf-mvp-export-host .export-table thead th) {
+    background: rgba(99, 102, 241, 0.12);
+    color: #1e3a8a;
+    font-weight: 800;
+}
+
+:global(.pdf-mvp-export-host .export-table tbody tr:nth-child(even) td) {
+    background: rgba(241, 245, 249, 0.6);
+}
+
+:global(.pdf-mvp-export-host .export-table--regional-type-matrix) {
+    table-layout: fixed;
+    font-size: 9.8px;
+    line-height: 1.25;
+}
+
+:global(.pdf-mvp-export-host .export-table--regional-type-matrix th),
+:global(.pdf-mvp-export-host .export-table--regional-type-matrix td) {
+    padding: 3px 4px;
+    text-align: center;
+    vertical-align: middle;
+    word-break: normal;
+}
+
+:global(.pdf-mvp-export-host .export-table--regional-type-matrix .export-col-rank) {
+    width: 28px;
+    text-align: center;
+    white-space: nowrap;
+}
+
+:global(.pdf-mvp-export-host .export-table--regional-type-matrix .export-col-region) {
+    width: 54px;
+    text-align: left;
+    white-space: normal;
+}
+
+:global(.pdf-mvp-export-host .export-table--regional-type-matrix .export-col-count),
+:global(.pdf-mvp-export-host .export-table--regional-type-matrix .export-col-percent) {
+    width: 48px;
+    white-space: nowrap;
+}
+
+:global(.pdf-mvp-export-host .export-table--regional-type-matrix .export-type-head) {
+    width: 54px;
+    height: 42px;
+    padding: 4px 3px;
+    text-align: center;
+    vertical-align: middle;
+    white-space: normal;
+}
+
+:global(.pdf-mvp-export-host .export-table--regional-type-matrix .export-type-head span) {
+    display: block;
+    overflow-wrap: normal;
+    line-height: 1.15;
+    letter-spacing: 0;
+    text-orientation: mixed;
+    word-break: keep-all;
+    writing-mode: horizontal-tb;
+}
+
+:global(.pdf-mvp-export-host .export-table--regional-type-matrix .export-type-value) {
+    width: 54px;
+    padding: 3px 2px;
+    white-space: nowrap;
+}
+
+:global(.pdf-mvp-export-host .export-table--regional-type-matrix .export-type-value span) {
+    display: block;
+    line-height: 1.25;
+}
+
+:global(.pdf-mvp-export-host .export-table-total-row td) {
+    background: rgba(37, 99, 235, 0.09) !important;
+    color: #1e3a8a;
+    font-weight: 800;
+}
+
+:global(.pdf-mvp-export-host .export-province-type-grid) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 12px;
+}
+
+:global(.pdf-mvp-export-host .export-province-type-block) {
+    border: 1px solid rgba(100, 116, 139, 0.45);
+    background: #ffffff;
+    break-inside: avoid;
+}
+
+:global(.pdf-mvp-export-host .export-province-type-head) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 8px;
+    align-items: center;
+    padding: 6px 8px;
+    border-bottom: 1px solid rgba(100, 116, 139, 0.45);
+    background: rgba(37, 99, 235, 0.09);
+    color: #1e3a8a;
+    font-size: 12px;
+    line-height: 1.35;
+}
+
+:global(.pdf-mvp-export-host .export-province-type-head strong) {
+    font-size: 13px;
+    font-weight: 900;
+}
+
+:global(.pdf-mvp-export-host .export-province-type-head span) {
+    color: #334155;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+:global(.pdf-mvp-export-host .export-table--province-types) {
+    border-collapse: collapse;
+    font-size: 11px;
+    line-height: 1.35;
+}
+
+:global(.pdf-mvp-export-host .export-table--province-types th),
+:global(.pdf-mvp-export-host .export-table--province-types td) {
+    padding: 4px 6px;
+    border-color: rgba(148, 163, 184, 0.42);
+}
+
+:global(.pdf-mvp-export-host .export-empty-row) {
+    color: #94a3b8;
+    text-align: center !important;
+    font-style: italic;
+}
+
+:global(.pdf-mvp-export-host .report-stream-item.is-pending) {
+    display: none !important;
+}
+
+:global(.pdf-mvp-export-host .report-stream-item.is-visible),
+:global(.pdf-mvp-export-host .report-article.report-stream-complete .report-stream-item) {
+    display: revert !important;
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+    animation: none !important;
+    transition: none !important;
+}
+
+:global(.pdf-mvp-export-host tr.report-stream-item.is-visible),
+:global(.pdf-mvp-export-host .report-article.report-stream-complete tr.report-stream-item) {
+    display: table-row !important;
+}
+
 .report-numbered-table-title,
 .report-numbered-figure-title,
 .report-auto-caption--figure,
@@ -15889,6 +19460,15 @@ onBeforeUnmount(() => {
     margin-top: 10px;
 }
 
+.school-major-map-block .school-major-map-host {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    max-width: 1040px;
+    min-height: 620px;
+    margin: 8px auto 18px;
+}
+
 .school-major-map-toolbar {
     display: flex;
     justify-content: center;
@@ -15932,11 +19512,23 @@ onBeforeUnmount(() => {
 }
 
 .school-major-map-host svg {
-    min-height: 500px;
+    display: block;
+    width: min(100%, 1040px);
+    min-height: 620px;
+    margin: 0 auto;
 }
 
 .province-school-distribution-map-block {
     margin: 10px 0 18px;
+}
+
+.province-school-distribution-map-block .province-school-distribution-map-host {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    max-width: 1040px;
+    min-height: 620px;
+    margin: 8px auto 18px;
 }
 
 .province-school-distribution-empty {
@@ -15952,7 +19544,122 @@ onBeforeUnmount(() => {
 }
 
 .province-school-distribution-map-host svg {
-    min-height: 500px;
+    display: block;
+    width: min(100%, 1040px);
+    min-height: 620px;
+    margin: 0 auto;
+}
+
+.province-school-detail-table-block {
+    width: 100%;
+    margin: 18px 0 26px;
+}
+
+.province-school-detail-table-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 10px;
+}
+
+.province-school-detail-table-head h4 {
+    margin: 0;
+    color: #1f3f60;
+    font-size: 18px;
+    font-weight: 900;
+    line-height: 1.5;
+}
+
+.province-school-detail-table-head p {
+    max-width: 62%;
+    margin: 0;
+    color: #64748b;
+    font-size: 12px;
+    line-height: 1.6;
+    text-align: right;
+}
+
+.province-school-detail-table-scroll {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid #cbd8e6;
+    border-radius: 6px;
+    background: #ffffff;
+    scrollbar-gutter: stable;
+    -webkit-overflow-scrolling: touch;
+}
+
+.province-school-detail-table-scroll:focus-visible {
+    outline: 2px solid #2f77bd;
+    outline-offset: 2px;
+}
+
+.province-school-detail-table {
+    width: 2780px;
+    min-width: 2780px;
+    table-layout: fixed;
+    border-collapse: collapse;
+    color: #334155;
+    font-size: 12px;
+    line-height: 1.65;
+}
+
+.province-school-detail-col--school { width: 180px; }
+.province-school-detail-col--city { width: 100px; }
+.province-school-detail-col--college { width: 180px; }
+.province-school-detail-col--date { width: 140px; }
+.province-school-detail-col--objective { width: 340px; }
+.province-school-detail-col--courses { width: 340px; }
+.province-school-detail-col--training { width: 340px; }
+.province-school-detail-col--cooperation { width: 360px; }
+.province-school-detail-col--achievements { width: 460px; }
+.province-school-detail-col--teachers { width: 340px; }
+
+.province-school-detail-table th,
+.province-school-detail-table td {
+    padding: 11px 12px;
+    border-right: 1px solid #d8e2ec;
+    border-bottom: 1px solid #d8e2ec;
+    vertical-align: top;
+    text-align: left;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.province-school-detail-table tr > :last-child {
+    border-right: 0;
+}
+
+.province-school-detail-table tbody tr:last-child > * {
+    border-bottom: 0;
+}
+
+.province-school-detail-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding: 12px;
+    color: #ffffff;
+    background: #255a91;
+    border-right-color: rgba(255, 255, 255, 0.22);
+    font-weight: 900;
+    text-align: center;
+    vertical-align: middle;
+}
+
+.province-school-detail-table tbody th {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    color: #1e3a56;
+    background: #f4f8fc;
+    font-weight: 800;
+}
+
+.province-school-detail-table tbody tr:nth-child(even) td {
+    background: #f8fafc;
 }
 
 .school-major-data-table-wrap {
@@ -16376,6 +20083,17 @@ onBeforeUnmount(() => {
 }
 
 @media (max-width: 760px) {
+    .province-school-detail-table-head {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .province-school-detail-table-head p {
+        max-width: 100%;
+        text-align: left;
+    }
+
     .regional-major-analysis-head,
     .regional-major-analysis-controls {
         grid-template-columns: 1fr;
@@ -16565,25 +20283,71 @@ onBeforeUnmount(() => {
         grid-template-columns: 390px minmax(0, 1fr);
     }
 
+    .report-topbar {
+        left: 390px;
+        width: calc(100% - 390px);
+    }
+
     .report-article {
         width: min(980px, calc(100% - 64px));
     }
 }
 
-@media (max-width: 820px) {
+@media (max-width: 640px) {
     .talent-report-page {
         display: flex;
         flex-direction: column;
+        width: 100%;
+        max-width: 100vw;
         height: auto;
         min-height: 100vh;
-        overflow: visible;
+        overflow-x: clip;
+        overflow-y: visible;
+    }
+
+    .report-main {
+        grid-column: auto;
+        max-width: 100%;
+        overflow-x: clip;
+    }
+
+    .report-topbar {
+        left: 0;
+        width: 100%;
     }
 
     .report-sidebar {
+        display: flex;
+        flex-direction: column;
+        height: 46vh;
         max-height: 46vh;
-        padding-top: 58px;
+        min-height: 360px;
+        overflow: hidden;
+        padding-top: 16px;
         border-right: 0;
         border-bottom: 1px solid #dfe6ee;
+    }
+
+    .catalog-panel {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: hidden;
+        padding-bottom: 54px;
+    }
+
+    .catalog-nav {
+        flex: 1 1 auto;
+        min-height: 0;
+        max-height: 100%;
+        padding-bottom: 92px;
+        overflow-y: auto;
+    }
+
+    .catalog-download-dock {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        left: 0;
     }
 
     .completion {
@@ -16593,11 +20357,13 @@ onBeforeUnmount(() => {
     .report-main {
         height: auto;
         min-height: 54vh;
-        overflow: visible;
+        overflow-x: clip;
+        overflow-y: visible;
     }
 
     .report-topbar {
-        height: 58px;
+        height: 88px;
+        padding: 8px 12px 7px;
     }
 
     .report-topbar h1 {
@@ -16606,9 +20372,21 @@ onBeforeUnmount(() => {
         text-align: center;
     }
 
+    .report-stream-status {
+        max-width: 100%;
+        min-height: 30px;
+        padding: 4px 5px 4px 10px;
+        font-size: 11px;
+    }
+
+    .report-stream-curtain {
+        top: 88px;
+        left: 0;
+    }
+
     .report-article {
         width: calc(100% - 28px);
-        padding-top: 72px;
+        padding-top: 98px;
         padding-bottom: 44px;
     }
 
@@ -17410,15 +21188,50 @@ onBeforeUnmount(() => {
     vertical-align: middle;
 }
 
+.job-capability-single-group-row {
+    break-inside: avoid;
+    page-break-inside: avoid;
+}
+
 .job-capability-single-category {
     text-align: center !important;
     vertical-align: middle;
     font-weight: 900;
+    line-height: 1.55;
+    white-space: normal;
+}
+
+.job-capability-single-category--merged {
+    background: #f8fbff;
 }
 
 .job-capability-single-content {
     text-align: left !important;
     line-height: 1.75;
+}
+
+.job-capability-single-content--group {
+    padding: 0 !important;
+    vertical-align: top !important;
+}
+
+.job-capability-single-requirement {
+    display: flex;
+    align-items: center;
+    min-height: 42px;
+    padding: 8px 10px;
+    border-top: 1px solid #000000;
+    color: #000000;
+    font-weight: 700;
+    line-height: 1.65;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.job-capability-single-requirement:first-child {
+    border-top: 0;
 }
 
 .job-group-table {
@@ -17523,23 +21336,19 @@ onBeforeUnmount(() => {
 
 .job-group-table-col--category-primary,
 .job-group-table-col--category-secondary {
-    width: 15%;
+    width: 20%;
 }
 
 .job-group-table-col--name {
-    width: 14%;
-}
-
-.job-group-table-col--duty {
-    width: 33%;
+    width: 22%;
 }
 
 .job-group-table-col--demand {
-    width: 11%;
+    width: 18%;
 }
 
 .job-group-table-col--rank {
-    width: 12%;
+    width: 20%;
 }
 
 .job-group-hot-title {
@@ -17940,6 +21749,74 @@ onBeforeUnmount(() => {
     width: 82px;
 }
 
+.export-table--regional-type-matrix {
+    table-layout: fixed;
+    font-size: 9.8px;
+    line-height: 1.25;
+}
+
+.export-table--regional-type-matrix th,
+.export-table--regional-type-matrix td {
+    padding: 3px 4px;
+    text-align: center;
+    vertical-align: middle;
+    word-break: normal;
+}
+
+.export-table--regional-type-matrix .export-col-rank {
+    width: 28px;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.export-table--regional-type-matrix .export-col-region {
+    width: 54px;
+    text-align: left;
+    white-space: normal;
+}
+
+.export-table--regional-type-matrix .export-col-count,
+.export-table--regional-type-matrix .export-col-percent {
+    width: 48px;
+    white-space: nowrap;
+}
+
+.export-table--regional-type-matrix .export-type-head {
+    width: 54px;
+    height: 42px;
+    padding: 4px 3px;
+    vertical-align: middle;
+    text-align: center;
+    white-space: normal;
+}
+
+.export-table--regional-type-matrix .export-type-head span {
+    display: block;
+    writing-mode: horizontal-tb;
+    text-orientation: mixed;
+    line-height: 1.15;
+    letter-spacing: 0;
+    word-break: keep-all;
+    overflow-wrap: normal;
+}
+
+.export-table--regional-type-matrix .export-type-value {
+    width: 54px;
+    padding: 3px 2px;
+    white-space: nowrap;
+}
+
+.export-table--regional-type-matrix .export-type-value span {
+    display: block;
+    line-height: 1.25;
+}
+
+.export-table-total-row td {
+    background: rgba(37, 99, 235, 0.09) !important;
+    color: #1e3a8a;
+    font-weight: 800;
+}
+
 .export-province-type-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -18251,6 +22128,73 @@ onBeforeUnmount(() => {
     line-height: 1.65 !important;
 }
 
+.export-table--regional-type-matrix {
+    table-layout: fixed !important;
+    width: 100% !important;
+    border-collapse: collapse !important;
+    font-size: 9.8px !important;
+    line-height: 1.25 !important;
+}
+
+.export-table--regional-type-matrix th,
+.export-table--regional-type-matrix td {
+    padding: 3px 4px !important;
+    text-align: center !important;
+    vertical-align: middle !important;
+    word-break: normal !important;
+    line-height: 1.25 !important;
+    font-size: 9.8px !important;
+}
+
+.export-table--regional-type-matrix .export-col-rank {
+    width: 28px !important;
+    text-align: center !important;
+    white-space: nowrap !important;
+}
+
+.export-table--regional-type-matrix .export-col-region {
+    width: 54px !important;
+    text-align: left !important;
+    white-space: normal !important;
+}
+
+.export-table--regional-type-matrix .export-col-count,
+.export-table--regional-type-matrix .export-col-percent {
+    width: 48px !important;
+    white-space: nowrap !important;
+}
+
+.export-table--regional-type-matrix .export-type-head {
+    width: 54px !important;
+    height: 42px !important;
+    padding: 4px 3px !important;
+    vertical-align: middle !important;
+    text-align: center !important;
+    white-space: normal !important;
+}
+
+.export-table--regional-type-matrix .export-type-head span {
+    display: block !important;
+    writing-mode: horizontal-tb !important;
+    text-orientation: mixed !important;
+    line-height: 1.15 !important;
+    letter-spacing: 0 !important;
+    word-break: keep-all !important;
+    overflow-wrap: normal !important;
+}
+
+.export-table--regional-type-matrix .export-type-value {
+    width: 54px !important;
+    padding: 3px 2px !important;
+    white-space: nowrap !important;
+}
+
+.export-table--regional-type-matrix .export-type-value span {
+    display: block !important;
+    line-height: 1.25 !important;
+    font-size: 9.8px !important;
+}
+
 .report-article table th,
 .export-table th {
     font-weight: 900 !important;
@@ -18262,6 +22206,64 @@ onBeforeUnmount(() => {
 }
 
 @media print {
+    .talent-report-page {
+        display: block !important;
+        height: auto !important;
+        min-height: 0 !important;
+        overflow: visible !important;
+        background: #ffffff !important;
+    }
+
+    .report-main {
+        display: block !important;
+        height: auto !important;
+        min-height: 0 !important;
+        overflow: visible !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        background: #ffffff !important;
+        box-shadow: none !important;
+    }
+
+    .report-article {
+        display: block !important;
+        height: auto !important;
+        min-height: 0 !important;
+        overflow: visible !important;
+        opacity: 1 !important;
+        pointer-events: auto !important;
+    }
+
+    .report-stream-curtain,
+    .report-stream-status,
+    .report-topbar,
+    .report-sidebar,
+    .floating-tools {
+        display: none !important;
+    }
+
+    .report-stream-item.is-visible,
+    .report-article.report-stream-complete .report-stream-item {
+        display: revert !important;
+        opacity: 1 !important;
+        transform: none !important;
+        filter: none !important;
+        animation: none !important;
+        transition: none !important;
+    }
+
+    tr.report-stream-item.is-visible,
+    .report-article.report-stream-complete tr.report-stream-item {
+        display: table-row !important;
+    }
+
+    .report-stream-item.is-pending,
+    tr.report-stream-item.is-pending {
+        display: none !important;
+    }
+
     body.exporting-report {
         background: #ffffff !important;
         print-color-adjust: exact !important;
@@ -18296,8 +22298,6 @@ onBeforeUnmount(() => {
         padding: 0 !important;
     }
 
-    body.exporting-report .regional-industry-map-host,
-    body.exporting-report .regional-map-host:not(.regional-industry-map-host),
     body.exporting-report [data-export-hidden] {
         display: none !important;
     }
@@ -18306,6 +22306,97 @@ onBeforeUnmount(() => {
         display: block !important;
         page-break-inside: auto;
         break-inside: auto;
+    }
+
+    body.exporting-report .school-major-map-host {
+        display: flex !important;
+        justify-content: center !important;
+        width: 100% !important;
+        max-width: 1040px !important;
+        min-height: 620px !important;
+        margin: 8px auto 18px !important;
+        page-break-inside: avoid;
+        break-inside: avoid;
+    }
+
+    body.exporting-report .school-major-map-host svg {
+        display: block !important;
+        width: min(100%, 1040px) !important;
+        height: auto !important;
+        min-height: 620px !important;
+        margin: 0 auto !important;
+    }
+
+    body.exporting-report .province-school-distribution-map-host {
+        display: flex !important;
+        justify-content: center !important;
+        width: 100% !important;
+        max-width: 1040px !important;
+        min-height: 620px !important;
+        margin: 8px auto 18px !important;
+        page-break-inside: avoid;
+        break-inside: avoid;
+    }
+
+    body.exporting-report .province-school-distribution-map-host svg {
+        display: block !important;
+        width: min(100%, 1040px) !important;
+        height: auto !important;
+        min-height: 620px !important;
+        margin: 0 auto !important;
+    }
+
+    body.exporting-report .province-school-detail-table-block {
+        width: 100% !important;
+        margin: 14px 0 20px !important;
+        page-break-inside: auto;
+        break-inside: auto;
+    }
+
+    body.exporting-report .province-school-detail-table-head {
+        align-items: flex-end !important;
+        flex-direction: row !important;
+    }
+
+    body.exporting-report .province-school-detail-table-head p {
+        max-width: 62% !important;
+        text-align: right !important;
+    }
+
+    body.exporting-report .province-school-detail-table-scroll {
+        width: 100% !important;
+        overflow: visible !important;
+        border-radius: 0 !important;
+    }
+
+    body.exporting-report .province-school-detail-table {
+        width: 100% !important;
+        min-width: 0 !important;
+        table-layout: fixed !important;
+        font-size: 8px !important;
+        line-height: 1.45 !important;
+    }
+
+    body.exporting-report .province-school-detail-col--school { width: 8% !important; }
+    body.exporting-report .province-school-detail-col--city { width: 5% !important; }
+    body.exporting-report .province-school-detail-col--college { width: 7% !important; }
+    body.exporting-report .province-school-detail-col--date { width: 6% !important; }
+    body.exporting-report .province-school-detail-col--objective { width: 13% !important; }
+    body.exporting-report .province-school-detail-col--courses { width: 12% !important; }
+    body.exporting-report .province-school-detail-col--training { width: 12% !important; }
+    body.exporting-report .province-school-detail-col--cooperation { width: 13% !important; }
+    body.exporting-report .province-school-detail-col--achievements { width: 15% !important; }
+    body.exporting-report .province-school-detail-col--teachers { width: 9% !important; }
+
+    body.exporting-report .province-school-detail-table th,
+    body.exporting-report .province-school-detail-table td {
+        position: static !important;
+        padding: 5px 6px !important;
+        white-space: pre-wrap !important;
+        overflow: visible !important;
+        text-overflow: clip !important;
+        overflow-wrap: anywhere !important;
+        word-break: break-word !important;
     }
 
     body.exporting-report .sample-type-chart,

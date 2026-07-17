@@ -1,0 +1,46 @@
+# SearXNG settings for the local DeepSeek web-chat backend.
+# Key points for this use case:
+#   - formats includes "json" so deepseek_web_chat.py can call the JSON API
+#     (the upstream default ships HTML only and would reject ?format=json).
+#   - a non-default secret_key is required or SearXNG refuses to start.
+#   - baidu is enabled for direct-reachable Chinese results; bing/duckduckgo
+#     stay on but need a proxy to actually return results.
+
+use_default_settings: true
+
+server:
+  # Bind only to localhost; this instance is a private backend, not public.
+  bind_address: "0.0.0.0"
+  port: 8888
+  secret_key: "change-this-to-any-long-random-string-0123456789abcdef"
+  limiter: false
+  image_proxy: false
+
+search:
+  # Expose the JSON API the script depends on.
+  formats:
+    - html
+    - json
+  default_lang: "zh-CN"
+  safe_search: 0
+
+ui:
+  default_locale: "zh-Hans-CN"
+
+# Trim the engine set to ones useful here. Baidu is directly reachable inside
+# mainland China; bing/duckduckgo/google require an outbound proxy.
+engines:
+  - name: baidu
+    disabled: false
+  - name: bing
+    disabled: false
+  - name: duckduckgo
+    disabled: false
+  - name: google
+    disabled: false
+
+outgoing:
+  request_timeout: 10.0
+  max_request_timeout: 15.0
+  pool_connections: 100
+  pool_maxsize: 20

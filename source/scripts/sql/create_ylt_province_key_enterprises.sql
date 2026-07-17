@@ -1,0 +1,23 @@
+CREATE TABLE IF NOT EXISTS ylt_province_key_enterprises (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  province VARCHAR(64) NOT NULL,
+  rank_no INT NOT NULL,
+  comp_cd VARCHAR(64) NOT NULL,
+  company_name VARCHAR(255) NOT NULL,
+  city VARCHAR(128) DEFAULT NULL,
+  chain VARCHAR(128) DEFAULT NULL,
+  business_summary TEXT,
+  demand_jobs JSON,
+  selected_reason TEXT,
+  evidence_json JSON,
+  source_table VARCHAR(128) NOT NULL DEFAULT 'lengjing.resset_lecocompinduinfo',
+  batch_id VARCHAR(64) NOT NULL,
+  is_active TINYINT(1) NOT NULL DEFAULT 1,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_batch_province_rank (batch_id, province, rank_no),
+  KEY idx_active_province_rank (is_active, province, rank_no),
+  KEY idx_comp_cd (comp_cd),
+  KEY idx_batch_id (batch_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

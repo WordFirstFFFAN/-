@@ -1,13 +1,15 @@
 ﻿import { createRouter, createWebHistory } from 'vue-router'
 
 const reportPath = '/admin/drone_data_platform_talent_demand_report'
+const reportKeyJobsPath = '/admin/drone_data_platform_talent_demand_report_keyjobs'
+const reportListPath = '/admin/drone_data_platform_talent_demand_reports'
 const reportSelectPath = '/admin/drone_data_platform_talent_demand_select'
 const scriptDashboardPath = '/admin/script-dashboard'
 const scriptOutputPath = '/script-output'
 const majorComparePath = '/admin/drone_data_platform_major_compare'
 
 const router = createRouter({
-    history: createWebHistory(import.meta.env.BASE_URL),
+    history: createWebHistory('/'),
     routes: [
         {
             path: '/',
@@ -40,17 +42,35 @@ const router = createRouter({
             }
         },
         {
-            path: reportSelectPath,
-            name: 'TalentDemandSelect',
-            component: () => import('@/app/views/drone_data_platform/talent_demand_select.vue'),
+            path: reportListPath,
+            name: 'TalentDemandReportList',
+            component: () => import('@/app/views/drone_data_platform/talent_demand_report_list.vue'),
             meta: {
-                title: '人才需求调研报告参数选择',
-                view: 'drone_data_platform/talent_demand_select'
+                title: '人才需求调研报告列表',
+                view: 'drone_data_platform/talent_demand_report_list'
             }
+        },
+        {
+            path: reportSelectPath,
+            name: 'TalentDemandSelectRedirect',
+            redirect: to => ({
+                path: reportListPath,
+                query: to.query,
+                hash: to.hash
+            })
         },
         {
             path: reportPath,
             name: 'TalentDemandReport',
+            component: () => import('@/app/views/drone_data_platform/talent_demand_report.vue'),
+            meta: {
+                title: '无人机应用技术专业人才需求调研报告',
+                view: 'drone_data_platform/talent_demand_report'
+            }
+        },
+        {
+            path: reportKeyJobsPath,
+            name: 'TalentDemandReportKeyJobs',
             component: () => import('@/app/views/drone_data_platform/talent_demand_report.vue'),
             meta: {
                 title: '无人机应用技术专业人才需求调研报告',
